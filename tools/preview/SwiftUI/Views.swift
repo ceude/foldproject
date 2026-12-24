@@ -122,7 +122,7 @@ public struct GeometryReader<C: View>: View, Prim { public typealias Body = Neve
 public struct Spacer: View, Prim { public typealias Body = Never; let m: CGFloat?; public init(minLength: CGFloat? = nil) { m = minLength }; func nodes(_ e: EnvironmentValues) -> [Node] { [SpaceNode(m ?? 8, e)] } }
 public struct Divider: View, Prim { public typealias Body = Never; public init() {}; func nodes(_ e: EnvironmentValues) -> [Node] { [FrameNode(Block(e) { r, o in o.fill(Path(r), .color(Color(white: 0, opacity: 0.15)), r, e) }, e, h: 0.33, a: .center)] } }
 public struct TimelineView<S, C: View>: View { public struct Context { public let date: Date }; let c: (Context) -> C; public init(_ s: S, @ViewBuilder content: @escaping (Context) -> C) { c = content }; public var body: some View { c(Context(date: Date())) } }
-public struct AnimationTimelineSchedule: Sendable { public init(minimumInterval: Double? = nil, paused: Bool = false) {} }
+public struct AnimationTimelineSchedule: Sendable { public static func timingCurve(_ a: Double, _ b: Double, _ c: Double, _ d: Double, duration: Double = 0.35) -> Animation { .easeInOut(duration: duration) }; public init(minimumInterval: Double? = nil, paused: Bool = false) {} }
 extension TimelineView where S == AnimationTimelineSchedule { public init(_ s: AnimationTimelineSchedule, @ViewBuilder content: @escaping (Context) -> C, only: Void = ()) { c = content } }
 extension AnimationTimelineSchedule { public static var animation: Self { .init() }; public static func animation(minimumInterval: Double? = nil, paused: Bool = false) -> Self { .init() } }
 
@@ -136,7 +136,7 @@ public struct Text: View, Prim { public typealias Body = Never; let t: String; v
     public func foregroundStyle<S: ShapeStyle>(_ s: S) -> Text { add { let p = s.paint; if case .current(let k) = p { if case .color(let c) = $0.fg { $0.fg = .color(c.opacity(k)) } } else { $0.fg = p } } }
     public func kerning(_ k: CGFloat) -> Text { add { $0.kern = k } }; public func monospacedDigit() -> Text { add { $0.mono = true } }
     func nodes(_ e: EnvironmentValues) -> [Node] { t.isEmpty ? [Block(e, .zero) { _, _ in }] : [TextNode(t, env(e))] } }
-public struct Image: View, Prim { public typealias Body = Never; public enum Scale: Sendable { case small, medium, large }; let n: String; public init(systemName: String) { n = systemName }; public init(file: String) { n = "/" + file }
+public struct Image: View, Prim { public typealias Body = Never; public enum Scale: Sendable { case small, medium, large }; let n: String; public init(systemName: String) { n = systemName }; public init(file: String) { n = "/" + file }; public init(_ s: String) { n = "/" + s }
     public enum Interpolation: Sendable { case none, low, medium, high }; public func resizable() -> Image { self }; public func interpolation(_ i: Interpolation) -> Image { self }
     public static var names: [String: String] = [:]
     func nodes(_ e: EnvironmentValues) -> [Node] {

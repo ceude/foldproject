@@ -7,9 +7,9 @@
 	<key>CFBundleLocalizations</key>
 	<array><string>en</string><string>de</string><string>fr</string><string>es</string><string>tr</string><string>ja</string><string>ko</string></array>
 	<key>UIAppFonts</key>
-	<array><string>BarlowSemiCondensed-Medium.ttf</string><string>BarlowSemiCondensed-SemiBold.ttf</string></array>
+	<array><string>FunnelDisplay-Regular.ttf</string><string>FunnelDisplay-Medium.ttf</string></array>
 	<key>UILaunchScreen</key>
-	<dict><key>UIColorName</key><string>Launch</string></dict>
+	<dict><key>UIColorName</key><string>Launch</string><key>UIImageName</key><string>Start</string><key>UIImageRespectsSafeAreaInsets</key><false/></dict>
 	<key>UIStatusBarStyle</key>
 	<string>UIStatusBarStyleLightContent</string>
 	<key>UIUserInterfaceStyle</key>

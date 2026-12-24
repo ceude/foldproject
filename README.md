@@ -13,6 +13,8 @@ Box templates in any size, for iPhone and iPad: set what goes in, watch the box 
 
 `Core/Photo.swift` works out every picture on the processor, without SceneKit or Metal: thickness of the paper, rounded folds, worn creases, soft shadows and light bounced between the walls. Moving pictures are quick and a little soft, a still one is sharp. `App/Darkroom.swift` decides which one is shown.
 
+`tools/film` arranges the opening and the other groups of boxes, and measures that nothing goes through anything else. `tools/art.py` draws them and every box alone into `Foldsmith/Pictures`, so the app never has to draw a picture before it can show one. Run it again after changing how boxes look.
+
 ## Preview on Linux
 
 `tools/preview` draws the app's screens without a Mac. It has its own small module named `SwiftUI`: the real source files in `Foldsmith/App` are compiled against it, laid out by SwiftUI's rules and written as web pages, which Chromium turns into pictures. Inter stands in for SF Pro and Lucide for SF Symbols. It is good for checking layout, texts and languages. It does not replace a build in Xcode; `.github/workflows/screens.yml` makes that one.

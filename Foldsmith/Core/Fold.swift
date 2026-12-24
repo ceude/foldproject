@@ -101,7 +101,7 @@ public struct Rig: Sendable {
             m.append(m[p.parent].after(turn))
         }
         let raise = ease(t / 0.3), e = ease((t - piece.place.from) / max(0.0001, piece.place.to - piece.place.from))
-        var pose = Move.around(V3(1, 0, 0), rad(piece.stand) * raise)
+        var pose = Move.around(V3(1, 0, 0), rad(piece.stand) * (piece.stood ? 1 : raise))
         pose = Move.around(V3(1, 0, 0), rad(piece.place.turnX) * e).after(pose)
         pose = Move.around(V3(0, 0, 1), rad(piece.place.turnZ + (piece.place.turnX != 0 ? hand * 1.4 : 0)) * e).after(pose)
         m = m.map { pose.after($0) }
@@ -131,4 +131,12 @@ public struct Rig: Sendable {
 private func key(_ h: (V2, V2)) -> [Int] {
     let a = [Int((h.0.x * 100).rounded()), Int((h.0.y * 100).rounded())], b = [Int((h.1.x * 100).rounded()), Int((h.1.y * 100).rounded())]
     return a.lexicographicallyPrecedes(b) ? a + b : b + a
+}
+
+extension Rig {
+    /// Every panel in space, piece by piece, for measuring.
+    public func panels(at t: Double, hand: Double = 0) -> [[[V3]]] {
+        let m = moves(at: t, hand: hand)
+        return pieces.enumerated().map { i, piece in piece.panels.enumerated().map { j, p in p.poly.map { m[i][j](V3($0.x, $0.y, 0)) } } }
+    }
 }

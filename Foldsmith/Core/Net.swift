@@ -41,6 +41,8 @@ public struct Piece: Sendable {
     public var joins: [(V2, V2)] = []
     /// Stands the piece up while it folds: degrees around its lower edge.
     public var stand: Double = 0
+    /// Lies the way it will stand from the beginning.
+    public var stood = false
     public var place = Place()
     public var count = 1
 

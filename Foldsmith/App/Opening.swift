@@ -1,0 +1,136 @@
+import SwiftUI
+
+/// When what is seen. The first time a film runs: the template of the icon folds into a box, others come down around it, the name folds up
+/// and the page slides over the table. After that only the name folds up. A tap ends it.
+@MainActor @Observable final class Curtain {
+    /// The first picture of the film has come up under the one of the launch screen, which is the same.
+    private(set) var lit = false
+    /// The film runs.
+    private(set) var rolling = false
+    /// It has left the place it had on the launch screen.
+    private(set) var moving = false
+    /// The film is over; the last picture has taken its place.
+    private(set) var landed = false
+    private(set) var named = false
+    private(set) var up = false
+    /// Everything stands still.
+    private(set) var over = false
+    let film: Bool
+    @ObservationIgnored private var run: Task<Void, Never>?
+
+    init() {
+        let seen = Preview.on || UserDefaults.standard.bool(forKey: "opened")
+        film = !seen
+        if Preview.on { rest() }
+    }
+    private func rest() { moving = true; landed = true; named = true; up = true; over = true }
+
+    /// The page is there. `calm` leaves out everything that moves.
+    func begin(calm: Bool) {
+        guard run == nil, !over else { return }
+        if calm { UserDefaults.standard.set(true, forKey: "opened"); rest(); return }
+        if film {
+            // a film that does not start must not keep anybody waiting
+            run = Task { if await pause(2500) { finish() } }
+        } else {
+            run = Task { guard await pause(60) else { return }; finish() }
+        }
+    }
+    /// The first picture of the film is on the screen.
+    func ready() {
+        guard film, !landed, !lit else { return }
+        run?.cancel()
+        withAnimation(.easeOut(duration: 0.2)) { lit = true }
+        run = Task {
+            guard await pause(220) else { return }
+            rolling = true
+            withAnimation(.easeInOut(duration: 1.3).delay(0.25)) { moving = true }
+            guard await pause(1950) else { return }
+            named = true
+            guard await pause(300) else { return }
+            rise()
+            guard await pause(720) else { return }
+            withAnimation(.easeOut(duration: 0.25)) { landed = true }
+            guard await pause(300) else { return }
+            over = true
+        }
+    }
+    func skip() { if !up { run?.cancel(); run = Task { finish() } } }
+
+    private func finish() {
+        withAnimation(.easeOut(duration: 0.35)) { landed = true }
+        named = true
+        Task { _ = await pause(120); rise(); _ = await pause(1000); over = true }
+    }
+    private func rise() {
+        UserDefaults.standard.set(true, forKey: "opened")
+        withAnimation(.timingCurve(0.16, 0.84, 0.24, 1, duration: 0.95)) { up = true }
+    }
+    /// False when it was cut short.
+    private func pause(_ ms: Int) async -> Bool { (try? await Task.sleep(for: .milliseconds(ms))) != nil }
+}
+
+/// The table with the boxes at the top of the first page, and the film that ends in exactly this picture.
+struct TableView: View {
+    var curtain: Curtain
+    /// The whole screen.
+    var screen: CGSize
+
+    /// How a film is cut, in points: its size, how much of it lies above the screen and where the template lies at the start.
+    private struct Cut { var name: String, w: CGFloat, h: CGFloat, head: CGFloat, start: CGFloat, k: CGFloat }
+    private var cut: Cut {
+        if screen.width > 560 { let k: CGFloat = max(1, screen.width / 1376); return Cut(name: "opening-wide", w: 1376 * k, h: 1500 * k, head: 110 * k, start: 700 * k, k: k) }
+        let k: CGFloat = screen.width / 390
+        return Cut(name: "opening-tall", w: 390 * k, h: 850 * k, head: 0, start: 425 * k, k: k)
+    }
+    var body: some View {
+        let c = cut
+        // begins exactly where the launch screen shows the template, in the middle of the screen
+        let still: CGFloat = curtain.moving ? 1 : 1 / c.k, down: CGFloat = curtain.moving ? 0 : screen.height / 2 - (c.start - c.head)
+        ZStack {
+            if curtain.film && !curtain.over {
+                FilmView(name: c.name, rolling: curtain.rolling) { curtain.ready() }.frame(width: c.w, height: c.h).opacity(curtain.lit ? 1 : 0)
+                    .scaleEffect(still, anchor: UnitPoint(x: 0.5, y: c.start / c.h)).offset(y: down)
+            }
+            Album.picture(c.name).resizable().interpolation(.high).frame(width: c.w, height: c.h).opacity(curtain.landed ? 1 : 0)
+        }
+        .frame(width: c.w, height: c.h)
+        .overlay(alignment: .top) {
+            if !Preview.on, !curtain.over {
+                Image("Start").frame(width: 1, height: 1).offset(y: c.head + screen.height / 2 - 0.5).opacity(curtain.rolling || curtain.landed ? 0 : 1)
+            }
+        }
+        .offset(y: -c.head)
+        .accessibilityHidden(true)
+    }
+}
+
+/// The name of the app. Its letters are folded up from the table one after the other, like the walls of a box.
+struct NameView: View {
+    var shown: Bool
+    private static let letters: [String] = "Foldsmith".map { String($0) }
+    var body: some View {
+        HStack(spacing: -1.5) {
+            ForEach(Self.letters.indices, id: \.self) { i in
+                FoldedLetter(letter: Self.letters[i], part: shown ? 1 : 0)
+                    .animation(.timingCurve(0.3, 0.1, 0.25, 1, duration: 0.64).delay(Double(i) * 0.048), value: shown)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Foldsmith").accessibilityAddTraits(.isHeader)
+    }
+}
+
+private struct FoldedLetter: View, Animatable {
+    var letter: String
+    var part: Double
+    var animatableData: Double { get { part } set { part = newValue } }
+    /// Goes a little too far and comes back.
+    private var angle: Double { part < 0.68 ? -96 + 110 * part / 0.68 : 14 * (1 - (part - 0.68) / 0.32) }
+    var body: some View {
+        let light: Double = min(1, part / 0.68), ink = RGB(0x0D3A33).mixed(RGB(1, 1, 1), light)
+        Text(verbatim: letter).font(.funnel(43, .largeTitle)).foregroundStyle(Color(rgb: ink)).fixedSize()
+            .rotation3DEffect(.degrees(angle), axis: (x: 1, y: 0, z: 0), anchor: UnitPoint(x: 0.5, y: 0.8), perspective: 0.3)
+            .opacity(min(1, part / 0.12))
+    }
+}

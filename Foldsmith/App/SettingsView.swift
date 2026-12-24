@@ -10,7 +10,7 @@ struct SettingsView: View {
         @Bindable var library = library
         VStack(spacing: 0) {
             HStack {
-                Text(loc("settings.title")).font(.ruler(28, .semi, .title)).foregroundStyle(Theme.ink).accessibilityAddTraits(.isHeader)
+                Text(loc("settings.title")).font(.funnel(28, .title)).foregroundStyle(Theme.ink).accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 0)
                 Button { dismiss() } label: { Image(systemName: "xmark").font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink).frame(width: 44, height: 44).contentShape(Rectangle()) }.buttonStyle(Press()).accessibilityLabel(loc("close"))
             }

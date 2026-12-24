@@ -16,17 +16,14 @@ struct StudioView: View {
         GeometryReader { g in
             if width == .regular && g.size.width > 700 {
                 HStack(spacing: 0) {
-                    stage(g.safeAreaInsets.top, under: 380)
-                    panel.frame(width: 380).background(Color.white, ignoresSafeAreaEdges: .bottom).clipShape(UnevenRoundedRectangle(topLeadingRadius: 24)).background(alignment: .bottom) { Color.white.frame(height: 60).offset(y: 40) }
+                    stage(g.safeAreaInsets.top, under: Self.side)
+                    panel.padding(.top, 14).frame(width: Self.side)
                 }
             } else {
-                let tall: CGFloat = min(470, g.size.height * 0.58)
+                let tall: CGFloat = min(456, g.size.height * 0.6)
                 VStack(spacing: 0) {
                     stage(g.safeAreaInsets.top)
-                    panel
-                        .frame(height: tall)
-                        .background(Color.white, in: UnevenRoundedRectangle(topLeadingRadius: 24, topTrailingRadius: 24))
-                        .background(alignment: .bottom) { Color.white.frame(height: 60).offset(y: 40) }
+                    panel.frame(height: tall)
                 }
             }
         }
@@ -35,7 +32,7 @@ struct StudioView: View {
         .toolbarBackground(.hidden, for: .navigationBar)
         .toolbarColorScheme(.dark, for: .navigationBar)
         .toolbar {
-            ToolbarItem(placement: .principal) { Text(bench.spec.style.title).font(.ruler(22, .semi, .headline)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7) }
+            ToolbarItem(placement: .principal) { Text(bench.spec.style.title).font(.funnel(21, .headline)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7) }
             ToolbarItem(placement: .topBarTrailing) {
                 let kept = library.has(bench.project)
                 Button { keep(!kept) } label: { Image(systemName: kept ? "bookmark.fill" : "bookmark").foregroundStyle(.white) }
@@ -51,7 +48,8 @@ struct StudioView: View {
         let id = bench.project.id
         if on { library.save(bench.project) } else { library.boxes.removeAll { $0.id == id } }
     }
-    private var sides: [(Bool, String)] { [(false, loc("studio.box")), (true, loc("studio.flat"))] }
+    /// How wide the panel is when it stands next to the box.
+    private static let side: CGFloat = 392
 
     private func stage(_ bar: CGFloat, under: CGFloat = 0) -> some View {
         VStack(spacing: 0) {
@@ -60,12 +58,15 @@ struct StudioView: View {
                 else { Turntable(bench: bench) }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .overlay(alignment: .topTrailing) {
-                Choice(items: sides, value: $flat, onMat: true).fixedSize().padding(.trailing, 14)
+            HStack(spacing: 10) {
+                if flat { Legend(); Spacer(minLength: 0) } else { FoldBar(bench: bench, start: { along = true }) }
+                Button { Haptic.tick(); withAnimation(.easeInOut(duration: 0.25)) { flat.toggle() } } label: {
+                    Text(loc(flat ? "studio.box" : "studio.flat")).font(.funnel(16, .subheadline)).foregroundStyle(.white).lineLimit(1)
+                        .padding(.horizontal, 15).frame(minHeight: 44).background(Theme.matDeep, in: RoundedRectangle(cornerRadius: 22))
+                }
+                .buttonStyle(Press())
             }
-            FoldBar(bench: bench, start: { along = true }).padding(.horizontal, Theme.side).padding(.bottom, 12)
-                .opacity(flat ? 0 : 1).disabled(flat)
-                .overlay { if flat { Legend().padding(.horizontal, Theme.side).padding(.bottom, 12) } }
+            .padding(.horizontal, 18).padding(.bottom, 14)
         }
         .background {
             // the mat goes on under the bar above and the page below
@@ -73,53 +74,70 @@ struct StudioView: View {
         }
     }
     private func photo(_ bar: Double, _ under: Double) -> some View {
-        let cell: Double = library.unit == .inch ? 25.4 : 10, side: Double = under > 0 ? 44 : 4
-        return BoxPhoto(project: bench.project, fold: bench.fold, camera: bench.camera, ground: Ground.mat(cell: cell), top: bar + 40, side: side, bottom: 98, right: under, margin: 0.03)
-            .padding(.bottom, -30).padding(.trailing, CGFloat(-under)).ignoresSafeArea(edges: .top).transition(.opacity)
+        let cell: Double = library.unit == .inch ? 25.4 : 10, side: Double = under > 0 ? 44 : 4, low: Double = under > 0 ? 0 : 60
+        return BoxPhoto(project: bench.project, fold: bench.fold, camera: bench.camera, ground: Ground.mat(cell: cell), top: bar + 6, side: side, bottom: 72 + low, right: under, margin: 0.03)
+            .padding(.bottom, CGFloat(-low)).padding(.trailing, CGFloat(-under)).ignoresSafeArea(edges: .top).transition(.opacity)
     }
     private func template(_ bar: CGFloat) -> some View {
-        let room = EdgeInsets(top: bar + 62, leading: 36, bottom: 64, trailing: 24)
+        let room = EdgeInsets(top: bar + 22, leading: 36, bottom: 134, trailing: 24)
         return NetPicture(pieces: bench.rig.pieces, paper: bench.art.paper, unit: library.unit, insets: room)
-            .background(Theme.mat, ignoresSafeAreaEdges: []).ignoresSafeArea(edges: .top)
+            .background(Theme.mat, ignoresSafeAreaEdges: []).padding(.bottom, -60).ignoresSafeArea(edges: .top)
     }
     private func title(_ t: Tab) -> String {
         switch t { case .size: loc("tab.size"); case .stock: loc("tab.stock"); case .look: loc("tab.look") }
     }
-    private func word(_ t: Tab) -> some View {
-        let on = t == tab, ink: Color = on ? Theme.ink : Theme.soft.opacity(0.75)
-        return Text(title(t)).font(.ruler(22)).lineLimit(1).minimumScaleFactor(0.7)
-            .foregroundStyle(ink)
-            .padding(.vertical, 6)
-            .overlay(alignment: .bottom) { if on { Rectangle().fill(Theme.cut).frame(height: 2.5) } }
-            .padding(.trailing, 10).frame(minHeight: 44)
-            .contentShape(Rectangle())
-    }
 
     private var panel: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 14) {
-                ForEach(Tab.allCases, id: \.self) { t in
-                    Button { Haptic.tick(); withAnimation(Theme.spring) { tab = t } } label: { word(t) }
-                        .buttonStyle(.plain).chosen(t == tab)
-                }
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, Theme.side).padding(.top, 8)
-            ScrollView {
-                Group {
-                    switch tab {
-                    case .size: SizeTab(bench: bench)
-                    case .stock: StockTab(bench: bench)
-                    case .look: LookTab(bench: bench)
+        VStack(spacing: -1) {
+            Flaps(items: Tab.allCases.map { (t: Tab) -> (Tab, String) in (t, title(t)) }, value: $tab)
+            VStack(spacing: 0) {
+                ScrollView {
+                    Group {
+                        switch tab {
+                        case .size: SizeTab(bench: bench)
+                        case .stock: StockTab(bench: bench).padding(.horizontal, Theme.side)
+                        case .look: LookTab(bench: bench).padding(.horizontal, Theme.side)
+                        }
                     }
+                    .padding(.top, 16).padding(.bottom, 16)
                 }
-                .padding(.horizontal, Theme.side).padding(.top, 10).padding(.bottom, 16)
+                .scrollIndicators(.hidden)
+                .scrollDismissesKeyboard(.interactively)
+                Button { export = true } label: { Text(loc("studio.export")) }.buttonStyle(Solid())
+                    .padding(.horizontal, Theme.side).padding(.top, 8).padding(.bottom, 8)
             }
-            .scrollIndicators(.hidden)
-            .scrollDismissesKeyboard(.interactively)
-            Button { export = true } label: { Text(loc("studio.export")) }.buttonStyle(Solid())
-                .padding(.horizontal, Theme.side).padding(.top, 8).padding(.bottom, 6)
+            .background(Color.white, ignoresSafeAreaEdges: .bottom)
         }
+    }
+}
+
+/// The three sheets of card of the panel, one behind the other: only their tabs show.
+private struct Flaps<T: Hashable>: View {
+    var items: [(T, String)]
+    @Binding var value: T
+    var body: some View {
+        let on: Int = items.firstIndex { $0.0 == value } ?? 0, back: [Int] = items.indices.sorted { abs($0 - on) > abs($1 - on) }
+        GeometryReader { g in
+            let step: CGFloat = (g.size.width - 44) / CGFloat(items.count)
+            ZStack(alignment: .bottomLeading) {
+                CardEdge().frame(maxWidth: .infinity)
+                // the one in front is drawn last
+                ForEach(back, id: \.self) { i in
+                    Button { Haptic.tick(); value = items[i].0 } label: { flap(items[i].1, abs(i - on)).frame(width: step + 16) }
+                        .buttonStyle(.plain).chosen(i == on).offset(x: 14 + step * CGFloat(i)).accessibilitySortPriority(Double(items.count - i))
+                }
+            }
+            .frame(width: g.size.width, height: g.size.height, alignment: .bottomLeading)
+        }
+        .frame(height: 46)
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+    }
+    private func flap(_ t: String, _ far: Int) -> some View {
+        let card: Color = far == 0 ? Color.white : far == 1 ? Color(rgb: RGB(0xB9D0C9)) : Color(rgb: RGB(0xA5C1B8)), ink: Color = far == 0 ? Theme.ink : Color(rgb: RGB(0x26433D))
+        return Text(t).font(.funnel(18, .headline)).lineLimit(1).minimumScaleFactor(0.65).foregroundStyle(ink)
+            .padding(.horizontal, 22).padding(.top, 4).frame(maxWidth: .infinity).frame(height: 46)
+            .background { Flap().fill(card).shadow(color: Color.black.opacity(0.18), radius: 4, y: -2) }
+            .contentShape(Rectangle())
     }
 }
 
@@ -228,8 +246,8 @@ struct Legend: View {
             HStack(spacing: 8) { Rectangle().fill(Theme.cut).frame(width: 22, height: 2.5); Text(loc("net.cut")) }
             HStack(spacing: 8) { dashes.stroke(Theme.crease, style: StrokeStyle(lineWidth: 2.5, dash: [6, 4])).frame(width: 22, height: 2.5); Text(loc("net.fold")) }
         }
-        .font(.ruler(17, .medium, .subheadline)).foregroundStyle(.white).lineLimit(1)
-        .padding(.horizontal, 14).frame(minHeight: 36).background(Theme.matDeep, in: RoundedRectangle(cornerRadius: 9))
+        .font(.funnel(16, .subheadline)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
+        .padding(.horizontal, 15).frame(minHeight: 44).background(Theme.matDeep, in: RoundedRectangle(cornerRadius: 22))
     }
     private var dashes: Path {
         var p = Path()

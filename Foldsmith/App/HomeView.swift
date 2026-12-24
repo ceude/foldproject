@@ -3,6 +3,8 @@ import SwiftUI
 struct HomeView: View {
     @Environment(Library.self) private var library
     @Environment(Shop.self) private var shop
+    @Environment(\.accessibilityReduceMotion) private var calm
+    @State private var curtain = Curtain()
     @State private var path: [Project] = []
     @State private var settings = false
     @State private var pay = false
@@ -12,90 +14,124 @@ struct HomeView: View {
     var body: some View {
         NavigationStack(path: $path) {
             GeometryReader { g in
-                let wide = g.size.width > 700
+                let e = g.safeAreaInsets, screen = CGSize(width: g.size.width, height: g.size.height + e.top + e.bottom)
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 0) {
-                        opening(g, wide)
-                        if !library.boxes.isEmpty { mine }
-                        ForEach(Shelf.allCases, id: \.self) { ShelfView(shelf: $0, wide: wide) { open(Catalog.fresh($0)) } }
-                        if !shop.unlocked { offer(wide).padding(.top, 40) }
+                    VStack(spacing: 0) {
+                        table(screen, e.top)
+                        sheets(g.size.width).offset(y: curtain.up ? 0 : screen.height)
                     }
-                    .background(Color.white)
+                    .offset(y: -HomeView.down)
                 }
                 .scrollIndicators(.hidden)
+                .scrollDisabled(!curtain.up)
                 .ignoresSafeArea(edges: .top)
                 // what shows when the page is pulled further than it goes
                 .background { beyond.ignoresSafeArea() }
             }
-            // keeps the clock readable while the boxes pass under it
-            .overlay(alignment: .top) { Color.clear.frame(height: 0).background(Color(rgb: Shade.table)).opacity(past ? 1 : 0) }
+            // keeps the clock readable while the sheets pass under it
+            .overlay(alignment: .top) { Color.clear.frame(height: 0).background(Theme.mat).opacity(past ? 1 : 0) }
+            .overlay { if !curtain.up { Color.clear.contentShape(Rectangle()).onTapGesture { curtain.skip() }.ignoresSafeArea().accessibilityHidden(true) } }
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: Project.self) { StudioView($0) }
         }
         .tint(Theme.ink)
         .sheet(isPresented: $settings) { SettingsView() }
         .sheet(isPresented: $pay) { PaywallView() }
+        .onAppear { curtain.begin(calm: calm) }
     }
 
+    /// Shows a lower part of the page, for the pictures: -down 900
+    private static var down: CGFloat {
+        #if DEBUG
+        return CGFloat(UserDefaults.standard.double(forKey: "down"))
+        #else
+        return 0
+        #endif
+    }
     private func open(_ p: Project) { Haptic.tick(); path.append(p) }
     private func open(_ f: Fit) { open(Project(spec: f.spec, art: Catalog.art(f.style))) }
     private func drop(_ b: Project) { withAnimation(Theme.spring) { library.boxes.removeAll { $0.id == b.id } } }
     private var beyond: some View {
-        let foot: Color = shop.unlocked ? Color.white : Color(rgb: Shade.table)
-        return VStack(spacing: 0) { Color(rgb: Shade.table); foot }
+        let foot: Color = shop.unlocked ? Card.of(Shelf.allCases.last ?? .paper).color : Theme.mat
+        return VStack(spacing: 0) { Theme.mat; foot }
     }
 
-    private func opening(_ g: GeometryProxy, _ wide: Bool) -> some View {
-        let bar: CGFloat = g.safeAreaInsets.top, most: CGFloat = wide ? 560 : 520, part: CGFloat = g.size.height * 0.66
-        let tall: CGFloat = max(400, min(most, part)), side: Double = wide ? 120 : 6, top: Double = Double(bar) + 56
+    /// The table with the boxes on it, the name of the app above and the question in front.
+    private func table(_ screen: CGSize, _ bar: CGFloat) -> some View {
+        let wide = screen.width > 560, tall: CGFloat = wide ? 736 : 626 * screen.width / 390
         return VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .center) {
-                Text(verbatim: "Foldsmith").font(.ruler(34, .semi, .largeTitle)).foregroundStyle(.white).accessibilityAddTraits(.isHeader)
+                NameView(shown: curtain.named).dynamicTypeSize(...DynamicTypeSize.xLarge)
                 Spacer(minLength: 12)
                 Button { settings = true } label: {
-                    Image(systemName: "gearshape").font(.system(size: 20, weight: .medium)).foregroundStyle(.white).frame(width: 44, height: 44).contentShape(Rectangle())
+                    Sliders().stroke(Color.white, style: StrokeStyle(lineWidth: 1.8, lineCap: .round)).frame(width: 25, height: 25).frame(width: 44, height: 44).contentShape(Rectangle())
                 }
-                .buttonStyle(Press()).accessibilityLabel(loc("settings.title"))
+                .buttonStyle(Press()).accessibilityLabel(loc("settings.title")).opacity(curtain.up ? 1 : 0)
             }
-            .padding(.leading, Theme.side).padding(.trailing, 10).padding(.top, bar + 4)
+            .padding(.leading, Theme.side).padding(.trailing, 12).padding(.top, bar + 2)
             Spacer(minLength: 0)
-            FitRow { (f: Fit) in open(f) }.padding(.bottom, 22)
+            FitRow { (f: Fit) in open(f) }.padding(.bottom, Card.tab + 24)
+                .opacity(curtain.up ? 1 : 0).offset(y: curtain.up ? 0 : 26)
         }
-        .frame(maxWidth: .infinity).frame(height: tall + bar)
-        .background {
-            StillPhoto(stands: Still.window, camera: Camera(yaw: 18, pitch: 17), paper: Shade.table, top: top, side: side, bottom: 120, margin: 0.035)
-        }
+        .frame(maxWidth: .infinity).frame(height: tall)
+        .background(alignment: .top) { TableView(curtain: curtain, screen: screen) }
         .background {
             GeometryReader { q in Color.clear.onChange(of: q.frame(in: .global).maxY < bar + 10) { _, gone in withAnimation(.easeOut(duration: 0.2)) { past = gone } } }
         }
     }
 
+    private func sheets(_ wide: CGFloat) -> some View {
+        VStack(spacing: 0) {
+            if !library.boxes.isEmpty { mine }
+            ForEach(Shelf.allCases, id: \.self) { s in
+                CardSheet(title: loc("shelf." + s.rawValue), card: Card.of(s)) { ShelfView(shelf: s, width: wide) { open(Catalog.fresh($0)) } }
+            }
+            if !shop.unlocked { offer }
+        }
+    }
+
     private var mine: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text(loc("home.mine")).font(.ruler(28, .semi, .title)).foregroundStyle(Theme.ink).padding(.horizontal, Theme.side).accessibilityAddTraits(.isHeader)
+        CardSheet(title: loc("home.mine"), card: Card.mine) {
             ScrollView(.horizontal) {
                 HStack(alignment: .top, spacing: 0) {
                     ForEach(library.boxes) { b in
-                        Button { open(b) } label: { Tile(project: b, paper: Shade.behind(b.art.paper), locked: false).frame(width: 168, height: 200) }
+                        Button { open(b) } label: { OwnBox(project: b) }
                             .buttonStyle(Press())
                             .contextMenu { Button(loc("home.delete"), role: .destructive) { drop(b) } }
                     }
                 }
+                .padding(.horizontal, 8)
             }
-            .scrollIndicators(.hidden)
+            .scrollIndicators(.hidden).padding(.top, 14)
         }
-        .padding(.top, 34)
     }
 
-    private func offer(_ wide: Bool) -> some View {
-        let side: Double = wide ? 120 : 0, tall: CGFloat = wide ? 480 : 400
-        return VStack(alignment: .leading, spacing: 16) {
-            Spacer(minLength: 0)
-            Button { pay = true } label: { Text(loc("home.unlock", "\(Catalog.all.count)")) }.buttonStyle(Solid(fill: .white, text: Theme.ink)).frame(maxWidth: 460)
+    private var offer: some View {
+        let label: String = shop.price.map { loc("pay.buy", $0) } ?? loc("home.unlock", "\(Catalog.all.count)")
+        return VStack(alignment: .leading, spacing: 0) {
+            Text(loc("pay.title", "\(Catalog.all.count)")).font(.funnel(31, .title)).foregroundStyle(.white).fixedSize(horizontal: false, vertical: true).frame(maxWidth: 340, alignment: .leading).accessibilityAddTraits(.isHeader)
+            Text(loc("pay.once")).font(.body).foregroundStyle(Theme.onMat).fixedSize(horizontal: false, vertical: true).padding(.top, 10)
+            Button { pay = true } label: { Text(label) }.buttonStyle(Solid(fill: Theme.sun, text: Theme.ink)).frame(maxWidth: 460).padding(.top, 22)
         }
-        .frame(maxWidth: .infinity).frame(height: tall)
-        .padding(.horizontal, Theme.side).padding(.bottom, 34)
-        .background { StillPhoto(stands: Still.paid, camera: Camera(yaw: 24, pitch: 21), paper: Shade.table, side: side, bottom: 96, margin: 0.05).ignoresSafeArea(edges: .bottom) }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, Theme.side).padding(.top, 26).padding(.bottom, 34)
+        .background(Theme.mat, ignoresSafeAreaEdges: [])
+        .overlay(alignment: .top) { CardEdge().offset(y: -10) }
+    }
+}
+
+/// Two sliders, for the settings.
+private struct Sliders: Shape {
+    func path(in r: CGRect) -> Path {
+        let k: CGFloat = r.width / 24, round: CGFloat = 2.6 * k
+        var p = Path()
+        for l in [(4.0, 13.0, 8.0), (19.0, 20.0, 8.0), (4.0, 5.0, 16.0), (11.0, 20.0, 16.0)] {
+            p.move(to: CGPoint(x: r.minX + l.0 * k, y: r.minY + l.2 * k)); p.addLine(to: CGPoint(x: r.minX + l.1 * k, y: r.minY + l.2 * k))
+        }
+        for c in [CGPoint(x: 16, y: 8), CGPoint(x: 8, y: 16)] {
+            p.addEllipse(in: CGRect(x: r.minX + c.x * k - round, y: r.minY + c.y * k - round, width: round * 2, height: round * 2))
+        }
+        return p
     }
 }
 
@@ -105,16 +141,15 @@ struct FitRow: View {
     static let first = ["poker", "soap", "candle", "jewellery", "macarons", "tshirt", "book", "mug", "babyshoes", "a6", "wine", "giftcard", "cupcake", "sleeved60"]
     private static let fits: [Fit] = first.compactMap { (n: String) -> Fit? in Fits.all.first { $0.name == n } }
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(loc("home.fits")).font(.ruler(26, .semi, .title)).foregroundStyle(.white).padding(.horizontal, Theme.side).accessibilityAddTraits(.isHeader)
+        VStack(alignment: .leading, spacing: 12) {
+            Text(loc("home.fits")).font(.funnel(25, .title)).foregroundStyle(.white).padding(.horizontal, Theme.side).accessibilityAddTraits(.isHeader)
             ScrollView(.horizontal) {
                 HStack(spacing: 8) {
                     ForEach(Self.fits, id: \.self) { f in
                         Button { pick(f) } label: {
-                            Text(loc("fit." + f.name)).font(.ruler(17, .medium, .subheadline)).foregroundStyle(Theme.ink).lineLimit(1)
-                                .padding(.horizontal, 14).frame(minHeight: 40)
-                                .background(.white, in: RoundedRectangle(cornerRadius: 10))
-                                .frame(minHeight: 44)
+                            Text(loc("fit." + f.name)).font(.funnel(16, .subheadline)).foregroundStyle(Theme.onMat).lineLimit(1)
+                                .padding(.horizontal, 17).frame(minHeight: 44)
+                                .background(Theme.matDeep, in: RoundedRectangle(cornerRadius: 9))
                         }
                         .buttonStyle(Press())
                     }
@@ -126,102 +161,123 @@ struct FitRow: View {
     }
 }
 
-/// One part of the catalogue: photographs edge to edge, large and small in turn.
+/// The colour of a sheet, what is written on it, and how far from the left its tab sits.
+struct Card: Sendable {
+    var paper: RGB, ink: RGB, at: CGFloat
+    var color: Color { Color(rgb: paper) }
+    /// How tall the tabs are.
+    static let tab: CGFloat = 50
+    static let mine = Card(paper: RGB(0xC3D9D1), ink: RGB(0x14342D), at: 22)
+    static func of(_ s: Shelf) -> Card {
+        switch s {
+        case .gift: Card(paper: RGB(0xEAB4A8), ink: RGB(0x4A1C1C), at: 22)
+        case .shop: Card(paper: RGB(0xA9BFA6), ink: RGB(0x1C3324), at: 70)
+        case .party: Card(paper: RGB(0xF2BF3F), ink: RGB(0x43300A), at: 120)
+        case .paper: Card(paper: RGB(0x93BFDC), ink: RGB(0x12304A), at: 182)
+        }
+    }
+}
+
+/// A sheet of coloured card that lies on the one before. Its tab carries the title.
+struct CardSheet<C: View>: View {
+    var title: String
+    var card: Card
+    @ViewBuilder var content: C
+    var body: some View {
+        VStack(spacing: -1) {
+            HStack(spacing: 0) {
+                // the tab keeps its place as long as the words fit
+                Spacer(minLength: 12).frame(maxWidth: card.at)
+                Text(title).font(.funnel(25, .title)).lineLimit(1).minimumScaleFactor(0.6).accessibilityAddTraits(.isHeader)
+                    .padding(.horizontal, 34).padding(.top, 4).frame(height: Card.tab)
+                    .background { Flap().fill(card.color).shadow(color: Color.black.opacity(0.2), radius: 5, y: -2) }
+                    .layoutPriority(1)
+                Spacer(minLength: 12)
+            }
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+            content
+                .frame(maxWidth: .infinity).padding(.bottom, Card.tab + 26)
+                .background(card.color, ignoresSafeAreaEdges: [])
+        }
+        .foregroundStyle(Color(rgb: card.ink))
+        .background(alignment: .top) { CardEdge().padding(.top, Card.tab - 10) }
+        .padding(.top, -Card.tab)
+    }
+}
+
+/// One part of the catalogue, large and small in turn. Every row is as tall as the boxes in it need.
 struct ShelfView: View {
     var shelf: Shelf
-    var wide: Bool
+    var width: CGFloat
     var pick: (StyleID) -> Void
-    @Environment(Shop.self) private var shop
 
     /// How many stand next to each other, row by row.
     static func rows(_ n: Int, _ wide: Bool) -> [Int] {
-        if wide { return n == 6 ? [2, 4] : n == 4 ? [1, 3] : [n] }
-        var left = n, out: [Int] = [], one = n % 2 == 1 || n > 4
-        while left > 0 { let k = min(left, one ? 1 : 2); out.append(k); left -= k; one = left % 2 == 1 }
-        return out
+        if wide { return n == 6 ? [2, 4] : [n] }
+        if n < 2 { return [n] }
+        let pairs: Int = (n - 1) / 2, rest: Int = (n - 1) % 2
+        return [1] + [Int](repeating: 2, count: pairs) + [Int](repeating: 1, count: rest)
     }
     var body: some View {
-        let all = Catalog.all.filter { $0.shelf == shelf }, rows = Self.rows(all.count, wide)
-        VStack(alignment: .leading, spacing: 0) {
-            Text(loc("shelf." + shelf.rawValue)).font(.ruler(28, .semi, .title)).foregroundStyle(Theme.ink).accessibilityAddTraits(.isHeader)
-                .padding(.horizontal, Theme.side).padding(.top, 34).padding(.bottom, 14)
-            LazyVStack(spacing: 0) {
-                ForEach(rows.indices, id: \.self) { r in row(all, rows, r) }
-            }
+        let all: [StyleID] = Catalog.all.filter { $0.shelf == shelf }.map(\.id), rows = Self.rows(all.count, width > 700)
+        VStack(spacing: 0) {
+            ForEach(rows.indices, id: \.self) { r in row(all, rows, r) }
         }
     }
-    private func row(_ all: [StyleInfo], _ rows: [Int], _ r: Int) -> some View {
-        let from: Int = rows[..<r].reduce(0, +), count: Int = rows[r], these: [StyleID] = all[from..<(from + count)].map(\.id)
-        let big: Bool = wide ? count < 3 : count == 1
-        let single: CGFloat = wide ? 420 : 320, several: CGFloat = wide ? 320 : 236, tall: CGFloat = count == 1 ? single : several
-        return HStack(spacing: 0) {
+    private func row(_ all: [StyleID], _ rows: [Int], _ r: Int) -> some View {
+        let from: Int = rows[..<r].reduce(0, +), these: [StyleID] = Array(all[from..<(from + rows[r])])
+        let cell: CGFloat = width / CGFloat(rows[r]), big = cell > 330
+        let room = CGSize(width: min(cell * 0.8, 420), height: big ? 262 : 158), tall: CGFloat = ShelfView.tallest(these, room)
+        return HStack(alignment: .top, spacing: 0) {
             ForEach(these, id: \.self) { i in
-                Button { pick(i) } label: { Tile(project: Catalog.fresh(i), paper: Shade.of(i), locked: !shop.can(i), big: big) }.buttonStyle(Press())
+                Button { pick(i) } label: { ShelfBox(style: i, room: CGSize(width: room.width, height: tall), big: big, first: i == these.first) }.buttonStyle(Press()).frame(width: cell)
             }
         }
-        .background(Color(rgb: Shade.of(these[count - 1])))
-        .frame(height: tall)
+    }
+    private static func tallest(_ these: [StyleID], _ room: CGSize) -> CGFloat {
+        these.map { (i: StyleID) -> CGFloat in let p = Plate.of(i.rawValue); return p.high * p.fit(room) }.max() ?? room.height
     }
 }
 
-/// A box in front of paper of its own colour, with its name in the corner.
-struct Tile: View {
-    var project: Project
-    var paper: RGB
-    var locked: Bool
-    var big = false
-    @Environment(Library.self) private var library
-
+/// A box on its sheet, and its name below.
+struct ShelfBox: View {
+    var style: StyleID
+    var room: CGSize
+    var big: Bool
+    var first: Bool
+    @Environment(Shop.self) private var shop
     var body: some View {
-        picture
-            .overlay(alignment: .bottomLeading) { label }
-            .contentShape(Rectangle())
-            .accessibilityElement(children: .combine)
-    }
-    private var picture: StillPhoto {
-        let info = Catalog.info(project.spec.style), stand = Stand(project.spec, project.art, fold: info.show)
-        let top: Double = big ? 14 : 8, bottom: Double = big ? 58 : 54, margin: Double = big ? 0.07 : 0.085
-        return StillPhoto(stands: [stand], camera: Camera(yaw: info.yaw, pitch: 24), paper: paper, top: top, bottom: bottom, margin: margin)
-    }
-    private var label: some View {
-        let name: CGFloat = big ? 23 : 19, lock: CGFloat = big ? 12 : 11, left: CGFloat = big ? Theme.side : 14, below: CGFloat = big ? 16 : 12
-        let size: String = library.unit.full(Rigs.outside(project.spec))
-        return VStack(alignment: .leading, spacing: 1) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(project.spec.style.title).font(.ruler(name, .semi, .headline)).lineLimit(1).minimumScaleFactor(0.7)
-                if locked { Image(systemName: "lock.fill").font(.system(size: lock)).accessibilityLabel(loc("home.locked")) }
+        let name: CGFloat = big ? 23 : 18, left: CGFloat = first ? Theme.side + 2 : 12, free = !shop.unlocked && Catalog.info(style).free
+        VStack(alignment: .leading, spacing: 0) {
+            PlateView(name: style.rawValue).frame(width: room.width, height: room.height).frame(maxWidth: .infinity).padding(.top, big ? 28 : 24)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(style.title).font(.funnel(name, .headline)).lineLimit(1).minimumScaleFactor(0.7)
+                if free { Text(loc("home.free")).font(.subheadline.weight(.medium)).opacity(0.82) }
             }
-            Text(size).font(.ruler(15, .medium, .footnote)).lineLimit(1).minimumScaleFactor(0.7)
+            .padding(.leading, left).padding(.trailing, 8).padding(.top, big ? 20 : 15).padding(.bottom, 8)
         }
-        .foregroundStyle(Color(rgb: Shade.ink(on: paper)))
-        .padding(.leading, left).padding(.trailing, 8).padding(.bottom, below)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+        .accessibilityHint(shop.can(style) ? "" : loc("home.locked"))
     }
 }
 
-/// The papers behind the boxes.
-enum Shade {
-    static let table = RGB(0x1B5A50)
-    static func of(_ s: StyleID) -> RGB {
-        switch s {
-        case .gift: RGB(0xE79C92); case .drawer: RGB(0x3F5492); case .pillow: RGB(0xC4365A); case .bag: RGB(0x7DBE9F); case .hex: RGB(0xA18BD2); case .round: RGB(0xEDB02A)
-        case .tuck: RGB(0xAEBE9C); case .mailer: RGB(0xC98A4E); case .tray: RGB(0x6E8A66); case .divider: RGB(0x7A4F33)
-        case .card: RGB(0x5FA3D6); case .pyramid: RGB(0xF0AEB8); case .slice: RGB(0xC2375A); case .explosion: RGB(0x46464F); case .popcorn: RGB(0xF2C230); case .cone: RGB(0xE8748C)
-        case .envelope: RGB(0x1B5A50)
+/// A box somebody has kept, as they made it.
+struct OwnBox: View {
+    var project: Project
+    @Environment(Library.self) private var library
+    var body: some View {
+        let info = Catalog.info(project.spec.style), stand = Stand(project.spec, project.art, fold: info.show)
+        VStack(alignment: .leading, spacing: 1) {
+            StillPhoto(stands: [stand], camera: Camera(yaw: info.yaw, pitch: 24), top: 10, side: 40, bottom: 16, margin: 0.09)
+                // room for the shadow on both sides
+                .frame(width: 244, height: 164).padding(.horizontal, -40)
+            Text(project.spec.style.title).font(.funnel(18, .headline)).lineLimit(1).minimumScaleFactor(0.7).padding(.leading, 14)
+            Text(library.unit.full(Rigs.outside(project.spec))).font(.subheadline).lineLimit(1).minimumScaleFactor(0.6).padding(.leading, 14).opacity(0.82)
         }
-    }
-    /// For a box of the user's own colours.
-    static func behind(_ p: Paper) -> RGB {
-        switch p {
-        case .kraft: RGB(0xC98A4E); case .white: RGB(0xB9C4C0); case .cream: RGB(0xDDBE85); case .blush: RGB(0xE79C92); case .rose: RGB(0xF0AEB8); case .sun: RGB(0xEDB02A)
-        case .mint: RGB(0x7DBE9F); case .sky: RGB(0x5FA3D6); case .lilac: RGB(0xA18BD2); case .sage: RGB(0x6E8A66); case .navy: RGB(0x3F5492); case .black: RGB(0x46464F)
-        }
-    }
-    /// White on dark paper, a deep shade of the same colour on light paper.
-    static func ink(on p: RGB) -> RGB {
-        let r: Double = pow(p.r, 2.2), g: Double = pow(p.g, 2.2), b: Double = pow(p.b, 2.2)
-        let light: Double = 0.2126 * r + 0.7152 * g + 0.0722 * b
-        let white: Double = 1.05 / (light * 1.1 + 0.05)
-        return white >= 3.7 ? RGB(1, 1, 1) : p.lit(0.16).mixed(RGB(0x15201E), 0.35)
+        .frame(width: 164)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
     }
 }
 

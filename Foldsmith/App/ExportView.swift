@@ -65,7 +65,7 @@ struct ExportView: View {
                 ScrollView(.horizontal) {
                     HStack(spacing: 8) {
                         ForEach(Sheet.allCases, id: \.self) { s in
-                            Button { Haptic.tick(); library.sheet = s } label: { Chip(text: s.name, on: library.sheet == s, side: 14, tall: 38) }
+                            Button { Haptic.tick(); library.sheet = s } label: { Chip(text: s.name, on: library.sheet == s) }
                                 .buttonStyle(Press()).chosen(library.sheet == s)
                         }
                     }

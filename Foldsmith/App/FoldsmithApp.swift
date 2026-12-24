@@ -3,6 +3,7 @@ import SwiftUI
 @main struct FoldsmithApp: App {
     @State private var library = Library()
     @State private var shop = Shop()
+    init() { Album.warm() }
     var body: some Scene {
         WindowGroup {
             root.environment(library).environment(shop)
@@ -56,7 +57,7 @@ private struct Tour: View {
         let all = Catalog.all.count * Tour.pages.count
         Group {
             if at < all { Demo.page(Tour.pages[at % 3], Catalog.fresh(Catalog.all[at / 3].id)).id(at) }
-            else { VStack { Text(verbatim: "Tour done, \(all) pages").font(.ruler(28)); StillPhoto(stands: Still.window, paper: Shade.table) } }
+            else { VStack { Text(verbatim: "Tour done, \(all) pages").font(.funnel(28)); PlateView(name: "offer") } }
         }
         .task {
             while at < all { try? await Task.sleep(for: .milliseconds(500)); at += 1 }

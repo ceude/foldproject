@@ -17,9 +17,11 @@ extension Image {
             var d = Data()
             func u32(_ v: Int) { withUnsafeBytes(of: UInt32(truncatingIfNeeded: v).littleEndian) { d.append(contentsOf: $0) } }
             func u16(_ v: Int) { withUnsafeBytes(of: UInt16(v).littleEndian) { d.append(contentsOf: $0) } }
-            d.append(contentsOf: [0x42, 0x4D]); u32(54 + r.px.count); u32(0); u32(54)
-            u32(40); u32(r.w); u32(-r.h); u16(1); u16(32); u32(0); u32(r.px.count); u32(2835); u32(2835); u32(0); u32(0)
-            var px = r.px; for i in stride(from: 0, to: px.count, by: 4) { px.swapAt(i, i + 2) }
+            // the long header, because only that one knows about opacity
+            d.append(contentsOf: [0x42, 0x4D]); u32(122 + r.px.count); u32(0); u32(122)
+            u32(108); u32(r.w); u32(-r.h); u16(1); u16(32); u32(3); u32(r.px.count); u32(2835); u32(2835); u32(0); u32(0)
+            u32(0xFF); u32(0xFF00); u32(0xFF0000); u32(0xFF000000); u32(0x73524742); for _ in 0..<12 { u32(0) }
+            var px = r.px; for i in stride(from: 0, to: px.count, by: 4) where px[i + 3] < 255 && px[i + 3] > 0 { let k = 255 / Double(px[i + 3]); for j in 0..<3 { px[i + j] = UInt8(min(255, Double(px[i + j]) * k)) } }
             d.append(contentsOf: px)
             try! d.write(to: URL(fileURLWithPath: path), options: .atomic)
         }
@@ -32,3 +34,7 @@ struct ShareSheet: View { var file: SharedFile; var body: some View { Text(file.
     func can(_ s: StyleID) -> Bool { unlocked || Catalog.info(s).free }
     func thank() {}; func load() async {}; func buy() async {}; func restore() async {}
 }
+/// The finished pictures straight from the folder of the app.
+@MainActor enum Album { static func warm() {}; static func picture(_ n: String) -> Image { Image(file: FileManager.default.currentDirectoryPath + "/Foldsmith/Pictures/\(n).webp") } }
+struct FilmView: View { var name: String, rolling: Bool; var ready: () -> Void; var body: some View { Color.clear } }
+struct Glide: View { var mark: Int, first: Int, last: Int, pitch: CGFloat, moved: (Double) -> Void, picked: (Int) -> Void; var body: some View { Color.clear } }

@@ -6,41 +6,60 @@ struct SizeTab: View {
     var bench: Bench
     @Environment(Library.self) private var library
     @FocusState private var field: Dim?
+    /// The measure on the ruler.
+    @State private var now: Dim?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            let fits = Fits.of(bench.spec.style)
-            if !fits.isEmpty {
-                ScrollView(.horizontal) {
-                    HStack(spacing: 8) {
-                        ForEach(fits, id: \.self) { f in
-                            Button { choose(f) } label: { Chip(text: loc("fit." + f.name), on: matches(f)) }
-                                .buttonStyle(Press()).chosen(matches(f))
-                        }
+        let dims = bench.info.dims, chosen: Dim = now ?? dims[0].field, unit = library.unit
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .bottom, spacing: 0) {
+                ForEach(dims, id: \.field) { d in
+                    let on = d.field == chosen
+                    Measure(name: loc("dim." + d.name), range: d.range, whole: isCount(d.field), unit: unit, me: d.field, on: on, many: dims.count, field: $field, value: measure(d.field)) { choose(d.field) }
+                }
+            }
+            .padding(.horizontal, 10)
+            ForEach(dims.filter { $0.field == chosen }, id: \.field) { d in
+                Ruler(name: loc("dim." + d.name), scale: Scale(d.range, whole: isCount(d.field), unit), value: measure(d.field))
+                    .id("\(d.field) \(unit.rawValue)")
+            }
+            .padding(.top, 12)
+            ready.padding(.top, 16)
+            VStack(alignment: .leading, spacing: 16) {
+                if bench.info.notches {
+                    Toggle(isOn: notch) { Text(loc("size.notch")).font(.body).foregroundStyle(Theme.ink) }.tint(Theme.ink)
+                }
+                if bench.info.windows {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text(loc("size.window")).font(.body).foregroundStyle(Theme.ink)
+                        Choice(items: shapes, value: window)
                     }
-                    .padding(.horizontal, Theme.side)
                 }
-                .scrollIndicators(.hidden).padding(.horizontal, -Theme.side).padding(.bottom, -6)
-            }
-            ForEach(bench.info.dims, id: \.field) { d in
-                DimRow(name: loc("dim." + d.name), range: d.range, whole: isCount(d.field), unit: library.unit, me: d.field, field: $field, value: measure(d.field))
-            }
-            if bench.info.notches {
-                Toggle(isOn: notch) { Text(loc("size.notch")).font(.body).foregroundStyle(Theme.ink) }.tint(Theme.ink)
-            }
-            if bench.info.windows {
-                VStack(alignment: .leading, spacing: 10) {
-                    Text(loc("size.window")).font(.body).foregroundStyle(Theme.ink)
-                    Choice(items: shapes, value: window)
+                VStack(spacing: 0) {
+                    Fact(name: loc("size.outside"), value: unit.full(bench.size))
+                    Fact(name: loc("size.sheet"), value: unit.full(bench.flat.x, bench.flat.y))
                 }
             }
-            VStack(spacing: 0) {
-                Fact(name: loc("size.outside"), value: library.unit.full(bench.size))
-                Fact(name: loc("size.sheet"), value: library.unit.full(bench.flat.x, bench.flat.y))
-            }
+            .padding(.horizontal, Theme.side).padding(.top, 18)
         }
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) { Spacer(); Button(loc("done")) { field = nil } }
+        }
+    }
+    /// Sizes for things people make this box for.
+    @ViewBuilder private var ready: some View {
+        let fits = Fits.of(bench.spec.style)
+        if !fits.isEmpty {
+            ScrollView(.horizontal) {
+                HStack(spacing: 8) {
+                    ForEach(fits, id: \.self) { f in
+                        Button { choose(f) } label: { Chip(text: loc("fit." + f.name), on: matches(f)) }
+                            .buttonStyle(Press()).chosen(matches(f))
+                    }
+                }
+                .padding(.horizontal, Theme.side)
+            }
+            .scrollIndicators(.hidden)
         }
     }
 
@@ -49,6 +68,7 @@ struct SizeTab: View {
         if abs(s.w - f.w) >= near || abs(s.h - f.h) >= near { return false }
         return f.d == 0 || abs(s.d - f.d) < near
     }
+    private func choose(_ d: Dim) { Haptic.tick(); field = nil; now = d }
     private func choose(_ f: Fit) { Haptic.tick(); withAnimation(Theme.spring) { bench.spec = f.keeping(bench.spec) } }
     private func isCount(_ d: Dim) -> Bool { d == .count || d == .count2 }
     private func measure(_ d: Dim) -> Binding<Double> { Binding<Double>(get: { bench.spec[d] }, set: { (v: Double) in bench.spec[d] = v }) }
@@ -63,7 +83,7 @@ struct Fact: View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             Text(name).font(.subheadline).foregroundStyle(Theme.soft)
             Spacer(minLength: 0)
-            Text(value).font(.ruler(17, .medium, .subheadline)).foregroundStyle(Theme.ink).multilineTextAlignment(.trailing)
+            Text(value).font(.funnel(17, .subheadline)).foregroundStyle(Theme.ink).multilineTextAlignment(.trailing)
         }
         .padding(.vertical, 9)
         .overlay(alignment: .top) { Rectangle().fill(Theme.line).frame(height: 1) }
@@ -76,34 +96,24 @@ extension Fit {
     func keeping(_ s: BoxSpec) -> BoxSpec { var n = spec; n.stock = s.stock; n.notch = s.notch; n.window = s.window; return n }
 }
 
-/// One measure: slide it, step it, or tap the number and type.
-struct DimRow: View {
+/// One measure of the box. The first tap puts it on the ruler, the next one takes a number typed in.
+struct Measure: View {
     var name: String
     var range: ClosedRange<Double>
     var whole: Bool
     var unit: Unit
     var me: Dim
+    var on: Bool
+    /// How many stand next to each other.
+    var many: Int
     var field: FocusState<Dim?>.Binding
     @Binding var value: Double
+    var choose: () -> Void
     @State private var typed: String?
 
     private var shown: String { whole ? "\(Int(value.rounded()))" : unit.text(value) }
-    private func set(_ v: Double) {
-        let to: Double = whole ? v.rounded() : unit.snapped(v)
-        value = clamp(to, range.lowerBound, range.upperBound)
-    }
-    private func step(_ k: Double) {
-        let one: Double = whole ? 1 : unit.step * unit.mm
-        Haptic.tick()
-        set(value + k * one)
-    }
-    /// Where the slider stands, from 0 to 1. Small sizes get more of it than large ones.
-    private var place: Binding<Double> {
-        let low: Double = range.lowerBound, span: Double = range.upperBound - range.lowerBound
-        return Binding<Double>(get: { ((value - low) / span).squareRoot() }, set: { (v: Double) in set(low + v * v * span) })
-    }
     private var text: Binding<String> { Binding<String>(get: { typed ?? shown }, set: { (t: String) in typed = t }) }
-    private var spoken: String { whole ? shown : unit.full(value) }
+    private var tall: CGFloat { many > 4 ? 25 : shown.count > 4 ? 26 : 31 }
     /// Takes over what was typed, when it is a number.
     private func finish() {
         guard let t = typed else { return }
@@ -111,39 +121,117 @@ struct DimRow: View {
         if let v { value = clamp(v, range.lowerBound, range.upperBound) }
         typed = nil
     }
-    private func stepper(_ icon: String, _ k: Double) -> some View {
-        Button { step(k) } label: {
-            Image(systemName: icon).font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.ink).frame(width: 40, height: 40).contentShape(Rectangle())
-        }
-        .buttonStyle(Press()).accessibilityHidden(true)
-    }
-    private var number: some View {
-        let keys: UIKeyboardType = whole ? .numberPad : .decimalPad
-        return TextField(shown, text: text)
-            .font(.ruler(28)).foregroundStyle(Theme.ink).multilineTextAlignment(.trailing).keyboardType(keys)
-            .focused(field, equals: me).fixedSize().frame(minWidth: 30, alignment: .trailing)
-    }
 
     var body: some View {
-        VStack(spacing: 2) {
-            HStack(spacing: 4) {
-                Text(name).font(.body).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.75)
-                Spacer(minLength: 8)
-                stepper("minus", -1)
-                HStack(alignment: .firstTextBaseline, spacing: 4) {
-                    number
-                    if !whole { Text(unit.sign).font(.ruler(17, .medium, .subheadline)).foregroundStyle(Theme.soft) }
-                }
-                .frame(minWidth: 74)
-                stepper("plus", 1)
-            }
-            Slider(value: place, in: 0...1).tint(Theme.ink)
-                .accessibilityLabel(name).accessibilityValue(spoken)
+        let ink: Color = on ? Theme.ink : Theme.soft
+        VStack(spacing: 1) {
+            Text(name).font(.footnote.weight(.medium)).lineLimit(2).minimumScaleFactor(0.75).multilineTextAlignment(.center).accessibilityHidden(on)
+            if on { number } else { Text(shown).font(.funnel(tall, .title, .regular)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6).frame(minHeight: 38) }
         }
+        .foregroundStyle(ink)
+        .padding(.horizontal, 3)
+        .frame(maxWidth: .infinity, minHeight: 62, alignment: .bottom)
+        .contentShape(Rectangle())
+        .onTapGesture { if on { field.wrappedValue = me } else { choose() } }
+        .accessibilityElement(children: on ? .contain : .combine)
+        .accessibilityAddTraits(on ? [] : .isButton)
         .onChange(of: field.wrappedValue) { was, now in
             if was == me, now != me { finish() }
             if now == me { typed = "" }
         }
+    }
+    private var number: some View {
+        let keys: UIKeyboardType = whole ? .numberPad : .decimalPad
+        return HStack(alignment: .firstTextBaseline, spacing: 3) {
+            TextField(shown, text: text)
+                .font(.funnel(tall, .title)).monospacedDigit().multilineTextAlignment(.center).keyboardType(keys)
+                .focused(field, equals: me).fixedSize().accessibilityLabel(name)
+            if !whole { Text(unit.sign).font(.footnote.weight(.medium)).foregroundStyle(Theme.soft).accessibilityHidden(true) }
+        }
+        .frame(minHeight: 38)
+    }
+}
+
+/// The marks of a ruler for one measure.
+struct Scale: Equatable {
+    /// Millimetres (or pieces) from one mark to the next.
+    var one: Double
+    var first: Int, last: Int
+    var pitch: CGFloat
+    /// Marks between two numbers.
+    var every: Int
+    /// What the numbers count, in marks.
+    var per: Int
+    init(_ r: ClosedRange<Double>, whole: Bool, _ unit: Unit) {
+        one = whole ? 1 : unit.step * unit.mm
+        switch (whole, unit) {
+        case (true, _): pitch = 52; every = 1; per = 1
+        case (_, .mm): pitch = 8; every = 10; per = 1
+        case (_, .cm): pitch = 8; every = 10; per = 10
+        case (_, .inch): pitch = 10; every = 16; per = 16
+        }
+        first = Int((r.lowerBound / one - 0.001).rounded(.up)); last = max(first, Int((r.upperBound / one + 0.001).rounded(.down)))
+    }
+    func mark(_ v: Double) -> Double { v / one }
+    /// How long a mark is, from 0 to 1.
+    func long(_ i: Int) -> CGFloat {
+        let n = abs(i) % every
+        if n == 0 { return 1 }
+        if every == 16 { return n == 8 ? 0.74 : n % 4 == 0 ? 0.58 : n % 2 == 0 ? 0.45 : 0.33 }
+        return n == 5 ? 0.7 : 0.45
+    }
+}
+
+/// A steel ruler that is pushed along under a pointer.
+struct Ruler: View {
+    var name: String
+    var scale: Scale
+    @Binding var value: Double
+    /// Between two marks while it moves.
+    @State private var at: Double?
+
+    var body: some View {
+        let mark: Double = at ?? scale.mark(value), me = self
+        Canvas { g, size in me.draw(&g, size, mark) }
+            .overlay { Glide(mark: Int(scale.mark(value).rounded()), first: scale.first, last: scale.last, pitch: scale.pitch, moved: { at = $0 }, picked: { set($0) }) }
+            .background { steel }
+            .overlay(alignment: .top) { Pointer().fill(Theme.cut).frame(width: 14, height: 47).offset(y: -8).allowsHitTesting(false) }
+            .frame(height: 74)
+            .dynamicTypeSize(.large)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(name).accessibilityValue(spoken)
+            .accessibilityAdjustableAction { way in set(Int(scale.mark(value).rounded()) + (way == .increment ? 1 : -1)) }
+    }
+    private var spoken: String { let v: Double = scale.mark(value) / Double(scale.per); return v.formatted(FloatingPointFormatStyle<Double>().precision(.fractionLength(0...2))) }
+    private func set(_ i: Int) { value = Double(min(scale.last, max(scale.first, i))) * scale.one }
+    private var steel: some View {
+        let c: [Color] = [Color(rgb: RGB(0xF4F6F6)), Color(rgb: RGB(0xD9DFE0)), Color(rgb: RGB(0xC9D0D1)), Color(rgb: RGB(0xB9C1C3)), Color(rgb: RGB(0x8F999B))]
+        return LinearGradient(stops: [Gradient.Stop(color: c[0], location: 0), Gradient.Stop(color: c[1], location: 0.12), Gradient.Stop(color: c[2], location: 0.6), Gradient.Stop(color: c[3], location: 0.96), Gradient.Stop(color: c[4], location: 1)], startPoint: .top, endPoint: .bottom)
+    }
+    private func draw(_ g: inout GraphicsContext, _ size: CGSize, _ mark: Double) {
+        let half = Int(size.width / 2 / scale.pitch) + scale.every + 1, from = Int(mark) - half, to = Int(mark) + half
+        var strong = Path(), fine = Path(), off = Path()
+        for i in from...to where i >= 0 {
+            let x: CGFloat = size.width / 2 + CGFloat(Double(i) - mark) * scale.pitch, whole = i % scale.every == 0, w: CGFloat = whole ? 1.4 : 1
+            let bar = CGRect(x: x - w / 2, y: 0, width: w, height: 33 * scale.long(i)), out = i < scale.first || i > scale.last
+            if out { off.addRect(bar) } else if whole { strong.addRect(bar) } else { fine.addRect(bar) }
+            if whole { g.draw(number(i / scale.per, out), at: CGPoint(x: x, y: 42), anchor: .top) }
+        }
+        let ink = Color(rgb: RGB(0x1C2628))
+        g.fill(strong, with: .color(ink)); g.fill(fine, with: .color(ink.opacity(0.66))); g.fill(off, with: .color(ink.opacity(0.22)))
+    }
+    private func number(_ n: Int, _ out: Bool) -> Text {
+        Text(verbatim: "\(n)").font(.funnel(16, .subheadline)).foregroundStyle(Color(rgb: RGB(0x1C2628)).opacity(out ? 0.25 : 1))
+    }
+}
+
+/// A line with a head, both in the ink that marks cuts.
+private struct Pointer: Shape {
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: r.minX, y: r.minY)); p.addLine(to: CGPoint(x: r.maxX, y: r.minY)); p.addLine(to: CGPoint(x: r.midX + 1, y: r.minY + 10))
+        p.addLine(to: CGPoint(x: r.midX + 1, y: r.maxY)); p.addLine(to: CGPoint(x: r.midX - 1, y: r.maxY)); p.addLine(to: CGPoint(x: r.midX - 1, y: r.minY + 10)); p.closeSubpath()
+        return p
     }
 }
 
@@ -161,7 +249,7 @@ struct StockTab: View {
                     HStack(spacing: 14) {
                         StockEdge(stock: s).frame(width: 58, height: 26)
                         VStack(alignment: .leading, spacing: 1) {
-                            Text(loc("stock." + s.rawValue)).font(.ruler(19, .semi, .headline)).foregroundStyle(Theme.ink)
+                            Text(loc("stock." + s.rawValue)).font(.funnel(19, .headline)).foregroundStyle(Theme.ink)
                             Text(loc("stock." + s.rawValue + ".use")).font(.footnote).foregroundStyle(Theme.soft).multilineTextAlignment(.leading)
                         }
                         Spacer(minLength: 0)

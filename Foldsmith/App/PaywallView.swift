@@ -5,14 +5,16 @@ struct PaywallView: View {
     @Environment(\.dismiss) private var dismiss
     var body: some View {
         VStack(spacing: 0) {
-            StillPhoto(stands: Still.paid, camera: Camera(yaw: 24, pitch: 21), paper: Shade.table, top: 26, bottom: 6, margin: 0.05)
+            PlateView(name: "offer", middle: true).padding(.horizontal, 26).padding(.top, 30).padding(.bottom, 22)
                 .overlay(alignment: .topTrailing) {
                     Button { dismiss() } label: { Image(systemName: "xmark").font(.system(size: 16, weight: .semibold)).foregroundStyle(.white).frame(width: 44, height: 44).contentShape(Rectangle()) }
                         .buttonStyle(Press()).accessibilityLabel(loc("close")).padding(.top, 8).padding(.trailing, 8)
                 }
-            .frame(minHeight: 110, maxHeight: .infinity)
+            .frame(maxWidth: .infinity, minHeight: 110, maxHeight: .infinity)
+            .background(Theme.mat)
+            .clipped()
             VStack(alignment: .leading, spacing: 14) {
-                Text(loc("pay.title", "\(Catalog.all.count)")).font(.ruler(31, .semi, .title)).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+                Text(loc("pay.title", "\(Catalog.all.count)")).font(.funnel(31, .title)).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
                 VStack(alignment: .leading, spacing: 11) {
                     line(loc("pay.boxes", "\(Catalog.all.count - Catalog.free)"))
                     line(loc("pay.files"))

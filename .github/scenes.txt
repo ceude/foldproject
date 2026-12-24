@@ -1,6 +1,11 @@
 home||6
+home2|-down 760|5
+home3|-down 1500|5
+home4|-down 2300|5
+home5|-down 3050|5
 studio|-screen studio -style gift|5
-round|-screen studio -style round|5
+divider|-screen studio -style divider|5
+card|-screen studio -style card|5
 export|-screen export -style tuck|5
 locked|-screen export -style mailer|5
 along|-screen along -style gift|5
@@ -8,10 +13,7 @@ pay|-screen pay|5
 settings|-screen settings|4
 tr|-AppleLanguages (tr) -AppleLocale tr_TR|6
 de|-screen studio -style mailer -AppleLanguages (de) -AppleLocale de_DE|5
-ja|-screen export -style bag -AppleLanguages (ja) -AppleLocale ja_JP|5
-envelope|-screen studio -style envelope|5
-mailer|-screen studio -style mailer|5
+ja|-screen studio -style bag -AppleLanguages (ja) -AppleLocale ja_JP|5
 owner|-screen export -style bag -owner YES|5
 tour|-screen tour|45
 pull|-screen pull|7
-shirt|-screen studio -style pillow -fit tshirt|5

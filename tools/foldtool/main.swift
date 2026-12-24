@@ -1,10 +1,13 @@
 import Foundation
 import FoldCore
+import Film
 
 // Looks at the engine without a phone: swift run -c release foldtool <what> <folder> ...
 //   sheet  <folder> [style...]                                  every box in six stages of folding
 //   photo  <folder> style width zoom yaw pitch fold ground      one box; ground is mat, clear or a colour
-//   still  <folder> name width height top bottom yaw pitch colour margin
+//   film   - tall|wide scale from step [to]                     the opening as raw pictures on standard output
+//   plates <folder> [name...]                                   every box alone on nothing but its shadow, the group of the offer and the first picture of the opening
+//   touch                                                       how close the boxes in the opening come to each other
 //   fits   <folder> [style...]                                  every ready-made and every extreme size, finished
 //   icon   <folder> [size]                                      the icon of the app
 //   files  <folder> style...                                    the PDF, SVG and DXF files
@@ -83,11 +86,38 @@ case "icon":
         r.px[i] = UInt8(min(255, x * (1 + 0.28 * k))); r.px[i + 1] = UInt8(y * (1 - 0.18 * k))
     }
     save(r, "icon")
-case "still":
-    let w = arg(3, 1024), h = arg(4, 1024), what = ["window": Still.window, "paid": Still.paid][a[2]]!
-    var p = Photo(what, w: Int(w), h: Int(h), room: Box2(V2(0, arg(5, 0)), V2(w, h - arg(6, 0))))
-    p.camera = Camera(yaw: arg(7, 18), pitch: arg(8, 17)); p.ground = ground(a.count > 9 ? a[9] : "1B5A50"); p.margin = arg(10, 0.03)
-    save(p.take(), a[2])
+case "film":
+    let cut = a[2] == "wide" ? Opening.wide : Opening.tall, last = Int(Opening.seconds * 60) - 1
+    for i in stride(from: Int(arg(4, 0)), through: Int(arg(6, Double(last))), by: Int(arg(5, 1))) { FileHandle.standardOutput.write(Data(Opening.shot(Double(i) / 60, cut, arg(3, 2)).take().px)) }
+case "plates":
+    // `n` is the longer side of what is shown, in pixels; the shadow falls into the room around it
+    func plate(_ name: String, _ props: [Prop], _ c: Camera, _ n: Double) {
+        if a.count > 2, !a.contains(name) { return }
+        let l = n * 0.2, r = n * 0.3, t = n * 0.12, b = n * 0.26
+        var p = Photo(props, w: Int(n + l + r), h: Int(n + t + b), room: Box2(V2(l, t), V2(l + n, t + n)))
+        p.camera = c; p.margin = 0; save(p.take(), name)
+    }
+    for i in Catalog.all {
+        let first = Catalog.all.first { $0.shelf == i.shelf }!.id == i.id, last = Catalog.all.last { $0.shelf == i.shelf }!.id == i.id
+        plate(i.id.rawValue, [prop(i.id, i.show)], Camera(yaw: i.yaw, pitch: 24), first || last ? 900 : 640)
+    }
+    plate("offer", Still.paid.map { let r = Rig(Drafter.build($0.spec)); return Prop(r, $0.art, $0.spec.stock, fold: $0.fold, at: V3($0.x, $0.y, $0.z), turn: $0.turn, print: Print(r, $0.art)) }, Camera(yaw: 24, pitch: 21), 1100)
+    for (name, cut) in [("start-tall", Opening.tall), ("start-wide", Opening.wide)] where a.count < 3 || a.contains(name) {
+        // around the template only
+        let k = 3.0, n = 330.0 * cut.near / Opening.tall.near
+        var p = Opening.shot(0, cut, k)
+        p.w = Int(n * k); p.h = Int(n * k); p.ground = .clear; p.led!.at = V2(n * k / 2, n * k / 2)
+        save(p.take(), name)
+    }
+case "touch":
+    var least: [String: (gap: Double, t: Double)] = [:], floor = 0.0
+    for f in 0..<Int(Opening.seconds * 60) {
+        let t = Double(f) / 60, s = Touch.opening(t); floor = min(floor, s.floor)
+        for q in s.pairs where q.gap < least[q.pair]?.gap ?? .infinity { least[q.pair] = (q.gap, t) }
+    }
+    print(String(format: "lowest point %.2f mm", floor))
+    for (k, v) in least.sorted(by: { $0.value.gap < $1.value.gap }) { print(k, v.gap < 0 ? "CUTS" : String(format: "%.1f mm", v.gap), String(format: "at %.2f s", v.t)) }
+    for q in Touch.pairs(Still.paid) { print("offer:", q.pair, q.gap < 0 ? "CUTS" : String(format: "%.1f mm", q.gap)) }
 case "files":
     for i in Catalog.all where a.contains(i.id.rawValue) {
         let p = Drafter.build(i.start), art = Art(.sky, .hearts, .white)
@@ -106,5 +136,5 @@ case "speed":
         func shot(_ k: Double, _ fine: Bool) -> (Int) -> Void { { n in var r = q; r.fold = Double(n) / 5; var p = Photo([r], w: Int(393 * k), h: Int(437 * k), room: Box2(V2(0, 90 * k), V2(393 * k, 340 * k))); p.ground = .mat(cell: 10); p.fine = fine; _ = p.take() } }
         print(i.id, String(format: "draft %.1f, pattern %.1f, moving at 1 %.1f, at 1.5 %.1f, still at 3 %.0f ms", draft, ink, ms(5, shot(1, false)), ms(5, shot(1.5, false)), ms(2, shot(3, true))))
     }
-default: print("sheet, photo, still, files or speed")
+default: print("sheet, photo, fits, icon, film, plates, touch, files or speed")
 }

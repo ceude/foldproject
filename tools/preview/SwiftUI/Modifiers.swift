@@ -62,6 +62,8 @@ extension View {
     public func shadow(color: Color = Color(white: 0, opacity: 0.33), radius: CGFloat, x: CGFloat = 0, y: CGFloat = 0) -> some View { around { a, _ in a.before = { _, o in o.put("<g style='filter:drop-shadow(\(num(x))px \(num(y))px \(num(radius / 1.4))px rgba(\(Int(color.r * 255)),\(Int(color.g * 255)),\(Int(color.b * 255)),\(num3(color.a))))'>") }; a.after = { _, o in o.put("</g>") } } }
     public func rotationEffect(_ d: Angle, anchor: UnitPoint = .center) -> some View { around { a, _ in a.before = { r, o in o.put("<g transform='rotate(\(num3(d.degrees)) \(num(r.minX + r.width * anchor.x)) \(num(r.minY + r.height * anchor.y)))'>") }; a.after = { _, o in o.put("</g>") } } }
     public func scaleEffect(_ k: CGFloat, anchor: UnitPoint = .center) -> some View { around { a, _ in if k != 1 { a.before = { r, o in let x = r.minX + r.width * anchor.x, y = r.minY + r.height * anchor.y; o.put("<g transform='translate(\(num(x)) \(num(y))) scale(\(num3(k))) translate(\(num(-x)) \(num(-y)))'>") }; a.after = { _, o in o.put("</g>") } } } }
+    public func rotation3DEffect(_ d: Angle, axis: (x: CGFloat, y: CGFloat, z: CGFloat), anchor: UnitPoint = .center, perspective: CGFloat = 1) -> some View { around { a, _ in if d.degrees != 0 { let k = cos(d.degrees * .pi / 180); a.before = { r, o in let y = r.minY + r.height * anchor.y; o.put("<g transform='translate(0 \(num(y))) scale(1 \(num3(k))) translate(0 \(num(-y)))'>") }; a.after = { _, o in o.put("</g>") } } } }
+    public func accessibilitySortPriority(_ p: Double) -> some View { self }
     public func contentShape<S: Shape>(_ s: S) -> some View { self }
     public func scrollIndicators(_ v: ScrollIndicatorVisibility) -> some View { self }
     public func scrollClipDisabled(_ b: Bool = true) -> some View { env { $0.clips = !b } }
@@ -88,6 +90,7 @@ extension View {
     public func onOpenURL(perform f: @escaping (URL) -> Void) -> some View { self }
     public func task(priority: TaskPriority = .userInitiated, _ f: @escaping @Sendable () async -> Void) -> some View { self }
     public func task<T: Equatable>(id: T, priority: TaskPriority = .userInitiated, _ f: @escaping @Sendable () async -> Void) -> some View { self }
+    public func dynamicTypeSize(_ s: DynamicTypeSize) -> some View { self }
     public func animation<V: Equatable>(_ a: Animation?, value: V) -> some View { self }
     public func transition(_ t: AnyTransition) -> some View { self }
     public func contentTransition(_ t: ContentTransition) -> some View { self }

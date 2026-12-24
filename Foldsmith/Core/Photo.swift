@@ -6,6 +6,12 @@ public struct Camera: Equatable, Hashable, Sendable {
     public init(yaw: Double = 32, pitch: Double = 28, zoom: Double = 1) { self.yaw = yaw; self.pitch = pitch; self.zoom = zoom }
 }
 
+/// A camera led by hand, for films: what it looks at, how large (points per millimetre), where that lies in the picture and how far away it stands.
+public struct Led: Sendable {
+    public var c: V3, scale: Double, at: V2, dist: Double
+    public init(c: V3, scale: Double, at: V2, dist: Double) { self.c = c; self.scale = scale; self.at = at; self.dist = dist }
+}
+
 /// A finished picture: red, green, blue, alpha for every point, already multiplied by alpha.
 public struct Raster: Sendable { public var w: Int, h: Int, px: [UInt8]; public init(w: Int, h: Int, px: [UInt8]) { self.w = w; self.h = h; self.px = px } }
 
@@ -24,6 +30,10 @@ public struct Prop: Sendable {
     public var rig: Rig, art: Art, stock: Stock, fold: Double, at: V3, turn: Double, print: Print?
     /// Another colour for what is printed than the ones in the app.
     public var ink: RGB?
+    /// Card that has its colour all through, not white inside.
+    public var through = false
+    /// Only this piece of the box is there.
+    public var only: Int?
     public init(_ rig: Rig, _ art: Art, _ stock: Stock, fold: Double = 1, at: V3 = V3(0, 0, 0), turn: Double = 0, print: Print?) {
         self.rig = rig; self.art = art; self.stock = stock; self.fold = fold; self.at = at; self.turn = turn; self.print = print
     }
@@ -41,6 +51,8 @@ public struct Photo: Sendable {
     public var margin = 0.08
     /// More rays and smoother edges, for a picture that stays.
     public var fine = true
+    /// Without it the camera finds its place by itself.
+    public var led: Led?
 
     public init(_ props: [Prop], w: Int, h: Int, room: Box2? = nil) { self.props = props; self.w = w; self.h = h; self.room = room ?? Box2(V2(0, 0), V2(Double(w), Double(h))) }
 
@@ -102,17 +114,17 @@ private final class Scene: @unchecked Sendable {
         for p in shot.props {
             let to = Move.shift(p.at).after(Move.around(V3(0, 0, 1), rad(p.turn)))
             let m = p.rig.moves(at: p.fold, hand: p.stock == .eflute || p.stock == .bflute || p.stock == .board ? 0.3 : 0.55).map { $0.map { to.after($0) } }
-            for (i, piece) in p.rig.pieces.enumerated() { for (j, panel) in piece.panels.enumerated() { for v in panel.poly {
+            for (i, piece) in p.rig.pieces.enumerated() where p.only == nil || p.only == i { for (j, panel) in piece.panels.enumerated() { for v in panel.poly {
                 let q = m[i][j](V3(v.x, v.y, 0))
                 lo = V3(min(lo.x, q.x), min(lo.y, q.y), min(lo.z, q.z)); hi = V3(max(hi.x, q.x), max(hi.y, q.y), max(hi.z, q.z))
             } } }
             placed.append((p, m))
         }
-        let c = (lo + hi) * 0.5
+        let c: V3 = shot.led?.c ?? (lo + hi) * 0.5
         var pts: [V3] = []
         for (p, m) in placed { for (i, piece) in p.rig.pieces.enumerated() { for (j, panel) in piece.panels.enumerated() { for v in panel.poly { pts.append(m[i][j](V3(v.x, v.y, 0))) } } } }
         let far = max(1, pts.map { ($0 - c).length }.max() ?? 1)
-        let yaw = rad(shot.camera.yaw), pitch = rad(shot.camera.pitch), dist = far * 5
+        let yaw = rad(shot.camera.yaw), pitch = rad(shot.camera.pitch), dist: Double = shot.led?.dist ?? far * 5
         let right = V3(cos(yaw), sin(yaw), 0), away = V3(-sin(yaw) * cos(pitch), cos(yaw) * cos(pitch), -sin(pitch)), up = right.cross(away)
         func seen(_ v: V3) -> V2 { let q = v - c, k = dist / (dist + q.dot(away)); return V2(q.dot(right) * k, -q.dot(up) * k) }
         // as large as the room allows, steady while it turns
@@ -122,11 +134,11 @@ private final class Scene: @unchecked Sendable {
         // a page that is just opening can leave no room at all for a moment
         let least = V2(max(1, Double(shot.w) * 0.1), max(1, Double(shot.h) * 0.1)), room = V2(max(least.x, shot.room.w), max(least.y, shot.room.h))
         let steady = min(room.x * k / max(2 * wide, 1), room.y * k / max(2 * tall, 1)), tight = min(room.x * k / max(box.w, 1), room.y * k / max(box.h, 1))
-        let still = min(tight, steady * 1.32), sc = still * shot.camera.zoom, low = (box.min.y + box.max.y) / 2 * sc
+        let still = min(tight, steady * 1.32), sc: Double = shot.led?.scale ?? still * shot.camera.zoom, low = (box.min.y + box.max.y) / 2 * sc
         // a wedge does not turn about its middle: it moves over as far as it would leave the picture
         let half: Double = room.x * k / 2, onLeft: Double = -box.min.x * still - half, onRight: Double = box.max.x * still - half
         let over: Double = max(0, onLeft) - max(0, onRight)
-        let at = V2(shot.room.center.x + over * shot.camera.zoom, shot.room.center.y - low)
+        let own = V2(shot.room.center.x + over * shot.camera.zoom, shot.room.center.y - low), at: V2 = shot.led?.at ?? own
         scale = Float(sc); mid = c.f; reach = Float(far) + 2
         eye = (c - away * dist).f
         dx = (right * (1 / sc)).f; dy = (up * (-1 / sc)).f
@@ -168,11 +180,12 @@ private final class Scene: @unchecked Sendable {
         // thin card would vanish, so it is drawn a little thicker than it is
         let t: Float = max(0.42, mm * 1.05), gap = t * 1.06
         let wavy = prop.stock == .eflute || prop.stock == .bflute, brown = a.paper == .kraft
-        let core = wavy || brown ? RGB(0xC39A68) : prop.stock == .board ? RGB(0xA7A9A4) : RGB(0xF3F0E8)
-        looks.append(Photo.Look(out: Photo.linear(a.paper.rgb), ink: Photo.linear(prop.ink ?? a.ink.rgb), inn: Photo.linear(prop.stock == .board ? RGB(0xB4B6B0) : a.paper.inside), core: Photo.linear(core),
+        let plain = wavy || brown ? RGB(0xC39A68) : prop.stock == .board ? RGB(0xA7A9A4) : RGB(0xF3F0E8), lining = prop.stock == .board ? RGB(0xB4B6B0) : a.paper.inside
+        let core = prop.through ? a.paper.rgb : plain, inside = prop.through ? a.paper.rgb : lining
+        looks.append(Photo.Look(out: Photo.linear(a.paper.rgb), ink: Photo.linear(prop.ink ?? a.ink.rgb), inn: Photo.linear(inside), core: Photo.linear(core),
                                 kraft: brown ? 1 : prop.stock == .board ? 0.55 : 0.10, thick: t, wave: wavy ? (prop.stock == .eflute ? 3.3 : 6.4) : 0,
                                 wear: brown ? 0.34 : a.paper == .white ? 0.12 : 0.62, sheen: brown || prop.stock == .board ? 0.35 : 1))
-        for (i, piece) in prop.rig.pieces.enumerated() {
+        for (i, piece) in prop.rig.pieces.enumerated() where prop.only == nil || prop.only == i {
             let m = moves[i], first = sheets.count
             var kids: [[Int]] = piece.panels.map { _ in [] }
             for (j, p) in piece.panels.enumerated() where p.parent >= 0 { kids[p.parent].append(j) }
@@ -494,7 +507,8 @@ private final class Scene: @unchecked Sendable {
             }
             let sun = lit(F3(p.x, p.y, 0.1), seed)
             let e = (power * lamp.z * sun + ambient * sky) / flatLight
-            if clearSky { return F4(0, 0, 0, 1 - pow(e, 0.6)) }
+            // the faint shade that reaches far would show where the picture ends
+            if clearSky { let dark = 1 - pow(e, 0.6); return F4(0, 0, 0, dark * dark / (dark + 0.05)) }
             var c = sheetColor
             let g = grain.at(F2(p.x, p.y) * (isMat ? 0.8 : 1), level)
             if isMat {

@@ -88,7 +88,7 @@ public struct Font: Sendable, Hashable {
     public func monospacedDigit() -> Font { var f = self; f.mono = true; return f }
 }
 
-public struct Animation: Sendable {
+public struct Animation: Sendable { public static func timingCurve(_ a: Double, _ b: Double, _ c: Double, _ d: Double, duration: Double = 0.35) -> Animation { .easeInOut(duration: duration) };
     public static func spring(response: Double = 0.5, dampingFraction: Double = 0.8, blendDuration: Double = 0) -> Animation { Animation() }
     public static func easeInOut(duration: Double) -> Animation { Animation() }; public static func easeOut(duration: Double) -> Animation { Animation() }; public static func linear(duration: Double) -> Animation { Animation() }
     public static let `default` = Animation(), snappy = Animation(), smooth = Animation(), easeInOut = Animation(), easeOut = Animation()

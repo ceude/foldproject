@@ -33,7 +33,9 @@ let words = try! JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURL
     var s = Shot(); s.library.unit = .mm; s.library.sheet = .a4
     s.take(pre + "home", HomeView())
     s.scroll = 760; s.take(pre + "home2", HomeView())
-    s.scroll = 1400; s.take(pre + "home3", HomeView()); s.scroll = 0
+    s.scroll = 1400; s.take(pre + "home3", HomeView())
+    s.scroll = 2150; s.take(pre + "home4", HomeView())
+    s.scroll = 2900; s.take(pre + "home5", HomeView()); s.scroll = 0
     s.take(pre + "studio", HomeView(), press: [loc("style.gift")])
     s.take(pre + "studio-round", HomeView(), press: [loc("style.round"), loc("tab.look")])
     s.take(pre + "studio-flat", HomeView(), press: [loc("style.mailer"), loc("tab.stock"), loc("studio.flat")])
@@ -49,8 +51,9 @@ let words = try! JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURL
     s.library.boxes = [Project(spec: Fits.all[0].spec, art: Art(.navy, .stars, .sun)), Project(spec: Catalog.info(.round).start, art: Art(.rose, .dots, .white)), Catalog.fresh(.pyramid)]
     s.take(pre + "home-mine", HomeView())
     if lang == "en" {
-        s.phone = .se; s.take("se-studio", HomeView(), press: [loc("style.gift")]); s.take("se-print", HomeView(), press: [loc("style.gift"), loc("studio.export")]); s.shop.unlocked = false; s.take("se-pay", HomeView(), press: [loc("style.mailer"), loc("studio.export"), loc("export.unlock")]); s.shop.unlocked = true
-        s.phone = .pad; s.take("pad-home", HomeView()); s.take("pad-studio", HomeView(), press: [loc("style.hex"), loc("tab.look")]); s.take("pad-print", HomeView(), press: [loc("style.gift"), loc("studio.export")])
+        s.library.unit = .inch; s.take("inch", HomeView(), press: [loc("style.gift")]); s.take("counts", HomeView(), press: [loc("style.divider"), loc("dim.cols")]); s.library.unit = .mm
+        s.phone = .se; s.take("se-home", HomeView()); s.take("se-studio", HomeView(), press: [loc("style.gift")]); s.take("se-print", HomeView(), press: [loc("style.gift"), loc("studio.export")]); s.shop.unlocked = false; s.take("se-pay", HomeView(), press: [loc("style.mailer"), loc("studio.export"), loc("export.unlock")]); s.shop.unlocked = true
+        s.phone = .pad; s.take("pad-home", HomeView()); s.scroll = 900; s.take("pad-home2", HomeView()); s.scroll = 0; s.take("pad-studio", HomeView(), press: [loc("style.hex"), loc("tab.look")]); s.take("pad-print", HomeView(), press: [loc("style.gift"), loc("studio.export")])
     }
 }
 MainActor.assumeIsolated {

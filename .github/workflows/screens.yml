@@ -39,12 +39,17 @@ jobs:
           TYPES=$(xcrun simctl list devicetypes | grep -o 'com.apple.CoreSimulator.SimDeviceType.[A-Za-z0-9-]*')
           # an Intel machine draws without a graphics chip and needs longer
           SLOW=1; [ $(uname -m) = x86_64 ] && SLOW=2
-          # scenes <device type> <list of scenes>
+          # scenes <device type> <list of scenes> <name>
           scenes() {
             echo "$RT $1" >> shots/build.txt
             U=$(xcrun simctl create shots "$1" "$RT"); xcrun simctl boot $U; xcrun simctl bootstatus $U -b > /dev/null
             xcrun simctl status_bar $U override --time 9:41 --batteryState charged --batteryLevel 100
             xcrun simctl install $U $APP
+            # the opening as a film: the first time in full, then the short greeting
+            xcrun simctl io $U recordVideo --codec h264 --force shots/opening-$3.mp4 > /dev/null 2>&1 & V=$!
+            sleep 4; xcrun simctl launch $U $ID > /dev/null; sleep $((8 * SLOW)); xcrun simctl terminate $U $ID
+            sleep 1; xcrun simctl launch $U $ID > /dev/null; sleep $((4 * SLOW)); xcrun simctl terminate $U $ID
+            kill -INT $V; wait $V
             while IFS='|' read -r N A W; do
               [ -z "$N" ] && continue
               xcrun simctl launch $U $ID $A < /dev/null > /dev/null; sleep $((W * SLOW))
@@ -56,8 +61,8 @@ jobs:
             done < $2
             xcrun simctl shutdown $U
           }
-          scenes $(echo "$TYPES" | grep -E 'iPhone-1[678]-Pro-Max$' | tail -n 1) .github/scenes.txt
-          scenes $(echo "$TYPES" | grep -E 'iPad-Pro-13' | tail -n 1) .github/scenes-pad.txt
+          scenes $(echo "$TYPES" | grep -E 'iPhone-1[678]-Pro-Max$' | tail -n 1) .github/scenes.txt phone
+          scenes $(echo "$TYPES" | grep -E 'iPad-Pro-13' | tail -n 1) .github/scenes-pad.txt pad
           find ~/Library/Logs/DiagnosticReports -name 'Foldsmith*' | head -2 | while read f; do head -c 6000 "$f" >> shots/crash.txt; done
           exit 0
       - name: Publish

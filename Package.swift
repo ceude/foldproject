@@ -5,8 +5,10 @@ import PackageDescription
 // The app itself is Foldsmith.xcodeproj, which compiles the same files directly.
 var targets: [Target] = [
     .target(name: "FoldCore", path: "Foldsmith/Core"),
-    .executableTarget(name: "foldtool", dependencies: ["FoldCore"], path: "tools/foldtool"),
-    .testTarget(name: "FoldCoreTests", dependencies: ["FoldCore"], path: "Tests/FoldCoreTests"),
+    // the opening of the app and its other pictures: arranged here, drawn by foldtool, carried by the app as files
+    .target(name: "Film", dependencies: ["FoldCore"], path: "tools/film"),
+    .executableTarget(name: "foldtool", dependencies: ["FoldCore", "Film"], path: "tools/foldtool"),
+    .testTarget(name: "FoldCoreTests", dependencies: ["FoldCore", "Film"], path: "Tests/FoldCoreTests"),
 ]
 #if os(Linux)
 // Draws the app's own screens without a Mac, with a small stand-in for SwiftUI. See README.md.

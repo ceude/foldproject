@@ -108,7 +108,7 @@ struct NetPicture: View {
             g.draw(number(i), at: CGPoint(x: plot.x - 4, y: y), anchor: .topTrailing)
         }
     }
-    private func number(_ i: Int) -> Text { Text(verbatim: "\(i)").font(.ruler(12, .medium, .caption2)).foregroundStyle(Theme.onMat.opacity(0.75)) }
+    private func number(_ i: Int) -> Text { Text(verbatim: "\(i)").font(.funnel(12, .caption2)).foregroundStyle(Theme.onMat.opacity(0.75)) }
 }
 
 /// One page as it leaves the printer.

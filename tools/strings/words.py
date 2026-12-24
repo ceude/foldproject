@@ -133,6 +133,7 @@ W = {
 "home.mine": ("Your boxes", "Deine Boxen", "Vos boîtes", "Tus cajas", "Kutuların", "保存した箱", "내 상자"),
 "home.delete": ("Delete", "Löschen", "Supprimer", "Eliminar", "Sil", "削除", "삭제"),
 "home.unlock": ("Unlock all %@ boxes", "Alle %@ Boxen freischalten", "Débloquer les %@ boîtes", "Desbloquear las %@ cajas", "%@ kutunun hepsini aç", "全%@種類の箱を使う", "상자 %@종 모두 열기"),
+"home.free": ("Free", "Kostenlos", "Gratuit", "Gratis", "Ücretsiz", "無料", "무료"),
 "home.locked": ("In the full version", "In der Vollversion", "Dans la version complète", "En la versión completa", "Tam sürümde", "フルバージョンで利用可", "정식 버전에서 사용"),
 "tab.size": ("Size", "Größe", "Taille", "Medidas", "Ölçü", "サイズ", "크기"),
 "tab.stock": ("Material", "Material", "Matière", "Material", "Malzeme", "素材", "재료"),

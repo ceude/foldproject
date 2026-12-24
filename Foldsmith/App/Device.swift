@@ -1,3 +1,4 @@
+import AVFoundation
 import SwiftUI
 import UIKit
 
@@ -61,4 +62,135 @@ struct ShareSheet: UIViewControllerRepresentable {
     var file: SharedFile
     func makeUIViewController(context: Context) -> UIActivityViewController { UIActivityViewController(activityItems: [file.url], applicationActivities: nil) }
     func updateUIViewController(_ c: UIActivityViewController, context: Context) {}
+}
+
+/// The finished pictures of the app, unpacked before they are needed.
+enum Album {
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var open: [String: UIImage] = [:]
+
+    private static func load(_ name: String) -> UIImage {
+        lock.lock(); let have = open[name]; lock.unlock()
+        if let have { return have }
+        guard let u = Bundle.main.url(forResource: name, withExtension: "webp"), let packed = UIImage(contentsOfFile: u.path) else { return UIImage() }
+        let i = packed.preparingForDisplay() ?? packed
+        lock.lock(); open[name] = i; lock.unlock()
+        return i
+    }
+    static func picture(_ name: String) -> Image { Image(uiImage: load(name)) }
+    /// Away from the main thread, in the order of the first page.
+    static func warm() {
+        let boxes = Catalog.all.map { "box-" + $0.id.rawValue }
+        Task.detached(priority: .userInitiated) { for n in boxes + ["box-offer"] { _ = load(n) } }
+    }
+}
+
+/// Plays a film of the app once, without a sound. Says when its first picture is there and waits with it.
+struct FilmView: UIViewRepresentable {
+    var name: String
+    var rolling: Bool
+    var ready: @MainActor () -> Void
+    func makeUIView(context: Context) -> Projector { Projector(name, ready) }
+    func updateUIView(_ v: Projector, context: Context) { if rolling { v.roll() } }
+}
+
+final class Projector: UIView {
+    override class var layerClass: AnyClass { AVPlayerLayer.self }
+    private let player = AVPlayer()
+    private var watch: NSKeyValueObservation?
+    private var ready: (@MainActor () -> Void)?
+    private var rolls = false
+    init(_ name: String, _ ready: @escaping @MainActor () -> Void) {
+        super.init(frame: .zero)
+        isUserInteractionEnabled = false
+        // music from another app goes on
+        try? AVAudioSession.sharedInstance().setCategory(.ambient)
+        guard let screen = layer as? AVPlayerLayer, let u = Bundle.main.url(forResource: name, withExtension: "mp4") else { return }
+        player.isMuted = true; player.automaticallyWaitsToMinimizeStalling = false; player.allowsExternalPlayback = false; player.preventsDisplaySleepDuringVideoPlayback = false
+        screen.videoGravity = .resize; screen.player = player
+        player.replaceCurrentItem(with: AVPlayerItem(url: u))
+        self.ready = ready
+        watch = screen.observe(\.isReadyForDisplay, options: [.initial, .new]) { [weak self] _, _ in DispatchQueue.main.async { self?.look() } }
+    }
+    private func look() {
+        guard let say = ready, let screen = layer as? AVPlayerLayer, screen.isReadyForDisplay else { return }
+        ready = nil; watch = nil
+        say()
+    }
+    required init?(coder: NSCoder) { fatalError() }
+    func roll() { if !rolls { rolls = true; player.play() } }
+}
+
+/// The feel of a ruler that is pushed along with a finger: the system's own scrolling, which always comes to rest on a mark. It draws nothing itself.
+struct Glide: UIViewRepresentable {
+    /// The mark it stands on, and the first and the last one.
+    var mark: Int, first: Int, last: Int
+    /// Points from one mark to the next.
+    var pitch: CGFloat
+    /// Where it is, between the marks too.
+    var moved: @MainActor (Double) -> Void
+    /// A new mark was chosen with the finger.
+    var picked: @MainActor (Int) -> Void
+
+    func makeUIView(context: Context) -> Rail { Rail() }
+    func updateUIView(_ v: Rail, context: Context) { v.set(self) }
+}
+
+final class Rail: UIScrollView, UIScrollViewDelegate {
+    private var now: Glide?
+    private var laid = CGSize.zero, at = 0, quiet = false
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        showsHorizontalScrollIndicator = false; showsVerticalScrollIndicator = false
+        alwaysBounceHorizontal = true; contentInsetAdjustmentBehavior = .never
+        delegate = self
+        addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped)))
+    }
+    required init?(coder: NSCoder) { fatalError() }
+
+    private func place(_ m: Double) -> CGFloat { guard let g = now else { return 0 }; return CGFloat(m - Double(g.first)) * g.pitch - contentInset.left }
+    private func reading(_ x: CGFloat) -> Double { guard let g = now else { return 0 }; return Double(g.first) + Double((x + contentInset.left) / g.pitch) }
+    private func nearest(_ m: Double) -> Int { guard let g = now else { return 0 }; return min(g.last, max(g.first, Int(m.rounded()))) }
+    private var held: Bool { isTracking || isDragging || isDecelerating }
+
+    func set(_ g: Glide) {
+        let fresh = now == nil || now?.first != g.first || now?.last != g.last || now?.pitch != g.pitch
+        now = g
+        if fresh { laid = .zero; at = g.mark; setNeedsLayout(); return }
+        guard g.mark != at, !held else { return }
+        at = g.mark
+        if laid.width > 0 { setContentOffset(CGPoint(x: place(Double(at)), y: 0), animated: window != nil) }
+    }
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard let g = now, bounds.width > 0, laid != bounds.size else { return }
+        laid = bounds.size; quiet = true
+        contentInset = UIEdgeInsets(top: 0, left: bounds.width / 2, bottom: 0, right: bounds.width / 2)
+        contentSize = CGSize(width: CGFloat(g.last - g.first) * g.pitch, height: bounds.height)
+        contentOffset = CGPoint(x: place(Double(at)), y: 0)
+        quiet = false
+    }
+
+    func scrollViewDidScroll(_ s: UIScrollView) {
+        guard !quiet, let g = now, laid.width > 0 else { return }
+        let m = reading(contentOffset.x)
+        g.moved(m)
+        guard held else { return }
+        let n = nearest(m)
+        if n != at { at = n; Haptic.tick(); g.picked(n) }
+    }
+    func scrollViewWillEndDragging(_ s: UIScrollView, withVelocity v: CGPoint, targetContentOffset t: UnsafeMutablePointer<CGPoint>) { t.pointee.x = place(Double(nearest(reading(t.pointee.x)))) }
+    func scrollViewDidEndDragging(_ s: UIScrollView, willDecelerate on: Bool) { if !on { rest() } }
+    func scrollViewDidEndDecelerating(_ s: UIScrollView) { rest() }
+    /// A box cannot have every size: a lid is never higher than its box. Then the ruler goes back to what the box really has.
+    private func rest() {
+        guard let g = now, g.mark != at else { return }
+        at = g.mark
+        setContentOffset(CGPoint(x: place(Double(at)), y: 0), animated: true)
+    }
+    @objc private func tapped(_ t: UITapGestureRecognizer) {
+        guard let g = now else { return }
+        let n = nearest(reading(t.location(in: self).x - bounds.width / 2))
+        Haptic.tick(); g.picked(n)
+    }
 }

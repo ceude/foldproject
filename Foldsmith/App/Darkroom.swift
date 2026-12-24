@@ -99,20 +99,19 @@ struct BoxPhoto: View, Animatable {
     }
 }
 
-/// A photograph that stays as it is. Until it is developed, its background is there.
+/// A photograph that stays as it is, of boxes on nothing but their shadow.
 struct StillPhoto: View {
     var stands: [Stand]
     var camera = Camera()
-    var paper: RGB
     var top = 0.0, side = 0.0, bottom = 0.0
     var margin = 0.08
     @State private var ready: (order: Order, image: Image)?
     @Environment(\.displayScale) private var density
     var body: some View {
         GeometryReader { g in
-            let o = Order(stands: stands, camera: camera, ground: .sheet(paper), size: g.size, top: top, side: side, bottom: bottom, margin: margin)
+            let o = Order(stands: stands, camera: camera, ground: .clear, size: g.size, top: top, side: side, bottom: bottom, margin: margin)
             ZStack {
-                Color(rgb: paper)
+                Color.clear
                 if g.size.width > 10, g.size.height > 10, let p = picture(o) {
                     p.image.resizable().interpolation(.high).frame(width: p.size.width, height: p.size.height)
                         .frame(width: g.size.width, height: g.size.height).clipped().transition(.opacity)

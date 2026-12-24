@@ -22,7 +22,7 @@ struct FoldAlongView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .overlay(alignment: .top) {
                         HStack {
-                            Text(loc("along.step", "\(at + 1)", "\(steps.count)")).font(.ruler(22, .semi, .headline)).foregroundStyle(.white)
+                            Text(loc("along.step", "\(at + 1)", "\(steps.count)")).font(.funnel(22, .headline)).foregroundStyle(.white)
                             Spacer(minLength: 0)
                             Button { dismiss() } label: { Image(systemName: "xmark").font(.system(size: 17, weight: .semibold)).foregroundStyle(.white).frame(width: 44, height: 44).background(Theme.matDeep, in: Circle()) }
                                 .buttonStyle(Press()).accessibilityLabel(loc("close"))
@@ -34,7 +34,7 @@ struct FoldAlongView: View {
                             .padding(.bottom, -30).ignoresSafeArea(edges: .top)
                     }
                 VStack(spacing: 0) {
-                    Text(loc("step." + steps[at].key)).font(.ruler(27, .semi, .title)).foregroundStyle(Theme.ink).lineSpacing(2)
+                    Text(loc("step." + steps[at].key)).font(.funnel(27, .title)).foregroundStyle(Theme.ink).lineSpacing(2)
                         .frame(maxWidth: 560, minHeight: 116, alignment: .topLeading)
                         .fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: 10) {
