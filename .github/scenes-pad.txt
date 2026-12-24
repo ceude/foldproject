@@ -1,0 +1,5 @@
+pad-home||8
+pad-studio|-screen studio -style hex|6
+pad-export|-screen export -style gift|6
+pad-pay|-screen pay|6
+pad-tour|-screen tour|45

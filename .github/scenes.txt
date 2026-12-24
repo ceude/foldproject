@@ -9,3 +9,7 @@ settings|-screen settings|4
 tr|-AppleLanguages (tr) -AppleLocale tr_TR|6
 de|-screen studio -style mailer -AppleLanguages (de) -AppleLocale de_DE|5
 ja|-screen export -style bag -AppleLanguages (ja) -AppleLocale ja_JP|5
+envelope|-screen studio -style envelope|5
+mailer|-screen studio -style mailer|5
+owner|-screen export -style bag -owner YES|5
+tour|-screen tour|45

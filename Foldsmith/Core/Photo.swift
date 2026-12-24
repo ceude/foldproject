@@ -117,7 +117,9 @@ private final class Scene: @unchecked Sendable {
         var box = Box2(V2(0, 0), V2(0, 0)), wide = 0.0
         for q in pts { let s = seen(q); box = box.union(Box2(s, s)); let r = q - c; wide = max(wide, (r.x * r.x + r.y * r.y).squareRoot()) }
         let tall = wide * sin(pitch) + (hi.z - lo.z) / 2 * cos(pitch), k = 1 - 2 * shot.margin
-        let steady = min(shot.room.w * k / (2 * wide), shot.room.h * k / (2 * tall)), tight = min(shot.room.w * k / max(box.w, 1), shot.room.h * k / max(box.h, 1))
+        // a page that is just opening can leave no room at all for a moment
+        let least = V2(max(1, Double(shot.w) * 0.1), max(1, Double(shot.h) * 0.1)), room = V2(max(least.x, shot.room.w), max(least.y, shot.room.h))
+        let steady = min(room.x * k / max(2 * wide, 1), room.y * k / max(2 * tall, 1)), tight = min(room.x * k / max(box.w, 1), room.y * k / max(box.h, 1))
         let sc = min(tight, steady * 1.32) * shot.camera.zoom
         let at = shot.room.center - V2(0, (box.min.y + box.max.y) / 2 * sc)
         scale = Float(sc); mid = c.f; reach = Float(far) + 2

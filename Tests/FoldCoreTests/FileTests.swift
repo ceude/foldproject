@@ -86,6 +86,28 @@ final class FileTests: XCTestCase {
             } }
         }
     }
+    /// While a page opens, the picture can be given hardly any room, or less than none.
+    func testPhotographsWithoutRoom() {
+        let i = Catalog.info(.gift), prop = Prop(Rig(Drafter.build(i.start)), Art(.sun), i.start.stock, fold: 1, print: nil)
+        for (w, h) in [(8, 8), (60, 12), (12, 60), (60, 60)] {
+            for room in [Box2(V2(4, 99), V2(56, -38)), Box2(V2(70, 0), V2(-10, 60)), Box2(V2(30, 30), V2(30, 30)), Box2(V2(0, 0), V2(60, 60))] {
+                for ground in [Ground.mat(cell: 10), .clear, .sheet(RGB(0x1B5A50))] { for zoom in [0.7, 5] {
+                    var p = Photo([prop], w: w, h: h, room: room); p.fine = false; p.ground = ground; p.camera.zoom = zoom
+                    XCTAssertEqual(p.take().px.count, w * h * 4)
+                } }
+            }
+        }
+    }
+    /// The smallest and the largest boxes, half folded and closed.
+    func testPhotographsOfEverySize() {
+        for i in Catalog.all { for s in specs(i.id) {
+            let rig = Rig(Drafter.build(s))
+            for t in [0.45, 1] {
+                var p = Photo([Prop(rig, Art(.sun), s.stock, fold: t, print: nil)], w: 40, h: 40); p.fine = false; p.ground = .mat(cell: 25.4)
+                XCTAssertEqual(p.take().px.count, 6400)
+            }
+        } }
+    }
     /// A disc glued into a lid stays in the lid while that is turned over.
     func testGluedPiecesStayTogether() {
         let rig = Rig(Drafter.build(Catalog.info(.round).start)), end = rig.moves(at: 1), want = (end[3][0].o - end[2][0].o).length

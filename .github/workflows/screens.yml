@@ -39,23 +39,28 @@ jobs:
           set +e
           APP=dd/Build/Products/Debug-iphonesimulator/Foldsmith.app; ID=com.ceude.foldsmith
           RT=$(xcrun simctl list runtimes | grep -o 'com.apple.CoreSimulator.SimRuntime.iOS-[0-9-]*' | tail -n 1)
-          DEV=$(xcrun simctl list devicetypes | grep -o 'com.apple.CoreSimulator.SimDeviceType.iPhone-1[678]-Pro-Max' | tail -n 1)
-          echo "$RT $DEV" >> shots/build.txt
-          U=$(xcrun simctl create shots "$DEV" "$RT"); xcrun simctl boot $U; xcrun simctl bootstatus $U -b > /dev/null
-          xcrun simctl status_bar $U override --time 9:41 --batteryState charged --batteryLevel 100
-          xcrun simctl install $U $APP
-          F=.github/scenes.txt
+          TYPES=$(xcrun simctl list devicetypes | grep -o 'com.apple.CoreSimulator.SimDeviceType.[A-Za-z0-9-]*')
           # an Intel machine draws without a graphics chip and needs longer
           SLOW=1; [ $(uname -m) = x86_64 ] && SLOW=2
-          while IFS='|' read -r N A W; do
-            [ -z "$N" ] && continue
-            xcrun simctl launch $U $ID $A < /dev/null > /dev/null; sleep $((W * SLOW))
-            xcrun simctl io $U screenshot shots/$N.png < /dev/null > /dev/null 2>&1
-            # a page that is still white is a small file: give a slow machine more time
-            for t in 1 2 3 4; do [ $(stat -f %z shots/$N.png) -gt 220000 ] && break; sleep 6; xcrun simctl io $U screenshot shots/$N.png < /dev/null > /dev/null 2>&1; done
-            xcrun simctl spawn $U launchctl list < /dev/null | grep -q $ID || echo "$N: not running" >> shots/build.txt
-            xcrun simctl terminate $U $ID < /dev/null
-          done < $F
+          # scenes <device type> <list of scenes>
+          scenes() {
+            echo "$RT $1" >> shots/build.txt
+            U=$(xcrun simctl create shots "$1" "$RT"); xcrun simctl boot $U; xcrun simctl bootstatus $U -b > /dev/null
+            xcrun simctl status_bar $U override --time 9:41 --batteryState charged --batteryLevel 100
+            xcrun simctl install $U $APP
+            while IFS='|' read -r N A W; do
+              [ -z "$N" ] && continue
+              xcrun simctl launch $U $ID $A < /dev/null > /dev/null; sleep $((W * SLOW))
+              xcrun simctl io $U screenshot shots/$N.png < /dev/null > /dev/null 2>&1
+              # a page that is still white is a small file: give a slow machine more time
+              for t in 1 2 3 4; do [ $(stat -f %z shots/$N.png) -gt 220000 ] && break; sleep 6; xcrun simctl io $U screenshot shots/$N.png < /dev/null > /dev/null 2>&1; done
+              xcrun simctl spawn $U launchctl list < /dev/null | grep -q $ID || echo "$N: not running" >> shots/build.txt
+              xcrun simctl terminate $U $ID < /dev/null
+            done < $2
+            xcrun simctl shutdown $U
+          }
+          scenes $(echo "$TYPES" | grep -E 'iPhone-1[678]-Pro-Max$' | tail -n 1) .github/scenes.txt
+          scenes $(echo "$TYPES" | grep -E 'iPad-Pro-13' | tail -n 1) .github/scenes-pad.txt
           find ~/Library/Logs/DiagnosticReports -name 'Foldsmith*' | head -2 | while read f; do head -c 6000 "$f" >> shots/crash.txt; done
           exit 0
       - name: Publish
