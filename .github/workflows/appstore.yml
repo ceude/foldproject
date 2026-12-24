@@ -1,0 +1,63 @@
+name: App Store
+# Run by hand. "screens" photographs the app in seven languages, "check" says what the App Store page still lacks,
+# "fill" writes texts, pictures and settings into it. Nothing here submits the app for review.
+# No artifacts: pictures go to branches, so the Actions storage stays empty.
+on:
+  workflow_dispatch:
+    inputs:
+      what: { type: choice, options: [check, screens, fill], default: check }
+concurrency: { group: "appstore-${{ inputs.what }}", cancel-in-progress: true }
+permissions: { contents: write }
+jobs:
+  page:
+    if: inputs.what != 'screens'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        if: inputs.what == 'fill'
+        with: { ref: store, path: pictures }
+      - run: pip install -q cryptography && python3 release/store/connect.py ${{ inputs.what }} pictures
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+  screens:
+    if: inputs.what == 'screens'
+    strategy: { fail-fast: false, matrix: { device: [phone, pad] } }
+    runs-on: macos-26-intel
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          X=$(ls -d /Applications/Xcode_2[67]*.app | grep -vi 'candidate\|beta' | sort -V | tail -n 1); sudo xcode-select -s "$X"
+          xcodebuild build -project Foldsmith.xcodeproj -scheme Foldsmith -configuration Debug -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath dd CODE_SIGNING_ALLOWED=NO ARCHS=$(uname -m) SWIFT_OPTIMIZATION_LEVEL=-O > build.log 2>&1 || { grep -E "error:" build.log | head; exit 1; }
+      - name: Pictures
+        run: |
+          set +e; mkdir -p shots; ID=com.ceude.foldsmith; D=${{ matrix.device }}
+          RT=$(xcrun simctl list runtimes | grep -o 'com.apple.CoreSimulator.SimRuntime.iOS-[0-9-]*' | tail -n 1)
+          K='iPhone-1[678]-Pro-Max$'; [ $D = pad ] && K='iPad-Pro-13'
+          T=$(xcrun simctl list devicetypes | grep -o 'com.apple.CoreSimulator.SimDeviceType.[A-Za-z0-9-]*' | grep -E "$K" | tail -n 1)
+          U=$(xcrun simctl create store "$T" "$RT"); xcrun simctl boot $U; xcrun simctl bootstatus $U -b > /dev/null
+          xcrun simctl status_bar $U override --time 9:41 --batteryState charged --batteryLevel 100
+          xcrun simctl install $U dd/Build/Products/Debug-iphonesimulator/Foldsmith.app
+          # the first launch shows the film, the pictures come after it
+          xcrun simctl launch $U $ID > /dev/null; sleep 15; xcrun simctl terminate $U $ID
+          shot() { # <locale> <name> <arguments…>
+            L=$1; N=$2; shift 2; R=${L/-/_}; case $L in tr) R=tr_TR;; ja) R=ja_JP;; ko) R=ko_KR;; esac
+            xcrun simctl launch $U $ID -opened YES "$@" -AppleLanguages "(${L%-*})" -AppleLocale $R > /dev/null; sleep 11
+            xcrun simctl io $U screenshot shots/$D-$L-$N.png > /dev/null 2>&1; xcrun simctl terminate $U $ID
+          }
+          for L in en-US de-DE fr-FR es-ES tr ja ko; do
+            shot $L home; shot $L studio -screen studio -style gift; shot $L export -screen export -style tuck -owner YES
+            shot $L along -screen along -style gift; shot $L shelf -down 700
+          done
+          [ $D = phone ] && shot en-US purchase -screen pay
+          ls shots | wc -l
+      - name: Keep
+        run: |
+          cd shots; git init -q -b raw; git config user.name screens-bot; git config user.email screens-bot@users.noreply.github.com
+          git add -A; git commit -qm "Screens of the ${{ matrix.device }}"; git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" raw:store-raw-${{ matrix.device }}

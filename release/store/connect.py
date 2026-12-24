@@ -1,0 +1,196 @@
+# Fills in the App Store page of Foldsmith through Apple's API. Never submits anything for review.
+#   connect.py check                 reads and says what is missing
+#   connect.py fill <picture folder> texts, categories, age rating, price, build, pictures, in-app purchase
+# The log of a public repository can be read by anyone: nothing personal and no key is ever printed.
+import base64, hashlib, json, os, re, sys, time, urllib.error, urllib.request
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature
+here = os.path.dirname(os.path.abspath(__file__))
+APP, PRODUCT = "com.ceude.foldsmith", "com.ceude.foldsmith.full"
+SITE, PRIVACY = "https://cudlabs.com/", "https://cudlabs.com/foldsmith/privacy/"
+LOCALES = ["en-US", "de-DE", "fr-FR", "es-ES", "tr", "ja", "ko"]
+NOTE = ("No account is needed. Gift box, folding carton, envelope and tray print for free in any size. "
+        "The one-time purchase \"Full version\" unlocks the other 13 boxes and the SVG and DXF files: open any box without the word Free, then Print or cut. "
+        "Everything runs on the device, nothing is sent anywhere.")
+IAP = {"en-US": ("Full version", "All 17 boxes, SVG and DXF files"), "de-DE": ("Vollversion", "Alle 17 Boxen, SVG- und DXF-Dateien"),
+       "fr-FR": ("Version complète", "Les 17 boîtes, fichiers SVG et DXF"), "es-ES": ("Versión completa", "Las 17 cajas, archivos SVG y DXF"),
+       "tr": ("Tam sürüm", "17 kutunun tümü, SVG ve DXF dosyaları"), "ja": ("フルバージョン", "17種類すべての箱、SVGとDXFファイル"),
+       "ko": ("정식 버전", "상자 17종 전체, SVG 및 DXF 파일")}
+
+def b64(b): return base64.urlsafe_b64encode(b).rstrip(b"=")
+_token = [0, ""]
+def token():
+    if time.time() - _token[0] < 600: return _token[1]
+    raw = os.environ["ASC_KEY_P8"].replace("\\n", "\n")
+    der = base64.b64decode(re.sub(r"[^A-Za-z0-9+/=]", "", re.sub(r"-+\s*(BEGIN|END)[A-Z ]*-*", "", raw)))
+    key = serialization.load_der_private_key(der, None); now = int(time.time())
+    head = b64(json.dumps({"alg": "ES256", "kid": os.environ["ASC_KEY_ID"].strip(), "typ": "JWT"}).encode())
+    body = b64(json.dumps({"iss": os.environ["ASC_ISSUER_ID"].strip(), "iat": now, "exp": now + 1100, "aud": "appstoreconnect-v1"}).encode())
+    r, s = decode_dss_signature(key.sign(head + b"." + body, ec.ECDSA(hashes.SHA256())))
+    _token[:] = [now, (head + b"." + body + b"." + b64(r.to_bytes(32, "big") + s.to_bytes(32, "big"))).decode()]
+    return _token[1]
+class Refused(Exception): pass
+def call(method, path, body=None):
+    url = path if path.startswith("http") else "https://api.appstoreconnect.apple.com" + path
+    for turn in range(4):
+        q = urllib.request.Request(url, method=method, data=None if body is None else json.dumps(body).encode(), headers={"Authorization": "Bearer " + token(), "Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(q, timeout=60) as r: t = r.read(); return json.loads(t) if t else {}
+        except urllib.error.HTTPError as e:
+            if e.code in (429, 500, 502, 503) and turn < 3: time.sleep(4 * (turn + 1)); continue
+            try: why = "; ".join("%s: %s" % (x.get("code"), x.get("detail")) for x in json.loads(e.read()).get("errors", []))
+            except Exception: why = ""
+            raise Refused("%s %s → %d %s" % (method, re.sub(r"\?.*", "", path)[:90], e.code, why[:600]))
+def get(path): return call("GET", path)
+def every(path):
+    out = []
+    while path: d = get(path); out += d["data"]; path = d.get("links", {}).get("next")
+    return out
+def ref(type, id): return {"data": {"type": type, "id": id}}
+def make(type, attributes=None, path=None, **links):
+    d = {"type": type, "relationships": {k: v for k, v in links.items()}}
+    if attributes: d["attributes"] = attributes
+    return call("POST", path or "/v1/" + type, {"data": d})["data"]
+def change(type, id, attributes, path=None): return call("PATCH", (path or "/v1/" + type) + "/" + id, {"data": {"type": type, "id": id, "attributes": attributes}})
+bad = []
+def step(name, f):
+    try: print("ok   ", name, f() or "", flush=True)
+    except Refused as e: bad.append(name); print("ERROR", name, e, flush=True)
+
+def texts(locale):
+    t = open(os.path.join(here, locale + ".txt"), encoding="utf-8").read()
+    parts = re.split(r"^(NAME|SUBTITLE|KEYWORDS|PROMOTIONAL TEXT|DESCRIPTION)\n", t, flags=re.M)
+    return {parts[i]: parts[i + 1].strip() for i in range(1, len(parts), 2)}
+def upload(kind, file, **links):
+    """Reserve, send, commit, as Apple wants it for every picture."""
+    data = open(file, "rb").read()
+    p = make(kind, {"fileName": os.path.basename(file), "fileSize": len(data)}, **links)
+    for o in p["attributes"]["uploadOperations"]:
+        q = urllib.request.Request(o["url"], method=o["method"], data=data[o["offset"]:o["offset"] + o["length"]], headers={h["name"]: h["value"] for h in o["requestHeaders"]})
+        urllib.request.urlopen(q, timeout=120).read()
+    change(kind, p["id"], {"uploaded": True, "sourceFileChecksum": hashlib.md5(data).hexdigest()})
+    return p["id"]
+
+app = get("/v1/apps?filter[bundleId]=%s" % APP)["data"][0]; A = app["id"]
+version = next(v for v in every("/v1/apps/%s/appStoreVersions?filter[platform]=IOS" % A) if v["attributes"]["appStoreState"] not in ("READY_FOR_SALE", "REPLACED_WITH_NEW_VERSION")); V = version["id"]
+info = next(i for i in every("/v1/apps/%s/appInfos" % A) if i["attributes"].get("state", i["attributes"].get("appStoreState")) not in ("READY_FOR_DISTRIBUTION", "READY_FOR_SALE")); I = info["id"]
+iap = next(p for p in every("/v1/apps/%s/inAppPurchasesV2" % A) if p["attributes"]["productId"] == PRODUCT); P = iap["id"]
+def builds(): return [b for b in every("/v1/builds?filter[app]=%s&sort=-uploadedDate&limit=20" % A) if b["attributes"]["processingState"] == "VALID" and not b["attributes"]["expired"]]
+
+def check():
+    a = version["attributes"]; print("version", a["versionString"], a["appStoreState"], "release:", a["releaseType"], "copyright:", bool(a["copyright"]))
+    try: b = get("/v1/appStoreVersions/%s/build" % V)["data"]
+    except Refused: b = None
+    print("builds", [x["attributes"]["version"] for x in builds()], "chosen:", b and b["attributes"]["version"])
+    for l in every("/v1/appStoreVersions/%s/appStoreVersionLocalizations" % V):
+        x = l["attributes"]; sets = every("/v1/appStoreVersionLocalizations/%s/appScreenshotSets?include=appScreenshots" % l["id"])
+        shots = {}
+        for s in sets:
+            got = every("/v1/appScreenshotSets/%s/appScreenshots" % s["id"])
+            shots[s["attributes"]["screenshotDisplayType"]] = "%d (%s)" % (len(got), ",".join(sorted({(g["attributes"].get("assetDeliveryState") or {}).get("state", "?") for g in got})))
+        print("  page", x["locale"], {k: len(x[k] or "") for k in ("description", "keywords", "promotionalText")}, "support:", x["supportUrl"], shots)
+    for l in every("/v1/appInfos/%s/appInfoLocalizations" % I): x = l["attributes"]; print("  name", x["locale"], x["name"], "|", x["subtitle"], "|", x["privacyPolicyUrl"])
+    for c in ("primaryCategory", "secondaryCategory"):
+        try: d = get("/v1/appInfos/%s/%s" % (I, c))["data"]
+        except Refused: d = None
+        print(c, d and d["id"])
+    d = get("/v1/appInfos/%s/ageRatingDeclaration" % I)["data"]["attributes"]; print("age rating, not answered:", [k for k, v in d.items() if v is None]); print("  answers:", d)
+    print("age:", info["attributes"].get("appStoreAgeRating"), "| third-party content:", app["attributes"].get("contentRightsDeclaration"))
+    try: get("/v1/apps/%s/appPriceSchedule/baseTerritory" % A); print("price: set")
+    except Refused as e: print("price: missing", e)
+    try: get("/v1/apps/%s/appAvailabilityV2" % A); print("countries: set")
+    except Refused as e: print("countries: missing", e)
+    try:
+        d = get("/v1/appStoreVersions/%s/appStoreReviewDetail" % V)["data"]; x = d["attributes"] if d else {}
+        print("review contact, empty:", [k for k in ("contactFirstName", "contactLastName", "contactPhone", "contactEmail") if not x.get(k)], "notes:", len(x.get("notes") or ""))
+    except Refused as e: print("review contact: missing")
+    print("purchase", iap["attributes"]["state"], "note:", len(iap["attributes"].get("reviewNote") or ""))
+    for v in every("/v2/inAppPurchases/%s/versions" % P):
+        print("  purchase version", v["attributes"], [(l["attributes"]["locale"], l["attributes"]["name"]) for l in every("/v1/inAppPurchaseVersions/%s/localizations" % v["id"])])
+    try: print("  purchase picture:", (get("/v2/inAppPurchases/%s/appStoreReviewScreenshot" % P)["data"] or {}).get("attributes", {}).get("assetDeliveryState"))
+    except Refused: print("  purchase picture: missing")
+
+def fill(folder):
+    step("version", lambda: change("appStoreVersions", V, {"copyright": version["attributes"]["copyright"] or "2026 cud.labs", "releaseType": "AFTER_APPROVAL"}) and "")
+    def rights(): change("apps", A, {"contentRightsDeclaration": "DOES_NOT_USE_THIRD_PARTY_CONTENT"})
+    step("third-party content", rights)
+    def categories():
+        call("PATCH", "/v1/appInfos/" + I, {"data": {"type": "appInfos", "id": I, "relationships": {"primaryCategory": ref("appCategories", "GRAPHICS_AND_DESIGN"), "secondaryCategory": ref("appCategories", "LIFESTYLE")}}})
+    step("categories", categories)
+    def age():
+        d = get("/v1/appInfos/%s/ageRatingDeclaration" % I)["data"]; have = d["attributes"]
+        # nothing of all this is in an app about cardboard boxes
+        yes = ["advertising", "ageAssurance", "gambling", "healthOrWellnessTopics", "lootBox", "messagingAndChat", "parentalControls", "unrestrictedWebAccess", "userGeneratedContent"]
+        level = ["alcoholTobaccoOrDrugUseOrReferences", "contests", "gamblingSimulated", "gunsOrOtherWeapons", "horrorOrFearThemes", "matureOrSuggestiveThemes", "medicalOrTreatmentInformation", "profanityOrCrudeHumor",
+                 "sexualContentGraphicAndNudity", "sexualContentOrNudity", "violenceCartoonOrFantasy", "violenceRealistic", "violenceRealisticProlongedGraphicOrSadistic"]
+        change("ageRatingDeclarations", d["id"], {**{k: False for k in yes if k in have}, **{k: "NONE" for k in level if k in have}})
+        return "unknown questions: %s" % [k for k in have if k not in yes + level and have[k] is None]
+    step("age rating", age)
+    def price():
+        try: get("/v1/apps/%s/appPriceSchedule/baseTerritory" % A); return "already set"
+        except Refused: pass
+        free = next(p for p in every("/v1/apps/%s/appPricePoints?filter[territory]=DEU&limit=200" % A) if float(p["attributes"]["customerPrice"]) == 0)
+        call("POST", "/v1/appPriceSchedules", {"data": {"type": "appPriceSchedules", "relationships": {"app": ref("apps", A), "baseTerritory": ref("territories", "DEU"), "manualPrices": {"data": [{"type": "appPrices", "id": "${free}"}]}}},
+             "included": [{"type": "appPrices", "id": "${free}", "attributes": {"startDate": None}, "relationships": {"appPricePoint": ref("appPricePoints", free["id"])}}]})
+        return "free"
+    step("price", price)
+    def countries():
+        try: get("/v1/apps/%s/appAvailabilityV2" % A); return "already set"
+        except Refused: pass
+        all = [t["id"] for t in every("/v1/territories?limit=200")]
+        call("POST", "/v2/appAvailabilities", {"data": {"type": "appAvailabilities", "attributes": {"availableInNewTerritories": True}, "relationships": {"app": ref("apps", A), "territoryAvailabilities": {"data": [{"type": "territoryAvailabilities", "id": "${%s}" % t} for t in all]}}},
+             "included": [{"type": "territoryAvailabilities", "id": "${%s}" % t, "attributes": {"available": True}, "relationships": {"territory": ref("territories", t)}} for t in all]})
+        return "%d countries" % len(all)
+    step("countries", countries)
+    def build():
+        b = builds()[0]; call("PATCH", "/v1/appStoreVersions/%s/relationships/build" % V, {"data": {"type": "builds", "id": b["id"]}}); return "build " + b["attributes"]["version"]
+    step("build", build)
+    def note():
+        try: d = get("/v1/appStoreVersions/%s/appStoreReviewDetail" % V)["data"]
+        except Refused: d = None
+        x = {"notes": NOTE, "demoAccountRequired": False}
+        change("appStoreReviewDetails", d["id"], x) if d else make("appStoreReviewDetails", x, appStoreVersion=ref("appStoreVersions", V))
+    step("note for the review", note)
+    names = {l["attributes"]["locale"]: l["id"] for l in every("/v1/appInfos/%s/appInfoLocalizations" % I)}
+    pages = {l["attributes"]["locale"]: l["id"] for l in every("/v1/appStoreVersions/%s/appStoreVersionLocalizations" % V)}
+    for locale in LOCALES:
+        t = texts(locale)
+        def name():
+            x = {"name": t["NAME"], "subtitle": t["SUBTITLE"], "privacyPolicyUrl": PRIVACY}
+            change("appInfoLocalizations", names[locale], x) if locale in names else make("appInfoLocalizations", {"locale": locale, **x}, appInfo=ref("appInfos", I))
+        step("name " + locale, name)
+        def page():
+            x = {"description": t["DESCRIPTION"], "keywords": t["KEYWORDS"], "promotionalText": t["PROMOTIONAL TEXT"], "supportUrl": SITE, "marketingUrl": SITE}
+            if locale in pages: change("appStoreVersionLocalizations", pages[locale], x)
+            else: pages[locale] = make("appStoreVersionLocalizations", {"locale": locale, **x}, appStoreVersion=ref("appStoreVersions", V))["id"]
+        step("texts " + locale, page)
+        for device, kind in (("phone", "APP_IPHONE_67"), ("pad", "APP_IPAD_PRO_3GEN_129")):
+            files = sorted(f for f in os.listdir(folder) if f.startswith("%s-%s-" % (device, locale)))
+            def pictures():
+                if not files or locale not in pages: return "no pictures"
+                sets = {s["attributes"]["screenshotDisplayType"]: s["id"] for s in every("/v1/appStoreVersionLocalizations/%s/appScreenshotSets" % pages[locale])}
+                s = sets.get(kind) or make("appScreenshotSets", {"screenshotDisplayType": kind}, appStoreVersionLocalization=ref("appStoreVersionLocalizations", pages[locale]))["id"]
+                for old in every("/v1/appScreenshotSets/%s/appScreenshots" % s): call("DELETE", "/v1/appScreenshots/" + old["id"])
+                ids = [upload("appScreenshots", os.path.join(folder, f), appScreenshotSet=ref("appScreenshotSets", s)) for f in files]
+                call("PATCH", "/v1/appScreenshotSets/%s/relationships/appScreenshots" % s, {"data": [{"type": "appScreenshots", "id": i} for i in ids]})
+                return "%d pictures" % len(ids)
+            step("pictures %s %s" % (device, locale), pictures)
+    step("purchase, note", lambda: change("inAppPurchases", P, {"reviewNote": NOTE}, "/v2/inAppPurchases") and "")
+    def shot():
+        try: d = get("/v2/inAppPurchases/%s/appStoreReviewScreenshot" % P)["data"]
+        except Refused: d = None
+        if d: call("DELETE", "/v1/inAppPurchaseAppStoreReviewScreenshots/" + d["id"])
+        upload("inAppPurchaseAppStoreReviewScreenshots", os.path.join(folder, "purchase.png"), inAppPurchaseV2=ref("inAppPurchases", P))
+    step("purchase, picture", shot)
+    def words():
+        v = next(v for v in every("/v2/inAppPurchases/%s/versions" % P) if v["attributes"]["state"] in ("PREPARE_FOR_SUBMISSION", "MISSING_METADATA", "DEVELOPER_REJECTED", "REJECTED"))
+        have = {l["attributes"]["locale"]: l["id"] for l in every("/v1/inAppPurchaseVersions/%s/localizations" % v["id"])}
+        for l, (n, d) in IAP.items():
+            if l not in have: make("inAppPurchaseLocalizations", {"locale": l, "name": n, "description": d}, "/v2/inAppPurchaseLocalizations", version=ref("inAppPurchaseVersions", v["id"]))
+        return "%d languages" % len(IAP)
+    step("purchase, texts", words)
+
+if sys.argv[1] == "fill": fill(sys.argv[2])
+check()
+if bad: sys.exit("not done: " + ", ".join(bad))
