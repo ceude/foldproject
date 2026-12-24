@@ -6,6 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       what: { type: choice, options: [check, screens, texts, fill], default: check }
+      runner: { type: string, default: 'macos-26', description: 'macos-26 or, when none is free, macos-26-intel' }
       locales: { type: string, default: 'en-US de-DE fr-FR es-ES tr ja ko', description: 'languages of the screens' }
 concurrency: { group: "appstore-${{ inputs.what }}", cancel-in-progress: true }
 permissions: { contents: write }
@@ -27,7 +28,7 @@ jobs:
   screens:
     if: inputs.what == 'screens'
     strategy: { fail-fast: false, matrix: { device: [phone, pad] } }
-    runs-on: macos-26-intel
+    runs-on: ${{ inputs.runner || 'macos-26' }}
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
@@ -52,13 +53,17 @@ jobs:
             L=$1; N=$2; shift 2; R=${L/-/_}; case $L in tr) R=tr_TR;; ja) R=ja_JP;; ko) R=ko_KR;; esac
             limit 60 xcrun simctl launch $U $ID -opened YES "$@" -AppleLanguages "(${L%-*})" -AppleLocale $R > /dev/null; sleep 1
             # the first picture shows the launch screen; the page is there when it looks different
-            xcrun simctl io $U screenshot first.png > /dev/null 2>&1; sleep 10; F=shots/$D-$L-$N.png
-            for t in 1 2 3 4 5 6; do xcrun simctl io $U screenshot $F > /dev/null 2>&1; cmp -s first.png $F || break; sleep 5; done
+            xcrun simctl io $U screenshot first.png > /dev/null 2>&1; sleep 5; F=shots/$D-$L-$N.png
+            # and it is finished when it looks the same twice
+            for t in 1 2 3 4 5 6 7 8; do
+              xcrun simctl io $U screenshot $F > /dev/null 2>&1; cmp -s first.png $F || { cmp -s last.png $F && break; }
+              cp $F last.png; sleep 3
+            done
             xcrun simctl terminate $U $ID
           }
           for L in ${{ inputs.locales }}; do
             shot $L home; shot $L studio -screen studio -style gift; shot $L export -screen print -style tuck -owner YES
-            shot $L along -screen along -style mailer -step 3; shot $L shelf -down 700
+            shot $L along -screen along -style mailer -step 3; shot $L shelf -down $([ $D = phone ] && echo 1520 || echo 700)
           done
           [ $D = phone ] && shot en-US purchase -screen offer -style mailer
           ls shots | wc -l

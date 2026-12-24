@@ -19,10 +19,10 @@ WHAT YOU GET
 • Inside measurements: what you type is what fits
 • Material thickness worked into every fold, from paper to corrugated cardboard
 • PDF at true size for A4, A3, Letter, Legal and Tabloid. Large boxes are split over several pages with marks for joining
-• Colours and patterns to print on the outside
+• Colors and patterns to print on the outside
 • Folding step by step, with the box in 3D
 • SVG for Cricut, DXF for Silhouette Studio and laser cutters, with cut and score lines on separate layers
-• Millimetres or inches
+• Millimeters or inches
 
 The gift box, folding carton, envelope and tray are free to print in any size. One payment unlocks all boxes, SVG and DXF. No subscription, no account, works offline. You may sell the boxes you make."""),
 "de-DE": (1, "Foldsmith: Box Vorlagen", "Schachteln drucken & plotten", "faltschachtel,geschenkbox,verpackung,basteln,karton,schnittmuster,svg,plotter,cricut,umschlag,papier",

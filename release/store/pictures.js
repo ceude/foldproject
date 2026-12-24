@@ -9,7 +9,7 @@ const words = {
   'de-DE': ['Schachteln\nin jeder Größe', 'Größe einstellen,\ndie Box folgt', 'In Originalgröße\ndrucken oder plotten', 'Schritt für Schritt\nfalten', '17 Boxen\nzur Auswahl'],
   'fr-FR': ['Des boîtes\nà la taille voulue', 'Réglez la taille,\nla boîte suit', 'Imprimez à taille réelle\nou découpez en SVG', 'Pliez\nétape par étape', '17 boîtes\nau choix'],
   'es-ES': ['Cajas del tamaño\nque necesitas', 'Ajusta la medida\ny la caja cambia', 'Imprime a tamaño real\no corta en SVG', 'Pliega\npaso a paso', '17 cajas\npara elegir'],
-  'tr': ['İstediğin ölçüde\nkutu şablonu', 'Ölçüyü ayarla,\nkutu uysun', 'Gerçek ölçüde yazdır\nya da SVG kes', 'Adım adım\nkatla', 'Seçebileceğin\n17 kutu'],
+  'tr': ['İstediğin ölçüde\nkutu şablonu', 'Ölçüyü ayarla,\nkutu uysun', 'Gerçek ölçüde bas\nya da SVG kes', 'Adım adım\nkatla', 'Seçebileceğin\n17 kutu'],
   'ja': ['好きなサイズの\n箱を作る', 'サイズを決めると\n箱が変わる', '原寸で印刷、\nSVGでカット', '一手順ずつ\n折る', '17種類の箱から\n選べる'],
   'ko': ['원하는 크기로\n만드는 상자', '크기를 정하면\n상자가 바뀌어요', '실제 크기로 인쇄,\nSVG로 재단', '한 단계씩\n따라 접기', '고를 수 있는\n상자 17종'],
 }
