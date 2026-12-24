@@ -153,6 +153,7 @@ def fill(folder):
     def note():
         try: d = get("/v1/appStoreVersions/%s/appStoreReviewDetail" % V)["data"]
         except Refused: d = None
+        if d and d["attributes"].get("notes") == NOTE: return "already there"
         x = {"notes": NOTE, "demoAccountRequired": False}
         change("appStoreReviewDetails", d["id"], x) if d else make("appStoreReviewDetails", x, appStoreVersion=ref("appStoreVersions", V))
     step("note for the review", note)
