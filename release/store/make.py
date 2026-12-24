@@ -25,7 +25,7 @@ WHAT YOU GET
 • Millimeters or inches
 
 The gift box, folding carton, envelope and tray are free to print in any size. One payment unlocks all boxes, SVG and DXF. No subscription, no account, works offline. You may sell the boxes you make."""),
-"de-DE": (1, "Foldsmith: Box Vorlagen", "Schachteln drucken & plotten", "faltschachtel,geschenkbox,verpackung,basteln,karton,schnittmuster,svg,plotter,cricut,umschlag,papier",
+"de-DE": (1, "Foldsmith: Schachtel-Vorlagen", "Boxen drucken, falten, plotten", "faltschachtel,geschenkbox,verpackung,basteln,karton,vorlage,box,svg,plotter,cricut,umschlag,papier",
 "Sag, was reinkommt. Sieh die Box in 3D. Druck eine Vorlage, die passt.",
 """Foldsmith zeichnet Vorlagen für Schachteln, genau in deiner Größe.
 

@@ -1,11 +1,11 @@
 NAME
-Foldsmith: Box Vorlagen
+Foldsmith: Schachtel-Vorlagen
 
 SUBTITLE
-Schachteln drucken & plotten
+Boxen drucken, falten, plotten
 
 KEYWORDS
-faltschachtel,geschenkbox,verpackung,basteln,karton,schnittmuster,svg,plotter,cricut,umschlag,papier
+faltschachtel,geschenkbox,verpackung,basteln,karton,vorlage,box,svg,plotter,cricut,umschlag,papier
 
 PROMOTIONAL TEXT
 Sag, was reinkommt. Sieh die Box in 3D. Druck eine Vorlage, die passt.
