@@ -51,7 +51,9 @@ public enum Files {
         for m in p.marks {
             switch m {
             case .paint(let shapes, let c, let o, let inside):
-                s += "q \(clip)" + inside.map { path($0, close: true) }.joined() + "W n /\(o < 1 ? "G2" : "G1") gs \(f(c.r)) \(f(c.g)) \(f(c.b)) rg " + shapes.map { path($0, close: true) }.joined() + "f Q\n"
+                let edge: String = inside.map { path($0, close: true) }.joined(), fill: String = shapes.map { path($0, close: true) }.joined()
+                let state = o < 1 ? "G2" : "G1", ink = "\(f(c.r)) \(f(c.g)) \(f(c.b))"
+                s += "q \(clip)\(edge)W n /\(state) gs \(ink) rg \(fill)f Q\n"
             case .glue(let q): s += "q \(clip)/G3 gs 0 0 0 rg " + path(q, close: true) + "f Q\n"
             case .fold(let q): s += "q 0.45 w 0.35 G [4 3] 0 d " + path(q) + "S Q\n"
             case .cut(let q): let c = q.count > 2 && q.first == q.last; s += "0.7 w 0 G [] 0 d " + path(c ? Array(q.dropLast()) : q, close: c) + "S\n"

@@ -125,7 +125,7 @@ public enum Drafter {
         case .heart:
             // x points down the wall
             return (0..<56).map { let a = 2 * Double.pi * Double($0) / 56, k = r * 1.2 / 16
-                let x = 16 * pow(sin(a), 3), y = 13 * cos(a) - 5 * cos(2 * a) - 2 * cos(3 * a) - cos(4 * a)
+                let h = Poly.heart(a), x = h.x, y = h.y
                 return V2(c.x - (y + 2.5) * k, c.y - x * k) }
         }
     }

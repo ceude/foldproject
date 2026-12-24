@@ -214,8 +214,15 @@ private final class Scene: @unchecked Sendable {
                     let pn = m[p.parent].ez.f, cosine = max(-1, min(1, pn.dot(n))), turn = acos(cosine)
                     if turn > 0.05 {
                         let steps = max(1, Int((turn / 0.4).rounded(.up))), ps = sheets[first + p.parent], hu = (p.hinge.1 - p.hinge.0).unit
-                        let h0 = ps.o + ps.ex * Float(p.hinge.0.x) + ps.ey * Float(p.hinge.0.y), h1 = ps.o + ps.ex * Float(p.hinge.1.x) + ps.ey * Float(p.hinge.1.y), hd = (h1 - h0).unit
-                        func dir(_ x: Float) -> F3 { let q = sin(turn); return q < 0.02 ? (pn * (1 - x) + n * x).unit * -1 : (pn * (sin((1 - x) * turn) / q) + n * (sin(x * turn) / q)) * -1 }
+                        let u0: F2 = p.hinge.0.f, u1: F2 = p.hinge.1.f
+                        let h0: F3 = ps.o + ps.ex * u0.x + ps.ey * u0.y, h1: F3 = ps.o + ps.ex * u1.x + ps.ey * u1.y, hd: F3 = (h1 - h0).unit
+                        func dir(_ x: Float) -> F3 {
+                            let q: Float = sin(turn), y: Float = 1 - x
+                            if q < 0.02 { let m: F3 = pn * y + n * x; return m.unit * -1 }
+                            let a: Float = sin(y * turn) / q, b: Float = sin(x * turn) / q
+                            let m: F3 = pn * a + n * b
+                            return m * -1
+                        }
                         // a flap that lies further in is still one sheet with the rest
                         if zi > 0.01, !p.soft {
                             let in0 = n * -t, in1 = n * (zi - t)
@@ -360,7 +367,9 @@ private final class Scene: @unchecked Sendable {
                         uv = v.f
                         let nn = self.bent(s, bp, uv, sign).n
                         let z = sign > 0 ? s.pointee.z : s.pointee.z - t
-                        let p = s.pointee.o + s.pointee.ex * uv.x + s.pointee.ey * uv.y + s.pointee.n * z + s.pointee.n * (sign * cell * 1.15)
+                        let away: Float = sign * cell * 1.15
+                        var p: F3 = s.pointee.o + s.pointee.ex * uv.x
+                        p += s.pointee.ey * uv.y; p += s.pointee.n * z; p += s.pointee.n * away
                         var sky: Float = 0, near: Float = 0
                         for d in 0..<many { let w = nn.dot(dirs[d]); if w > 0 { if open(p, d, ax, bo) { sky += w } else { near += w } } }
                         // from below: the ground outside, paper inside
@@ -386,10 +395,37 @@ private final class Scene: @unchecked Sendable {
 
     // MARK: the picture
 
+    /// Every list at a fixed place in memory, for all threads at once.
+    private final class Desk: @unchecked Sendable {
+        let sp: UnsafeMutablePointer<Photo.Sheet>, bp: UnsafeMutablePointer<Photo.Bend>, fp: UnsafeMutablePointer<Photo.Face>, ep: UnsafeMutablePointer<F4>, look: UnsafeMutablePointer<Photo.Look>
+        let kp: UnsafeMutablePointer<Float>, gp: UnsafeMutablePointer<F3>, lp: UnsafeMutablePointer<Float>, tp: UnsafeMutablePointer<F2>, cp: UnsafeMutablePointer<UInt8>
+        private static func lay<T>(_ a: [T]) -> UnsafeMutablePointer<T> {
+            let p = UnsafeMutablePointer<T>.allocate(capacity: max(1, a.count))
+            p.initialize(from: a, count: a.count)
+            return p
+        }
+        // the lists hold nothing but numbers, so there is nothing to take apart afterwards
+        init(_ s: Scene) {
+            sp = Desk.lay(s.sheets); bp = Desk.lay(s.bends); fp = Desk.lay(s.faces); ep = Desk.lay(s.edges); look = Desk.lay(s.looks)
+            kp = Desk.lay(s.key); gp = Desk.lay(s.glow); lp = Desk.lay(s.floor); tp = Desk.lay(s.taps); cp = Desk.lay(Photo.codes)
+        }
+        deinit {
+            sp.deallocate(); bp.deallocate(); fp.deallocate(); ep.deallocate(); look.deallocate()
+            kp.deallocate(); gp.deallocate(); lp.deallocate(); tp.deallocate(); cp.deallocate()
+        }
+    }
     func develop() -> Raster {
+        let size = shot.w * shot.h * 4, desk = Desk(self)
+        let px = [UInt8](unsafeUninitializedCapacity: size) { b, n in
+            if let out = b.baseAddress { out.initialize(repeating: 0, count: size); paint(desk, out) }
+            n = size
+        }
+        return Raster(w: shot.w, h: shot.h, px: px)
+    }
+    // Plain functions instead of closures: Xcode's compiler gives up on one closure of this length.
+    private func paint(_ desk: Desk, _ out: UnsafeMutablePointer<UInt8>) {
         let w = shot.w, h = shot.h, ss = shot.fine ? 3 : 2, band = 16
-        var out = [UInt8](repeating: 0, count: w * h * 4)
-        let code = Photo.codes, grain = Grain.tile, level = level
+        let grain = Grain.tile, level = level
         let ambient: Float = 0.45, power: Float = 0.93, warm = F3(1.03, 1, 0.95), cool = F3(0.95, 0.99, 1.05)
         let soft: Float = 0.105 // how wide the lamp looks from the box
         let size = size, texel = 2 * reach / Float(size), toMap = 1 / texel, half = Float(size) / 2
@@ -410,206 +446,212 @@ private final class Scene: @unchecked Sendable {
         defer { copies.forEach { $0?.deallocate() }; inks.deallocate() }
         nonisolated(unsafe) let ink = inks
 
-        out.withUnsafeMutableBufferPointer { ob in sheets.withUnsafeBufferPointer { sb in bends.withUnsafeBufferPointer { bb in faces.withUnsafeBufferPointer { fb in edges.withUnsafeBufferPointer { eb in
-        key.withUnsafeBufferPointer { kb in glow.withUnsafeBufferPointer { gb in floor.withUnsafeBufferPointer { lb in taps.withUnsafeBufferPointer { tb in looks.withUnsafeBufferPointer { kk in code.withUnsafeBufferPointer { cb in
-            nonisolated(unsafe) let op = ob.baseAddress!, sp = sb.baseAddress!, bp = bb.baseAddress ?? UnsafePointer(bitPattern: 64)!, fp = fb.baseAddress!, ep = eb.baseAddress!, kp = kb.baseAddress!, gp = gb.baseAddress!, lp = lb.baseAddress!, tp = tb.baseAddress!, look = kk.baseAddress!, cp = cb.baseAddress!
-            let count = faces.count
+        nonisolated(unsafe) let op = out, sp = desk.sp, bp = desk.bp, fp = desk.fp, ep = desk.ep, kp = desk.kp, gp = desk.gp, lp = desk.lp, tp = desk.tp, look = desk.look, cp = desk.cp
+        let count = faces.count
 
-            let edge0 = (self.shade0 - F2(5, 5)) * toMap + F2(half, half), edge1 = (self.shade1 + F2(5, 5)) * toMap + F2(half, half)
-            /// How much of the lamp a place sees.
-            @Sendable func lit(_ p: F3, _ seed: Int) -> Float {
-                let q = p - mid, x = q.dot(ls) * toMap + half, y = q.dot(lt) * toMap + half, z = q.dot(lamp) + texel * 1.2 + 0.25
-                guard x > max(1, edge0.x), y > max(1, edge0.y), x < min(Float(size) - 1, edge1.x), y < min(Float(size) - 1, edge1.y) else { return 1 }
-                let ring = tp + (seed & 63) * nt
-                var found: Float = 0, far: Float = 0
-                let look = min(26, 4.6 * toMap)
-                var i = 1
-                while i < nt {
-                    let a = Int(x + ring[i].x * look), b = Int(y + ring[i].y * look)
-                    if a >= 0, b >= 0, a < size, b < size { let v = kp[b * size + a]; if v > z { found += 1; far += v - z } }
-                    i += step
+        let edge0 = (self.shade0 - F2(5, 5)) * toMap + F2(half, half), edge1 = (self.shade1 + F2(5, 5)) * toMap + F2(half, half)
+        /// How much of the lamp a place sees.
+        @Sendable func lit(_ p: F3, _ seed: Int) -> Float {
+            let q = p - mid, x = q.dot(ls) * toMap + half, y = q.dot(lt) * toMap + half, z = q.dot(lamp) + texel * 1.2 + 0.25
+            guard x > max(1, edge0.x), y > max(1, edge0.y), x < min(Float(size) - 1, edge1.x), y < min(Float(size) - 1, edge1.y) else { return 1 }
+            let ring = tp + (seed & 63) * nt
+            var found: Float = 0, far: Float = 0
+            let look = min(26, 4.6 * toMap)
+            var i = 1
+            while i < nt {
+                let a = Int(x + ring[i].x * look), b = Int(y + ring[i].y * look)
+                if a >= 0, b >= 0, a < size, b < size { let v = kp[b * size + a]; if v > z { found += 1; far += v - z } }
+                i += step
+            }
+            if found == 0 { return 1 }
+            let r = max(1.1, min(34, (far / found) * soft * toMap))
+            var open: Float = 0
+            i = 0
+            while i < nt {
+                let a = Int(x + ring[i].x * r), b = Int(y + ring[i].y * r)
+                if a < 0 || b < 0 || a >= size || b >= size || kp[b * size + a] <= z { open += 1 }
+                i += 1
+            }
+            return open / Float(nt)
+        }
+
+        @Sendable func shadeGround(_ x: Float, _ y: Float, _ seed: Int) -> F4 {
+            let d = d0 + dx * x + dy * y
+            guard d.z < -1e-5 else { return clearSky ? F4(0, 0, 0, 0) : F4(sheetColor.x, sheetColor.y, sheetColor.z, 1) }
+            let p = eye + d * (-eye.z / d.z)
+            var sky: Float = 1
+            let gx = (p.x - glo.x) / gstep, gy = (p.y - glo.y) / gstep
+            if gx >= 0, gy >= 0, gx < Float(gw - 1), gy < Float(gh - 1) {
+                let ix = Int(gx), iy = Int(gy), a = gx - Float(ix), b = gy - Float(iy), r = lp + iy * gw + ix
+                sky = (r[0] * (1 - a) + r[1] * a) * (1 - b) + (r[gw] * (1 - a) + r[gw + 1] * a) * b
+            }
+            let sun = lit(F3(p.x, p.y, 0.1), seed)
+            let e = (power * lamp.z * sun + ambient * sky) / flatLight
+            if clearSky { return F4(0, 0, 0, 1 - pow(e, 0.6)) }
+            var c = sheetColor
+            let g = grain.at(F2(p.x, p.y) * (isMat ? 0.8 : 1), level)
+            if isMat {
+                c = c * (1 + g.z * 0.05 + (g.x + g.y) * 0.035)
+                let f = 1.25 / px
+                func rule(_ v: Float, _ wide: Float) -> Float { let q = v / cell, r = abs(q - q.rounded()) * cell; return max(0, min(1, (wide / 2 + f / 2 - r) / f)) * min(1, wide / f) }
+                func major(_ v: Float) -> Float { let c5 = cell * 5, q = v / c5, r = abs(q - q.rounded()) * c5; return max(0, min(1, (0.55 / 2 + f / 2 - r) / f)) * min(1, 0.55 / f) }
+                let thin = max(rule(p.x, 0.26), rule(p.y, 0.26)) * 0.42, thick = max(major(p.x), major(p.y)) * 0.85
+                let t = max(thin, thick) * (0.86 + g.z * 0.2)
+                c = c * (1 - t) + line * t
+            } else { c = c * (1 + g.z * 0.012 + (g.x + g.y) * 0.02) }
+            // brighter towards the lamp, as on a real table
+            let u = x / Float(w) - 0.5, v = y / Float(h) - 0.5, fall = 1.05 - 0.20 * u + (isMat ? 0.10 : 0.16) * v - 0.22 * (u * u + v * v)
+            let r = c * (e * fall)
+            return F4(r.x, r.y, r.z, 1)
+        }
+
+        @Sendable func shade(_ id: Int, _ x: Float, _ y: Float, _ seed: Int) -> F4 {
+            let f = fp + id, d = d0 + dx * x + dy * y
+            let p = eye + d * (1 / f.pointee.k.dot(d)), q = p - f.pointee.o
+            var a = q.dot(f.pointee.ex), b = q.dot(f.pointee.ey)
+            let s = sp + f.pointee.sheet, l = look + s.pointee.prop, kind = f.pointee.kind
+            let uv: F2, sign: Float
+            var n: F3, wear: Float = 0, albedo: F3
+            switch kind {
+            case .out, .inn:
+                uv = F2(a, b); sign = kind == .inn ? 1 : -1
+                (n, wear) = self.bent(s, bp, uv, sign)
+            case .arc:
+                b = max(0, min(1, b / f.pointee.span)); uv = f.pointee.uv + f.pointee.ux * a; sign = -1; wear = f.pointee.uy.x
+                n = (f.pointee.na * (1 - b) + f.pointee.nb * b).unit
+            default:
+                a = max(0, a); uv = f.pointee.uv + f.pointee.ux * a; sign = s.pointee.front ? 1 : -1; n = f.pointee.n
+            }
+            let g = grain.at(uv, level)
+            // no sheet of card is perfectly flat
+            let lie = grain.at(uv * 0.043 + F2(Float(f.pointee.sheet) * 7.3, 3), 1)
+            n = n + s.pointee.ex * (g.x * bump + lie.x * 0.035) + s.pointee.ey * (g.y * bump + lie.y * 0.035)
+            if l.pointee.wave > 0, kind == .out || kind == .inn { n = n + s.pointee.ex * (sin(uv.x / l.pointee.wave * 2 * .pi) * 0.045 * waveFade) }
+            n = n.unit
+
+            switch kind {
+            case .out, .arc:
+                albedo = l.pointee.out
+                if let pr = s.pointee.print, let q = ink[s.pointee.prop] {
+                    let r = (uv - pr.o) * pr.dots - F2(0.5, 0.5), ix = max(0, min(pr.w - 2, Int(r.x))), iy = max(0, min(pr.h - 2, Int(r.y)))
+                    let fa = max(0, min(1, r.x - Float(ix))), fb = max(0, min(1, r.y - Float(iy)))
+                    let i = pr.at + iy * pr.w + ix
+                    let t = Float(q[i]) * (1 - fa) + Float(q[i + 1]) * fa, u = Float(q[i + pr.w]) * (1 - fa) + Float(q[i + pr.w + 1]) * fa
+                    let c = (t * (1 - fb) + u * fb) / 255
+                    // sharp when close; a little ink is missing where the paper is rough
+                    let k = max(1, px / pr.dots * 0.9)
+                    let full = !sharp[s.pointee.prop] ? c : max(0, min(1, (c - 0.5) * k + 0.5))
+                    albedo = albedo * (1 - full) + l.pointee.ink * (full * (0.97 + 0.03 * g.z))
                 }
-                if found == 0 { return 1 }
-                let r = max(1.1, min(34, (far / found) * soft * toMap))
-                var open: Float = 0
-                i = 0
-                while i < nt {
-                    let a = Int(x + ring[i].x * r), b = Int(y + ring[i].y * r)
-                    if a < 0 || b < 0 || a >= size || b >= size || kp[b * size + a] <= z { open += 1 }
-                    i += 1
-                }
-                return open / Float(nt)
+            case .inn: albedo = l.pointee.inn
+            case .edge: albedo = l.pointee.core * (0.94 + 0.10 * g.z)
+            case .wave:
+                let t = f.pointee.span, m = t / 2 + sin(a / l.pointee.wave * 2 * .pi) * (t / 2 - 0.22)
+                let on = b < 0.24 || b > t - 0.24 || abs(b - m) < 0.17
+                albedo = l.pointee.core * (on ? 1 : 0.30)
+            }
+            if kind != .wave {
+                let k = l.pointee.kraft
+                albedo = albedo * (1 + g.z * (0.022 + 0.05 * k) + g.w * (0.015 + 0.17 * k))
+            }
+            if wear > 0 {
+                // the surface cracks along a crease and the fibres show
+                let rough = 0.5 + 0.5 * g.z + 0.6 * abs(g.w) + 0.25 * lie.z, t = max(0, min(1, (wear - 0.62) * 2.2 + rough * 0.75 - 0.42)) * l.pointee.wear * (kind == .inn ? 0.25 : 1)
+                albedo = albedo * (1 - t) + (l.pointee.core * 1.02) * t
+                if kind == .inn { albedo = albedo * (1 - 0.13 * wear) }
             }
 
-            @Sendable func shadeGround(_ x: Float, _ y: Float, _ seed: Int) -> F4 {
-                let d = d0 + dx * x + dy * y
-                guard d.z < -1e-5 else { return clearSky ? F4(0, 0, 0, 0) : F4(sheetColor.x, sheetColor.y, sheetColor.z, 1) }
-                let p = eye + d * (-eye.z / d.z)
-                var sky: Float = 1
-                let gx = (p.x - glo.x) / gstep, gy = (p.y - glo.y) / gstep
-                if gx >= 0, gy >= 0, gx < Float(gw - 1), gy < Float(gh - 1) {
-                    let ix = Int(gx), iy = Int(gy), a = gx - Float(ix), b = gy - Float(iy), r = lp + iy * gw + ix
-                    sky = (r[0] * (1 - a) + r[1] * a) * (1 - b) + (r[gw] * (1 - a) + r[gw + 1] * a) * b
-                }
-                let sun = lit(F3(p.x, p.y, 0.1), seed)
-                let e = (power * lamp.z * sun + ambient * sky) / flatLight
-                if clearSky { return F4(0, 0, 0, 1 - pow(e, 0.6)) }
-                var c = sheetColor
-                let g = grain.at(F2(p.x, p.y) * (isMat ? 0.8 : 1), level)
-                if isMat {
-                    c = c * (1 + g.z * 0.05 + (g.x + g.y) * 0.035)
-                    let f = 1.25 / px
-                    func rule(_ v: Float, _ wide: Float) -> Float { let q = v / cell, r = abs(q - q.rounded()) * cell; return max(0, min(1, (wide / 2 + f / 2 - r) / f)) * min(1, wide / f) }
-                    func major(_ v: Float) -> Float { let c5 = cell * 5, q = v / c5, r = abs(q - q.rounded()) * c5; return max(0, min(1, (0.55 / 2 + f / 2 - r) / f)) * min(1, 0.55 / f) }
-                    let thin = max(rule(p.x, 0.26), rule(p.y, 0.26)) * 0.42, thick = max(major(p.x), major(p.y)) * 0.85
-                    let t = max(thin, thick) * (0.86 + g.z * 0.2)
-                    c = c * (1 - t) + line * t
-                } else { c = c * (1 + g.z * 0.012 + (g.x + g.y) * 0.02) }
-                // brighter towards the lamp, as on a real table
-                let u = x / Float(w) - 0.5, v = y / Float(h) - 0.5, fall = 1.05 - 0.20 * u + (isMat ? 0.10 : 0.16) * v - 0.22 * (u * u + v * v)
-                let r = c * (e * fall)
-                return F4(r.x, r.y, r.z, 1)
-            }
+            // the light that reaches this place
+            let gx = max(0, min(Float(s.pointee.gw) - 1.001, (uv.x - s.pointee.lo.x) / s.pointee.step.x)), gy = max(0, min(Float(s.pointee.gh) - 1.001, (uv.y - s.pointee.lo.y) / s.pointee.step.y))
+            let ix = Int(gx), iy = Int(gy), fa = gx - Float(ix), fb = gy - Float(iy), row = gp + s.pointee.light + iy * s.pointee.gw + ix
+            let ga: Float = 1 - fa, gb: Float = 1 - fb, next = row + s.pointee.gw
+            let here: F3 = row[0] * ga + row[1] * fa, below: F3 = next[0] * ga + next[1] * fa
+            let air: F3 = here * gb + below * fb
+            let face = n.dot(lamp)
+            let lift: Float = texel * 1.1 + 0.2, sun: Float = face > 0 ? face * lit(p + f.pointee.n * lift, seed) : 0
+            let paper: F3 = l.pointee.inn * 0.62
+            var e = warm * (power * sun)
+            e += cool * (ambient * air.x)
+            let open: Float = min(1, air.x * 1.9), bounce: Float = air.y * (0.34 + 0.62 * open)
+            e += paper * F3(1.06, 1, 0.93) * bounce
+            e += under * (0.95 * air.z)
+            var c = albedo * e
+            // a trace of shine
+            let eyeward: F3 = (d * -1).unit, hv: F3 = (eyeward + lamp).unit, spec: Float = max(0, n.dot(hv))
+            let away: Float = 1 - max(0, min(1, n.dot(eyeward))), rim: Float = away * away
+            let s2: Float = spec * spec, s4: Float = s2 * s2, s8: Float = s4 * s4, s16: Float = s8 * s8
+            let bright: Float = sun > 0 ? min(1, sun * 3) : 0, gloss: Float = s16 * 0.055 * bright, edge: Float = rim * rim * 0.05 * air.x
+            let shine: Float = (gloss + edge) * l.pointee.sheen
+            c += F3(shine, shine, shine)
+            return F4(c.x, c.y, c.z, 1)
+        }
 
-            @Sendable func shade(_ id: Int, _ x: Float, _ y: Float, _ seed: Int) -> F4 {
-                let f = fp + id, d = d0 + dx * x + dy * y
-                let p = eye + d * (1 / f.pointee.k.dot(d)), q = p - f.pointee.o
-                var a = q.dot(f.pointee.ex), b = q.dot(f.pointee.ey)
-                let s = sp + f.pointee.sheet, l = look + s.pointee.prop, kind = f.pointee.kind
-                let uv: F2, sign: Float
-                var n: F3, wear: Float = 0, albedo: F3
-                switch kind {
-                case .out, .inn:
-                    uv = F2(a, b); sign = kind == .inn ? 1 : -1
-                    (n, wear) = self.bent(s, bp, uv, sign)
-                case .arc:
-                    b = max(0, min(1, b / f.pointee.span)); uv = f.pointee.uv + f.pointee.ux * a; sign = -1; wear = f.pointee.uy.x
-                    n = (f.pointee.na * (1 - b) + f.pointee.nb * b).unit
-                default:
-                    a = max(0, a); uv = f.pointee.uv + f.pointee.ux * a; sign = s.pointee.front ? 1 : -1; n = f.pointee.n
-                }
-                let g = grain.at(uv, level)
-                // no sheet of card is perfectly flat
-                let lie = grain.at(uv * 0.043 + F2(Float(f.pointee.sheet) * 7.3, 3), 1)
-                n = n + s.pointee.ex * (g.x * bump + lie.x * 0.035) + s.pointee.ey * (g.y * bump + lie.y * 0.035)
-                if l.pointee.wave > 0, kind == .out || kind == .inn { n = n + s.pointee.ex * (sin(uv.x / l.pointee.wave * 2 * .pi) * 0.045 * waveFade) }
-                n = n.unit
-
-                switch kind {
-                case .out, .arc:
-                    albedo = l.pointee.out
-                    if let pr = s.pointee.print, let q = ink[s.pointee.prop] {
-                        let r = (uv - pr.o) * pr.dots - F2(0.5, 0.5), ix = max(0, min(pr.w - 2, Int(r.x))), iy = max(0, min(pr.h - 2, Int(r.y)))
-                        let fa = max(0, min(1, r.x - Float(ix))), fb = max(0, min(1, r.y - Float(iy)))
-                        let i = pr.at + iy * pr.w + ix
-                        let t = Float(q[i]) * (1 - fa) + Float(q[i + 1]) * fa, u = Float(q[i + pr.w]) * (1 - fa) + Float(q[i + pr.w + 1]) * fa
-                        let c = (t * (1 - fb) + u * fb) / 255
-                        // sharp when close; a little ink is missing where the paper is rough
-                        let k = max(1, px / pr.dots * 0.9)
-                        let full = !sharp[s.pointee.prop] ? c : max(0, min(1, (c - 0.5) * k + 0.5))
-                        albedo = albedo * (1 - full) + l.pointee.ink * (full * (0.97 + 0.03 * g.z))
+        @Sendable func strip(_ bi: Int) {
+            let y0 = bi * band, y1 = min(h, y0 + band), sw = w * ss, sh = (y1 - y0) * ss, k = 1 / Float(ss)
+            let near = UnsafeMutablePointer<Float>.allocate(capacity: sw * sh), who = UnsafeMutablePointer<Int32>.allocate(capacity: sw * sh), xs = UnsafeMutablePointer<Float>.allocate(capacity: 256)
+            let seen = UnsafeMutablePointer<Int32>.allocate(capacity: 16), times = UnsafeMutablePointer<Int32>.allocate(capacity: 16)
+            defer { near.deallocate(); who.deallocate(); xs.deallocate(); seen.deallocate(); times.deallocate() }
+            near.initialize(repeating: 0, count: sw * sh); who.initialize(repeating: -1, count: sw * sh)
+            for id in 0..<count {
+                let f = fp + id
+                if f.pointee.bottom < Float(y0) || f.pointee.top > Float(y1) { continue }
+                let r0 = max(0, Int((f.pointee.top - Float(y0)) * Float(ss) - 0.5)), r1 = min(sh - 1, Int((f.pointee.bottom - Float(y0)) * Float(ss)))
+                if r0 > r1 { continue }
+                let bx = f.pointee.k.dot(self.dx) * k
+                for r in r0...r1 {
+                    let yy = Float(y0) + (Float(r) + 0.5) * k
+                    var m = 0, e = f.pointee.e0
+                    while e < f.pointee.e1 {
+                        let g = ep[e]
+                        if g.y <= yy, g.w > yy, m < 255 { let x = g.x + (g.z - g.x) * (yy - g.y) / (g.w - g.y); var j = m; while j > 0, xs[j - 1] > x { xs[j] = xs[j - 1]; j -= 1 }; xs[j] = x; m += 1 }
+                        e += 1
                     }
-                case .inn: albedo = l.pointee.inn
-                case .edge: albedo = l.pointee.core * (0.94 + 0.10 * g.z)
-                case .wave:
-                    let t = f.pointee.span, m = t / 2 + sin(a / l.pointee.wave * 2 * .pi) * (t / 2 - 0.22)
-                    let on = b < 0.24 || b > t - 0.24 || abs(b - m) < 0.17
-                    albedo = l.pointee.core * (on ? 1 : 0.30)
-                }
-                if kind != .wave {
-                    let k = l.pointee.kraft
-                    albedo = albedo * (1 + g.z * (0.022 + 0.05 * k) + g.w * (0.015 + 0.17 * k))
-                }
-                if wear > 0 {
-                    // the surface cracks along a crease and the fibres show
-                    let rough = 0.5 + 0.5 * g.z + 0.6 * abs(g.w) + 0.25 * lie.z, t = max(0, min(1, (wear - 0.62) * 2.2 + rough * 0.75 - 0.42)) * l.pointee.wear * (kind == .inn ? 0.25 : 1)
-                    albedo = albedo * (1 - t) + (l.pointee.core * 1.02) * t
-                    if kind == .inn { albedo = albedo * (1 - 0.13 * wear) }
-                }
-
-                // the light that reaches this place
-                let gx = max(0, min(Float(s.pointee.gw) - 1.001, (uv.x - s.pointee.lo.x) / s.pointee.step.x)), gy = max(0, min(Float(s.pointee.gh) - 1.001, (uv.y - s.pointee.lo.y) / s.pointee.step.y))
-                let ix = Int(gx), iy = Int(gy), fa = gx - Float(ix), fb = gy - Float(iy), row = gp + s.pointee.light + iy * s.pointee.gw + ix
-                let air = (row[0] * (1 - fa) + row[1] * fa) * (1 - fb) + (row[s.pointee.gw] * (1 - fa) + row[s.pointee.gw + 1] * fa) * fb
-                let face = n.dot(lamp)
-                let sun = face > 0 ? face * lit(p + f.pointee.n * (texel * 1.1 + 0.2), seed) : 0
-                let paper = l.pointee.inn * 0.62
-                var e = warm * (power * sun)
-                e += cool * (ambient * air.x)
-                e += paper * F3(1.06, 1, 0.93) * (air.y * (0.34 + 0.62 * min(1, air.x * 1.9)))
-                e += under * (0.95 * air.z)
-                var c = albedo * e
-                // a trace of shine
-                let eyeward = (d * -1).unit, hv = (eyeward + lamp).unit, spec = max(0, n.dot(hv))
-                let away = 1 - max(0, min(1, n.dot(eyeward))), rim = away * away
-                let s2 = spec * spec, s4 = s2 * s2, s8 = s4 * s4, s16 = s8 * s8
-                c += F3(1, 1, 1) * ((s16 * 0.055 * (sun > 0 ? min(1, sun * 3) : 0) + rim * rim * 0.05 * air.x) * l.pointee.sheen)
-                return F4(c.x, c.y, c.z, 1)
-            }
-
-            DispatchQueue.concurrentPerform(iterations: (h + band - 1) / band) { bi in
-                let y0 = bi * band, y1 = min(h, y0 + band), sw = w * ss, sh = (y1 - y0) * ss, k = 1 / Float(ss)
-                let near = UnsafeMutablePointer<Float>.allocate(capacity: sw * sh), who = UnsafeMutablePointer<Int32>.allocate(capacity: sw * sh), xs = UnsafeMutablePointer<Float>.allocate(capacity: 256)
-                defer { near.deallocate(); who.deallocate(); xs.deallocate() }
-                near.initialize(repeating: 0, count: sw * sh); who.initialize(repeating: -1, count: sw * sh)
-                for id in 0..<count {
-                    let f = fp + id
-                    if f.pointee.bottom < Float(y0) || f.pointee.top > Float(y1) { continue }
-                    let r0 = max(0, Int((f.pointee.top - Float(y0)) * Float(ss) - 0.5)), r1 = min(sh - 1, Int((f.pointee.bottom - Float(y0)) * Float(ss)))
-                    if r0 > r1 { continue }
-                    let bx = f.pointee.k.dot(self.dx) * k
-                    for r in r0...r1 {
-                        let yy = Float(y0) + (Float(r) + 0.5) * k
-                        var m = 0, e = f.pointee.e0
-                        while e < f.pointee.e1 {
-                            let g = ep[e]
-                            if g.y <= yy, g.w > yy, m < 255 { let x = g.x + (g.z - g.x) * (yy - g.y) / (g.w - g.y); var j = m; while j > 0, xs[j - 1] > x { xs[j] = xs[j - 1]; j -= 1 }; xs[j] = x; m += 1 }
-                            e += 1
+                    if m < 2 { continue }
+                    let a0 = f.pointee.k.dot(self.d0 + self.dy * yy)
+                    var i = 0
+                    while i + 1 < m {
+                        let left: Float = (xs[i] * Float(ss) - 0.5).rounded(.up), right: Float = (xs[i + 1] * Float(ss) - 0.5).rounded(.up)
+                        let x0 = max(0, Int(left)), x1 = min(sw - 1, Int(right) - 1)
+                        if x0 <= x1 {
+                            var z = a0 + bx * (Float(x0) + 0.5), at = r * sw + x0
+                            for _ in x0...x1 { if z > near[at] { near[at] = z; who[at] = Int32(truncatingIfNeeded: id) }; z += bx; at += 1 }
                         }
-                        if m < 2 { continue }
-                        let a0 = f.pointee.k.dot(self.d0 + self.dy * yy)
-                        var i = 0
-                        while i + 1 < m {
-                            let x0 = max(0, Int((xs[i] * Float(ss) - 0.5).rounded(.up))), x1 = min(sw - 1, Int((xs[i + 1] * Float(ss) - 0.5).rounded(.up)) - 1)
-                            if x0 <= x1 {
-                                var z = a0 + bx * (Float(x0) + 0.5), at = r * sw + x0
-                                for _ in x0...x1 { if z > near[at] { near[at] = z; who[at] = Int32(truncatingIfNeeded: id) }; z += bx; at += 1 }
-                            }
-                            i += 2
-                        }
+                        i += 2
                     }
                 }
-                let all = ss * ss, part = 1 / Float(all)
-                withUnsafeTemporaryAllocation(of: Int32.self, capacity: 16) { seen in withUnsafeTemporaryAllocation(of: Int32.self, capacity: 16) { times in
-                    for y in y0..<y1 { for x in 0..<w {
-                        var m = 0
-                        for v in 0..<ss { let row = who + ((y - y0) * ss + v) * sw + x * ss; for u in 0..<ss {
-                            let id = row[u]; var j = 0
-                            while j < m, seen[j] != id { j += 1 }
-                            if j == m { seen[m] = id; times[m] = 1; m += 1 } else { times[j] += 1 }
-                        } }
-                        let fx = Float(x) + 0.5, fy = Float(y) + 0.5
-                        // neighbouring places look at different points of the lamp
-                        let mix = 52.9829189 * (0.06711056 * Float(x) + 0.00583715 * Float(y)).truncatingRemainder(dividingBy: 1), noise = mix - mix.rounded(.down), seed = Int(noise * 64)
-                        var c = F4(0, 0, 0, 0)
-                        for j in 0..<m {
-                            let id = Int(seen[j])
-                            c += (id < 0 ? shadeGround(fx, fy, seed) : shade(id, fx, fy, seed)) * (Float(times[j]) * part)
-                        }
-                        let o = op + (y * w + x) * 4, al = c.w
-                        guard al > 0.002 else { continue }
-                        // bright places roll off gently instead of clipping
-                        @inline(__always) func put(_ v: Float) -> UInt8 {
-                            var q = max(0, v / al)
-                            if q > 0.72 { q = 0.72 + 0.28 * (1 - exp(-(q - 0.72) / 0.28)) }
-                            let s = q.squareRoot() * 4095 + (noise - 0.5) * 12
-                            return UInt8(max(0, min(255, Float(cp[max(0, min(4095, Int(s)))]) * al + 0.5)))
-                        }
-                        o[0] = put(c.x); o[1] = put(c.y); o[2] = put(c.z); o[3] = UInt8(max(0, min(255, al * 255 + 0.5)))
-                    } }
+            }
+            let all = ss * ss, part = 1 / Float(all)
+            for y in y0..<y1 { for x in 0..<w {
+                var m = 0
+                for v in 0..<ss { let row = who + ((y - y0) * ss + v) * sw + x * ss; for u in 0..<ss {
+                    let id = row[u]; var j = 0
+                    while j < m, seen[j] != id { j += 1 }
+                    if j == m { seen[m] = id; times[m] = 1; m += 1 } else { times[j] += 1 }
                 } }
-            }
-        } } } } } } } } } } }
-        return Raster(w: w, h: h, px: out)
+                let fx = Float(x) + 0.5, fy = Float(y) + 0.5
+                // neighbouring places look at different points of the lamp
+                let spot: Float = 0.06711056 * Float(x) + 0.00583715 * Float(y), mix: Float = 52.9829189 * spot.truncatingRemainder(dividingBy: 1)
+                    let noise: Float = mix - mix.rounded(.down), seed = Int(noise * 64)
+                var c = F4(0, 0, 0, 0)
+                for j in 0..<m {
+                    let id = Int(seen[j])
+                    let seenHere: F4 = id < 0 ? shadeGround(fx, fy, seed) : shade(id, fx, fy, seed), share: Float = Float(times[j]) * part
+                        c += seenHere * share
+                }
+                let o = op + (y * w + x) * 4, al = c.w
+                guard al > 0.002 else { continue }
+                // bright places roll off gently instead of clipping
+                @inline(__always) func put(_ v: Float) -> UInt8 {
+                    var q = max(0, v / al)
+                    if q > 0.72 { q = 0.72 + 0.28 * (1 - exp(-(q - 0.72) / 0.28)) }
+                    let s: Float = q.squareRoot() * 4095 + (noise - 0.5) * 12
+                    let at: Int = max(0, min(4095, Int(s))), v: Float = Float(cp[at]) * al + 0.5
+                        return UInt8(max(0, min(255, v)))
+                }
+                o[0] = put(c.x); o[1] = put(c.y); o[2] = put(c.z); o[3] = UInt8(max(0, min(255, al * 255 + 0.5)))
+            } }
+        }
+        DispatchQueue.concurrentPerform(iterations: (h + band - 1) / band, execute: strip)
+        withExtendedLifetime(desk) {}
     }
 }

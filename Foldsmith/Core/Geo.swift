@@ -72,6 +72,13 @@ public struct Box2: Equatable, Sendable {
 }
 
 public enum Poly {
+    /// The outline of a heart, about 32 wide, at the angle `a`.
+    static func heart(_ a: Double) -> V2 {
+        let x: Double = 16 * pow(sin(a), 3)
+        var y: Double = 13 * cos(a)
+        y -= 5 * cos(2 * a); y -= 2 * cos(3 * a); y -= cos(4 * a)
+        return V2(x, y)
+    }
     /// Twice positive when the corners run against the clock.
     public static func area(_ p: [V2]) -> Double {
         var s = 0.0
@@ -95,8 +102,8 @@ public enum Poly {
     }
     /// Points on an arc, both ends included.
     public static func arc(_ c: V2, _ r: Double, _ a: Double, _ b: Double, steps: Int? = nil) -> [V2] {
-        let n = steps ?? Swift.max(3, Int((abs(b - a) / (Double.pi / 36)).rounded(.up)))
-        return (0...n).map { let t = a + (b - a) * Double($0) / Double(n); return V2(c.x + r * cos(t), c.y + r * sin(t)) }
+        let parts: Double = (abs(b - a) / (Double.pi / 36)).rounded(.up), n: Int = steps ?? Swift.max(3, Int(parts))
+        return (0...n).map { (i: Int) -> V2 in let t: Double = a + (b - a) * Double(i) / Double(n); return V2(c.x + r * cos(t), c.y + r * sin(t)) }
     }
     /// A regular polygon with one side flat at the bottom.
     public static func regular(_ n: Int, radius r: Double) -> [V2] {

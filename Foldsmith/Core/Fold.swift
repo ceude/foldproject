@@ -86,8 +86,10 @@ public struct Rig: Sendable {
             guard p.parent >= 0 else { m.append(Move()); continue }
             let k = ease((t - p.from) / max(0.0001, p.to - p.from)), d = p.hinge.1 - p.hinge.0
             let side = d.cross(Poly.middle(p.poly) - p.hinge.0) >= 0 ? 1.0 : -1.0
-            let free = !p.soft && p.part != .glue && abs(p.angle) > 60 && abs(p.angle) < 120 && piece.panels[p.parent].parent < 0
-            let off = free && hand > 0 ? hand * (Double((m.count &* 37 &+ i &* 17) % 11) / 5 - 1) : 0
+            let size: Double = abs(p.angle), upright = size > 60 && size < 120, onBase = piece.panels[p.parent].parent < 0
+            let free = !p.soft && p.part != .glue && upright && onBase
+            let dice: Int = (m.count &* 37 &+ i &* 17) % 11, shift: Double = Double(dice) / 5 - 1
+            let off: Double = free && hand > 0 ? hand * shift : 0
             let turn = Move.around(V3(d.x, d.y, 0), rad(p.angle + off) * k * side, at: V3(p.hinge.0.x, p.hinge.0.y, 0))
             m.append(m[p.parent].after(turn))
         }

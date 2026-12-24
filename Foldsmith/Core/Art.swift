@@ -54,10 +54,13 @@ public struct Art: Hashable, Codable, Sendable {
         case .gingham: return ([], bars(10 * s, 5 * s, down: true) + bars(10 * s, 5 * s, down: false))
         case .hearts: grid(13 * s, 0.5) { c, _, _ in
             out.append((0..<20).map { let a = 2 * Double.pi * Double($0) / 20, k = 0.17 * s
-                return V2(c.x + 16 * pow(sin(a), 3) * k, c.y + (13 * cos(a) - 5 * cos(2 * a) - 2 * cos(3 * a) - cos(4 * a)) * k) }) }
+                let h = Poly.heart(a); return V2(c.x + h.x * k, c.y + h.y * k) }) }
         case .stars: grid(14 * s, 0.5) { c, x, y in
             let r = ((x &* 7 &+ y &* 13) & 3 == 0 ? 3.6 : 2.4) * s, q = Double((x &* 5 &+ y &* 3) & 7) * 0.2
-            out.append((0..<10).map { let a = Double.pi / 5 * Double($0) + .pi / 2 + q, l = $0 & 1 == 0 ? r : r * 0.45; return V2(c.x + l * cos(a), c.y + l * sin(a)) }) }
+            out.append((0..<10).map { (i: Int) -> V2 in
+                let a: Double = Double.pi / 5 * Double(i) + Double.pi / 2 + q, l: Double = i & 1 == 0 ? r : r * 0.45
+                return V2(c.x + l * cos(a), c.y + l * sin(a))
+            }) }
         case .waves:
             let step = 8 * s, len = 16 * s
             for q in stride(from: (b.min.y / step).rounded(.down) * step - step, through: b.max.y + step, by: step) {
