@@ -1,0 +1,125 @@
+import Foundation
+
+enum Edge: UInt8, Sendable { case none, fold, cut }
+
+/// All pieces of a box, ready to fold: `moves(at:)` says where every panel is at any moment between flat (0) and finished (1).
+public struct Rig: Sendable {
+    public let pieces: [Piece]
+    struct Ring: Sendable { var p: [V2]; var e: [Edge] }
+    let rings: [[Ring]]
+    let flat: [V2]          // where the middle of each flat piece lies on the mat
+
+    public init(_ pieces: [Piece]) {
+        self.pieces = pieces
+        rings = pieces.map { piece in
+            var kids: [[Line2]] = piece.panels.map { _ in [] }
+            for p in piece.panels where p.parent >= 0 { kids[p.parent].append(Line2(p.hinge.0, p.hinge.1)) }
+            return piece.panels.enumerated().map { i, p in Self.ring(p, kids[i], soft: Set(piece.panels.indices.filter { piece.panels[$0].parent == i && piece.panels[$0].soft }.map { key(piece.panels[$0].hinge) }), joins: piece.joins.map { Line2($0.0, $0.1) }) }
+        }
+        flat = Self.arrange(pieces.map(\.bounds), gap: 14, column: pieces.first?.name == "sleeve")
+    }
+
+    static func ring(_ p: Panel, _ kids: [Line2], soft: Set<[Int]>, joins: [Line2]) -> Ring {
+        var e: [Edge] = []
+        for i in p.poly.indices {
+            let a = p.poly[i], b = p.poly[(i + 1) % p.poly.count], u = (b - a).unit, l = (b - a).length
+            func covers(_ h: Line2) -> Bool {
+                guard abs(u.cross(h.a - a)) < 0.02, abs(u.cross(h.b - a)) < 0.02 else { return false }
+                let x = u.dot(h.a - a), y = u.dot(h.b - a)
+                return min(max(x, y), l) - max(min(x, y), 0) > l * 0.5
+            }
+            if p.parent >= 0, covers(Line2(p.hinge.0, p.hinge.1)) { e.append(p.soft ? .none : .fold) }
+            else if let k = kids.first(where: covers) { e.append(soft.contains(key((k.a, k.b))) ? .none : .fold) }
+            else { e.append(joins.contains(where: covers) ? .none : .cut) }
+        }
+        var ring = Ring(p: p.poly, e: e)
+        // a hole joins the outline through a line that is not drawn
+        for h in p.holes where h.count > 2 {
+            let hole = Poly.area(h) > 0 ? h.reversed() : h
+            var best = (0, 0, Double.infinity)
+            for (i, a) in ring.p.enumerated() { for (j, b) in hole.enumerated() where (a - b).length < best.2 { best = (i, j, (a - b).length) } }
+            let loop = (0...hole.count).map { hole[(best.1 + $0) % hole.count] }
+            ring.p.insert(contentsOf: loop + [ring.p[best.0]], at: best.0 + 1)
+            ring.e.insert(contentsOf: [.none] + [Edge](repeating: .cut, count: hole.count) + [.none], at: best.0)
+        }
+        return ring
+    }
+
+    /// Lays the flat pieces next to each other, in whichever way takes the smaller square.
+    static func arrange(_ b: [Box2], gap: Double, column: Bool = false) -> [V2] {
+        guard b.count > 1 else { return [V2(0, 0)] }
+        var best: [V2] = [], size = Double.infinity
+        for per in 1...(column ? 1 : b.count) {
+            var at: [V2] = [], y = 0.0, wide = 0.0, i = 0
+            while i < b.count {
+                let row = Array(b[i..<min(b.count, i + per)]), h = row.map(\.h).max()!, w = row.reduce(-gap) { $0 + $1.w + gap }
+                var x = -w / 2
+                for r in row { at.append(V2(x + r.w / 2, -(y + h / 2))); x += r.w + gap }
+                wide = max(wide, w); y += h + gap; i += per
+            }
+            y -= gap
+            if max(wide, y) < size { size = max(wide, y); best = at.map { V2($0.x, $0.y + y / 2) } }
+        }
+        return best
+    }
+
+    /// Where every panel is at time `t`, piece by piece. With `hand`, folds are off by up to that many degrees, always in the same way.
+    func moves(at t: Double, hand: Double = 0) -> [[Move]] {
+        var out = pieces.indices.map { moves($0, at: t, hand) }
+        for (i, piece) in pieces.enumerated() where t < 1 {
+            guard let host = piece.place.on else { continue }
+            // glued on: it keeps its place on the other piece
+            let e = ease((t - piece.place.from) / max(0.0001, piece.place.to - piece.place.from)), end = moves(i, at: 1, hand)[0]
+            guard e > 0 else { continue }
+            let there = out[host][0].after(moves(host, at: 1, hand)[0].back).after(end), c = V3(Poly.middle(piece.panels[0].poly).x, Poly.middle(piece.panels[0].poly).y, 0)
+            let from = V3(flat[i].x, flat[i].y, 0), to = there(c), by = (from - to) * (1 - e) + V3(0, 0, piece.place.lift * sin(.pi * e))
+            let fix = Move.shift(by).after(there).after(out[i][0].back)
+            out[i] = out[i].map { fix.after($0) }
+        }
+        return out
+    }
+
+    private func moves(_ i: Int, at t: Double, _ hand: Double) -> [Move] {
+        let piece = pieces[i]
+        var m: [Move] = []
+        for p in piece.panels {
+            guard p.parent >= 0 else { m.append(Move()); continue }
+            let k = ease((t - p.from) / max(0.0001, p.to - p.from)), d = p.hinge.1 - p.hinge.0
+            let side = d.cross(Poly.middle(p.poly) - p.hinge.0) >= 0 ? 1.0 : -1.0
+            let free = !p.soft && p.part != .glue && abs(p.angle) > 60 && abs(p.angle) < 120 && piece.panels[p.parent].parent < 0
+            let off = free && hand > 0 ? hand * (Double((m.count &* 37 &+ i &* 17) % 11) / 5 - 1) : 0
+            let turn = Move.around(V3(d.x, d.y, 0), rad(p.angle + off) * k * side, at: V3(p.hinge.0.x, p.hinge.0.y, 0))
+            m.append(m[p.parent].after(turn))
+        }
+        let raise = ease(t / 0.3), e = ease((t - piece.place.from) / max(0.0001, piece.place.to - piece.place.from))
+        var pose = Move.around(V3(1, 0, 0), rad(piece.stand) * raise)
+        pose = Move.around(V3(1, 0, 0), rad(piece.place.turnX) * e).after(pose)
+        pose = Move.around(V3(0, 0, 1), rad(piece.place.turnZ + (piece.place.turnX != 0 ? hand * 1.4 : 0)) * e).after(pose)
+        m = m.map { pose.after($0) }
+        // the middle of what is there, so the box stays put while it folds
+        var lo = V3(.infinity, .infinity, .infinity), hi = lo * -1
+        for (j, p) in piece.panels.enumerated() { for v in p.poly {
+            let q = m[j](V3(v.x, v.y, 0))
+            lo = V3(min(lo.x, q.x), min(lo.y, q.y), min(lo.z, q.z)); hi = V3(max(hi.x, q.x), max(hi.y, q.y), max(hi.z, q.z))
+        } }
+        let end = piece.place.at, start = flat[i]
+        let to = V3(mix(start.x, end.x, e), mix(start.y, end.y, e), end.z * e + piece.place.lift * sin(.pi * e))
+        let by = V3(to.x - (lo.x + hi.x) / 2, to.y - (lo.y + hi.y) / 2, to.z - lo.z)
+        return m.map { Move.shift(by).after($0) }
+    }
+
+    /// The size of the finished box, outside.
+    public var finished: V3 {
+        var lo = V3(.infinity, .infinity, .infinity), hi = lo * -1
+        for (i, ms) in moves(at: 1).enumerated() { for (j, m) in ms.enumerated() { for v in pieces[i].panels[j].poly {
+            let q = m(V3(v.x, v.y, 0))
+            lo = V3(min(lo.x, q.x), min(lo.y, q.y), min(lo.z, q.z)); hi = V3(max(hi.x, q.x), max(hi.y, q.y), max(hi.z, q.z))
+        } } }
+        return hi - lo
+    }
+}
+
+private func key(_ h: (V2, V2)) -> [Int] {
+    let a = [Int((h.0.x * 100).rounded()), Int((h.0.y * 100).rounded())], b = [Int((h.1.x * 100).rounded()), Int((h.1.y * 100).rounded())]
+    return a.lexicographicallyPrecedes(b) ? a + b : b + a
+}

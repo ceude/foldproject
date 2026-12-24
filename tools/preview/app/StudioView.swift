@@ -1,0 +1,1 @@
+../../../Foldsmith/App/StudioView.swift

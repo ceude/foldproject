@@ -1,0 +1,18 @@
+{
+  "identifier" : "F01D5317",
+  "nonRenewingSubscriptions" : [],
+  "products" : [
+    {
+      "displayPrice" : "8.99",
+      "familyShareable" : false,
+      "internalID" : "6700000001",
+      "localizations" : [ { "description" : "All boxes in any size, SVG and DXF files", "displayName" : "Full version", "locale" : "en_US" } ],
+      "productID" : "com.ceude.foldsmith.full",
+      "referenceName" : "Full version",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {},
+  "subscriptionGroups" : [],
+  "version" : { "major" : 3, "minor" : 0 }
+}

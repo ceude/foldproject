@@ -1,0 +1,60 @@
+import SwiftUI
+
+// swift run preview <folder with fonts> <folder with symbols> <words.json> <out folder> [language]
+let a = CommandLine.arguments
+nonisolated(unsafe) let _names: [String: String] = ["gearshape": "settings", "lock.fill": "lock-solid", "bookmark": "bookmark", "bookmark.fill": "bookmark", "play.fill": "play", "list.number": "list-ordered", "xmark": "x", "minus": "minus", "plus": "plus", "checkmark": "check", "chevron.left": "chevron-left", "arrow.clockwise": "rotate-cw", "envelope": "mail", "hand.raised": "hand", "doc.text": "file-text"]
+// the pictures can be shared out: PART=0 PARTS=4
+let shard = Int(ProcessInfo.processInfo.environment["PART"] ?? "0")!, shards = Int(ProcessInfo.processInfo.environment["PARTS"] ?? "1")!
+nonisolated(unsafe) var shotCount = -1
+let langs = a.count > 5 ? a[5].split(separator: ",").map(String.init) : ["en"]
+let words = try! JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: a[3]))) as! [String: [String: String]]
+
+@MainActor struct Shot { var library = Library(), shop = Shop(), phone = Phone.phone, scroll: CGFloat = 0
+    /// Draws the view, pressing the named buttons one after the other.
+    func take<V: View>(_ name: String, _ v: V, press: [String] = [], dark: Bool = true) {
+        shotCount += 1; if shotCount % shards != shard { return }
+        Memory.forget()
+        let root = v.environment(library).environment(shop)
+        var r = phone.shoot(root, scroll: scroll, dark: dark)
+        for p in press {
+            guard let t = r.out.taps.first(where: { $0.name == p }) ?? r.out.taps.last(where: { $0.name.contains(p) }) else { print("\(name): no button \(p) in \(r.out.taps.map(\.name))"); return }
+            t.act(); r = phone.shoot(root, scroll: scroll, dark: dark)
+        }
+        for t in r.out.tight { print("\(name): \(t)") }
+        for t in r.out.taps where t.rect.height < 40 || t.rect.width < 40 { print("\(name): small target \(t.name) \(t.rect.size)") }
+        let faces = Type.used.sorted().map { "@font-face{font-family:'\($0)';src:url('file://\(Type.folder)/\($0).ttf')}" }.joined()
+        try! "<!doctype html><meta charset=utf-8><style>body{margin:0}text{font-kerning:none;font-variant-ligatures:none}\(faces)</style>\(r.svg)".write(toFile: "\(a[4])/\(name).html", atomically: true, encoding: .utf8)
+    }
+}
+@MainActor func shots(_ lang: String) {
+    Words.all = words.mapValues { $0[lang] ?? $0["en"] ?? "?" }
+    let pre = lang == "en" ? "" : lang + "-"
+    for k in ["boxes", "unit", "sheet"] { UserDefaults.standard.removeObject(forKey: k) }
+    var s = Shot(); s.library.unit = .mm; s.library.sheet = .a4
+    s.take(pre + "home", HomeView())
+    s.scroll = 760; s.take(pre + "home2", HomeView())
+    s.scroll = 1400; s.take(pre + "home3", HomeView()); s.scroll = 0
+    s.take(pre + "studio", HomeView(), press: [loc("style.gift")])
+    s.take(pre + "studio-round", HomeView(), press: [loc("style.round"), loc("tab.look")])
+    s.take(pre + "studio-flat", HomeView(), press: [loc("style.mailer"), loc("tab.stock"), loc("studio.flat")])
+    s.take(pre + "studio-card", HomeView(), press: [loc("fit.poker")])
+    s.take(pre + "print", HomeView(), press: [loc("style.gift"), loc("studio.export")])
+    s.take(pre + "print-colour", HomeView(), press: [loc("style.gift"), loc("studio.export"), "toggle"])
+    s.take(pre + "print-locked", HomeView(), press: [loc("style.mailer"), loc("studio.export")])
+    s.take(pre + "pay", HomeView(), press: [loc("style.mailer"), loc("studio.export"), loc("export.unlock")])
+    s.take(pre + "settings", HomeView(), press: [loc("settings.title")])
+    s.shop.unlocked = true
+    s.take(pre + "cut", HomeView(), press: [loc("style.tuck"), loc("studio.export"), loc("export.cut")])
+    s.take(pre + "along", HomeView(), press: [loc("style.gift"), loc("along.title"), loc("along.next"), loc("along.next")])
+    s.library.boxes = [Project(spec: Fits.all[0].spec, art: Art(.navy, .stars, .sun)), Project(spec: Catalog.info(.round).start, art: Art(.rose, .dots, .white)), Catalog.fresh(.pyramid)]
+    s.take(pre + "home-mine", HomeView())
+    if lang == "en" {
+        s.phone = .se; s.take("se-studio", HomeView(), press: [loc("style.gift")]); s.take("se-print", HomeView(), press: [loc("style.gift"), loc("studio.export")]); s.shop.unlocked = false; s.take("se-pay", HomeView(), press: [loc("style.mailer"), loc("studio.export"), loc("export.unlock")]); s.shop.unlocked = true
+        s.phone = .pad; s.take("pad-home", HomeView()); s.take("pad-studio", HomeView(), press: [loc("style.hex"), loc("tab.look")]); s.take("pad-print", HomeView(), press: [loc("style.gift"), loc("studio.export")])
+    }
+}
+MainActor.assumeIsolated {
+    Type.folder = a[1]; Type.symbols = a[2]; Image.names = _names
+    for l in langs { shots(l) }
+    if !Words.missing.isEmpty { print("no words for: \(Words.missing.sorted())") }
+}

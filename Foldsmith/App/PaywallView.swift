@@ -1,0 +1,40 @@
+import SwiftUI
+
+struct PaywallView: View {
+    @Environment(Shop.self) private var shop
+    @Environment(\.dismiss) private var dismiss
+    var body: some View {
+        VStack(spacing: 0) {
+            StillPhoto(stands: Still.paid, camera: Camera(yaw: 24, pitch: 21), paper: Shade.table, top: 26, bottom: 6, margin: 0.05)
+                .overlay(alignment: .topTrailing) {
+                    Button { dismiss() } label: { Image(systemName: "xmark").font(.system(size: 16, weight: .semibold)).foregroundStyle(.white).frame(width: 44, height: 44).contentShape(Rectangle()) }
+                        .buttonStyle(Press()).accessibilityLabel(loc("close")).padding(.top, 8).padding(.trailing, 8)
+                }
+            .frame(minHeight: 110, maxHeight: .infinity)
+            VStack(alignment: .leading, spacing: 14) {
+                Text(loc("pay.title", "\(Catalog.all.count)")).font(.ruler(31, .semi, .title)).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+                VStack(alignment: .leading, spacing: 11) {
+                    line(loc("pay.boxes", "\(Catalog.all.count - Catalog.free)"))
+                    line(loc("pay.files"))
+                    line(loc("pay.updates"))
+                }
+                if let note = shop.note { Text(note).font(.subheadline).foregroundStyle(Theme.cut).fixedSize(horizontal: false, vertical: true) }
+                Button { Task { await shop.buy(); if shop.unlocked { dismiss() } } } label: { Text(shop.price.map { loc("pay.buy", $0) } ?? loc("pay.buy.plain")) }.buttonStyle(Solid()).disabled(shop.busy)
+                Text(loc("pay.once")).font(.footnote).foregroundStyle(Theme.soft).multilineTextAlignment(.center).frame(maxWidth: .infinity)
+                Button { Task { await shop.restore(); if shop.unlocked { dismiss() } } } label: { Text(loc("pay.restore")).font(.subheadline.weight(.medium)).foregroundStyle(Theme.ink).frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle()) }.buttonStyle(Press()).disabled(shop.busy)
+            }
+            .padding(.horizontal, Theme.side).padding(.top, 20)
+            // the words and buttons first, the picture takes what is left
+            .layoutPriority(1)
+        }
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .background(Color.white)
+        .task { await shop.load() }
+    }
+    private func line(_ t: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 11) {
+            Image(systemName: "checkmark").font(.system(size: 14, weight: .bold)).foregroundStyle(Theme.cut)
+            Text(t).font(.body).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}

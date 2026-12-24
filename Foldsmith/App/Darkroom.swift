@@ -1,0 +1,112 @@
+import SwiftUI
+
+/// Everything a photograph depends on.
+struct Order: Hashable, Sendable {
+    var stands: [Stand]
+    var camera = Camera()
+    var ground = Ground.clear
+    var size = CGSize.zero
+    /// Kept free of boxes, for words and buttons over the picture.
+    var top = 0.0, side = 0.0, bottom = 0.0
+    /// What is covered on the right, besides.
+    var right = 0.0
+    var margin = 0.08
+}
+
+/// Takes the pictures. While something moves they are quick and a little soft; what stays is developed properly, away from the main thread.
+@MainActor enum Darkroom {
+    private static var album: [(order: Order, image: Image)] = []
+    private static let room = DispatchQueue(label: "darkroom", qos: .userInitiated)
+    /// Points of the quick picture per point on the screen. Slower phones settle on fewer.
+    private static var sharp = 1.5
+
+    private static func photo(_ o: Order, _ k: Double, fine: Bool) -> Photo {
+        let w = max(8, Int(o.size.width * k)), h = max(8, Int(o.size.height * k))
+        var p = Photo(o.stands, w: w, h: h, room: Box2(V2(o.side * k, o.top * k), V2(Double(w) - (o.side + o.right) * k, Double(h) - o.bottom * k)), rig: Rigs.of, print: { _, s in Rigs.print(s.spec, s.art) })
+        p.camera = o.camera; p.ground = o.ground; p.margin = o.margin; p.fine = fine
+        return p
+    }
+    static func quick(_ o: Order) -> Image {
+        let t = Date(), r = photo(o, sharp, fine: false).take(), ms = Date().timeIntervalSince(t) * 1000
+        if ms > 13 { sharp = max(0.8, sharp * 0.93) } else if ms < 8 { sharp = min(2, sharp * 1.03) }
+        return Image(raster: r)
+    }
+    static func kept(_ o: Order) -> Image? { album.last { $0.order == o }?.image }
+    /// The picture at full sharpness. `keep` puts it into the album, for pages that come back.
+    static func develop(_ o: Order, _ density: Double, keep: Bool) async -> Image? {
+        if let i = kept(o) { return i }
+        let p = photo(o, min(3, density), fine: true)
+        let r = await withCheckedContinuation { c in room.async { c.resume(returning: p.take()) } }
+        guard !Task.isCancelled || keep else { return nil }
+        let i = Image(raster: r)
+        if keep { album.append((o, i)); if album.count > 36 { album.removeFirst(8) } }
+        return i
+    }
+    /// For drawing without waiting.
+    static func now(_ o: Order, _ density: Double) -> Image {
+        if let i = kept(o) { return i }
+        let i = Image(raster: photo(o, min(3, density), fine: true).take())
+        album.append((o, i)); if album.count > 60 { album.removeFirst(20) }
+        return i
+    }
+}
+
+/// A photograph that follows the finger: it folds when `fold` is animated and turns with `camera`.
+struct BoxPhoto: View, Animatable {
+    var project: Project
+    var fold: Double
+    var camera = Camera()
+    var ground = Ground.mat(cell: 10)
+    var top = 0.0, side = 0.0, bottom = 0.0, right = 0.0
+    var margin = 0.08
+    @State private var ready: (order: Order, image: Image)?
+    @Environment(\.displayScale) private var density
+    var animatableData: Double { get { fold } set { fold = newValue } }
+
+    var body: some View {
+        GeometryReader { g in
+            let o = Order(stands: [Stand(project.spec, project.art, fold: fold)], camera: camera, ground: ground, size: g.size, top: top, side: side, bottom: bottom, right: right, margin: margin)
+            if g.size.width > 10, g.size.height > 10 {
+                picture(o).resizable().interpolation(.high).frame(width: g.size.width, height: g.size.height)
+                    .task(id: o) {
+                        guard ready?.order != o, (try? await Task.sleep(for: .milliseconds(110))) != nil, let i = await Darkroom.develop(o, Double(density), keep: false) else { return }
+                        ready = (o, i)
+                    }
+            }
+        }
+        .accessibilityHidden(true)
+    }
+    private func picture(_ o: Order) -> Image {
+        if Preview.on { return Darkroom.now(o, Double(density)) }
+        if let r = ready, r.order == o { return r.image }
+        return Darkroom.quick(o)
+    }
+}
+
+/// A photograph that stays as it is. Until it is developed, its background is there.
+struct StillPhoto: View {
+    var stands: [Stand]
+    var camera = Camera()
+    var paper: RGB
+    var top = 0.0, side = 0.0, bottom = 0.0
+    var margin = 0.08
+    @State private var ready: (order: Order, image: Image)?
+    @Environment(\.displayScale) private var density
+    var body: some View {
+        GeometryReader { g in
+            let o = Order(stands: stands, camera: camera, ground: .sheet(paper), size: g.size, top: top, side: side, bottom: bottom, margin: margin)
+            ZStack {
+                Color(rgb: paper)
+                if g.size.width > 10, g.size.height > 10, let i = Preview.on ? Darkroom.now(o, Double(density)) : ready?.order == o ? ready?.image : Darkroom.kept(o) {
+                    i.resizable().interpolation(.high).frame(width: g.size.width, height: g.size.height).transition(.opacity)
+                }
+            }
+            .task(id: o) {
+                guard g.size.width > 10, ready?.order != o, let i = await Darkroom.develop(o, Double(density), keep: true) else { return }
+                withAnimation(.easeOut(duration: 0.3)) { ready = (o, i) }
+            }
+        }
+        .clipped()
+        .accessibilityHidden(true)
+    }
+}

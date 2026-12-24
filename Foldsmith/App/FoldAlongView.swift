@@ -1,0 +1,66 @@
+import SwiftUI
+
+/// The instructions, one step at a time, for a phone that lies on the table while both hands fold.
+struct FoldAlongView: View {
+    var bench: Bench
+    @State private var at = 0
+    @State private var fold = 0.0
+    @State private var camera: Camera
+    @State private var from: Camera?
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var still
+
+    init(bench: Bench) { self.bench = bench; _camera = State(initialValue: Camera(yaw: bench.info.yaw, pitch: 38)) }
+
+    var body: some View {
+        let steps = bench.info.steps
+        GeometryReader { g in
+            VStack(spacing: 0) {
+                Color.clear.contentShape(Rectangle())
+                    .gesture(DragGesture(minimumDistance: 4).onChanged { v in
+                        let c = from ?? camera
+                        from = c
+                        camera.yaw = c.yaw - Double(v.translation.width) * 0.5
+                        camera.pitch = clamp(c.pitch + Double(v.translation.height) * 0.35, 8, 84)
+                    }.onEnded { _ in from = nil })
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .overlay(alignment: .top) {
+                        HStack {
+                            Text(loc("along.step", "\(at + 1)", "\(steps.count)")).font(.ruler(22, .semi, .headline)).foregroundStyle(.white)
+                            Spacer(minLength: 0)
+                            Button { dismiss() } label: { Image(systemName: "xmark").font(.system(size: 17, weight: .semibold)).foregroundStyle(.white).frame(width: 44, height: 44).background(Theme.matDeep, in: Circle()) }
+                                .buttonStyle(Press()).accessibilityLabel(loc("close"))
+                        }
+                        .padding(.horizontal, Theme.side).padding(.top, 8)
+                    }
+                    .background {
+                        BoxPhoto(project: bench.project, fold: fold, camera: camera, top: Double(g.safeAreaInsets.top) + 56, side: 6, bottom: 44, margin: 0.05)
+                            .padding(.bottom, -30).ignoresSafeArea(edges: .top)
+                    }
+                VStack(spacing: 0) {
+                    Text(loc("step." + steps[at].key)).font(.ruler(27, .semi, .title)).foregroundStyle(Theme.ink).lineSpacing(2)
+                        .frame(maxWidth: 560, minHeight: 116, alignment: .topLeading)
+                        .fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: 10) {
+                        Button { go(-1) } label: { Text(loc("along.back")) }.buttonStyle(Outline()).disabled(at == 0).opacity(at == 0 ? 0.4 : 1)
+                        Button { if at == steps.count - 1 { dismiss() } else { go(1) } } label: { Text(loc(at == steps.count - 1 ? "done" : "along.next")) }.buttonStyle(Solid())
+                    }
+                    .frame(maxWidth: 560).padding(.top, 14).padding(.bottom, 8)
+                }
+                .padding(.horizontal, Theme.side).padding(.top, 24).frame(maxWidth: .infinity)
+                .background(Color.white, in: UnevenRoundedRectangle(topLeadingRadius: 24, topTrailingRadius: 24))
+                .background(alignment: .bottom) { Color.white.frame(height: 60).offset(y: 40) }
+            }
+        }
+        .background { Theme.mat.ignoresSafeArea() }
+        .onAppear { Device.awake(true) }
+        .onDisappear { Device.awake(false) }
+    }
+
+    private func go(_ k: Int) {
+        Haptic.tick()
+        at = min(bench.info.steps.count - 1, max(0, at + k))
+        let to = bench.info.steps[at].until
+        if still { fold = to } else { withAnimation(.easeInOut(duration: 1.6)) { fold = to } }
+    }
+}

@@ -1,0 +1,1 @@
+../../../Foldsmith/Core/Photo.swift

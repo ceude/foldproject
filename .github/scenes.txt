@@ -1,0 +1,11 @@
+home||6
+studio|-screen studio -style gift|5
+round|-screen studio -style round|5
+export|-screen export -style tuck|5
+locked|-screen export -style mailer|5
+along|-screen along -style gift|5
+pay|-screen pay|5
+settings|-screen settings|4
+tr|-AppleLanguages (tr) -AppleLocale tr_TR|6
+de|-screen studio -style mailer -AppleLanguages (de) -AppleLocale de_DE|5
+ja|-screen export -style bag -AppleLanguages (ja) -AppleLocale ja_JP|5
