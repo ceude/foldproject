@@ -29,7 +29,6 @@ Actions → **App Store** → Run workflow:
 - `check`: sayfada ne var, ne eksik, onu yazar. Hiçbir şeyi değiştirmez.
 - `screens`: simülatörde ham ekranları çeker, `store-raw-phone` ve `store-raw-pad` dallarına koyar. `tr:shelf` yazılırsa yalnızca o ekranı çeker.
 - `fill`: metinleri, `store` dalındaki görselleri ve en yeni sürümü sayfaya koyar. İncelemeye hiçbir zaman göndermez.
-
 - `art`: sayfanın üst görselini (header) ve arama sonucu görselini 7 dile koyar.
 
 Bu ikisi böyle çıkar: `foldtool store <klasör>`, sonra `node release/store/creative.js <klasör> <çıktı>`. Ekran görselleri ham ekranlardan böyle çıkar: `node release/store/pictures.js <ham ekranlar> <çıktı> [diller]`. Metinler `release/store/make.py` içinde.
