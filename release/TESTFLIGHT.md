@@ -24,9 +24,22 @@ App Store Connect → Foldsmith → In-App Purchases → **+**
 - Fiyat: 8,99 €, Family Sharing: kapalı (açılırsa bir daha kapatılamaz)
 - Görünen ad, açıklama ve ülke fiyatları: `release/STORE.md`
 
-## 5. Yayından önce
-- `release/privacy.html` dosyasını `https://cudlabs.com/foldsmith/privacy` adresine koy. Uygulama bu adresi açıyor.
-- Gizlilik anketi: **Veri toplanmıyor**.
+## 5. App Store sayfası
+Actions → **App Store** → Run workflow:
+- `check`: sayfada ne var, ne eksik, onu yazar. Hiçbir şeyi değiştirmez.
+- `screens`: simülatörde ham ekranları çeker, `store-raw-phone` ve `store-raw-pad` dallarına koyar. `tr:shelf` yazılırsa yalnızca o ekranı çeker.
+- `fill`: metinleri, `store` dalındaki görselleri ve en yeni sürümü sayfaya koyar. İncelemeye hiçbir zaman göndermez.
+
+Görseller ham ekranlardan böyle çıkar: `node release/store/pictures.js <ham ekranlar> <çıktı> [diller]`. Metinler `release/store/make.py` içinde.
+
+Yalnızca App Store Connect sitesinde yapılabilenler:
+- Sürüm 1.0 → App Review Information: ad, telefon, e-posta
+- App Privacy: **Veri toplanmıyor**
+- Sürüm 1.0 → In-App Purchases and Subscriptions: `Full version` ekle (ilk satın alma sürümle birlikte incelenir)
+- Add for Review → Submit
+
+## 6. Yayından önce
+- Gizlilik sayfası `ceude/cudlabs-site` reposunda, `foldsmith/privacy/`. Uygulama `https://cudlabs.com/foldsmith/privacy` adresini açıyor.
 - En az üç şablonu gerçekten yazdır, kes, katla: hediye kutusu, karton kutu, yastık kutu. Sayfadaki 50 mm cetveli ölç.
 - Bir SVG'yi Cricut Design Space'te ya da bir DXF'yi Silhouette Studio'da aç, ölçüsünü kontrol et.
 - Eski bir iPhone'da kutuyu çevir: akıcı mı?
