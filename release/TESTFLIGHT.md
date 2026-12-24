@@ -1,6 +1,6 @@
 # Foldsmith: GitHub → TestFlight
 
-Xcode projesi hazır, şema paylaşımlı, paket bağımlılığı yok. Proje henüz hiçbir Mac'te derlenmedi; ilk derlemede küçük hatalar çıkabilir.
+Xcode projesi hazır, şema paylaşımlı, paket bağımlılığı yok. Uygulama GitHub'daki Mac'te Xcode 26.6 ile derleniyor, iPhone ve iPad simülatörlerinde açılıyor.
 
 ## 1. GitHub
 1. Kod `ceude/foldproject` reposunda, `main` dalında.
@@ -9,7 +9,7 @@ Xcode projesi hazır, şema paylaşımlı, paket bağımlılığı yok. Proje he
 
 ## 2. App Store Connect'te uygulamayı aç
 1. Uygulamalar → **+** → Yeni Uygulama
-2. Ad: `Foldsmith: Box Templates`, dil: İngilizce (ABD), paket kimliği: `com.ceude.foldsmith`, SKU: `foldsmith`
+2. Ad: `Foldsmith: Box Templates`, dil: İngilizce (ABD), paket kimliği: `com.ceude.foldsmith`, SKU: `com.ceude.foldsmith`
    - Paket kimliği listede yoksa: developer.apple.com → Identifiers → **+** → App IDs → `com.ceude.foldsmith`.
    - Ad alınmışsa burada anlaşılır. O zaman birlikte yeni ad seçeriz.
 
