@@ -47,6 +47,7 @@ let words = try! JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURL
     s.take(pre + "settings", HomeView(), press: [loc("settings.title")])
     s.shop.unlocked = true
     s.take(pre + "cut", HomeView(), press: [loc("style.tuck"), loc("studio.export"), loc("export.cut")])
+    s.take(pre + "along2", HomeView(), press: [loc("style.mailer"), loc("along.title"), loc("along.next"), loc("along.next")])
     s.take(pre + "along", HomeView(), press: [loc("style.gift"), loc("along.title"), loc("along.next"), loc("along.next")])
     s.library.boxes = [Project(spec: Fits.all[0].spec, art: Art(.navy, .stars, .sun)), Project(spec: Catalog.info(.round).start, art: Art(.rose, .dots, .white)), Catalog.fresh(.pyramid)]
     s.take(pre + "home-mine", HomeView())

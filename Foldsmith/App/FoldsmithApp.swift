@@ -31,6 +31,9 @@ import SwiftUI
         case "pull": Pulled()
         case "pay": PaywallView()
         case "settings": SettingsView()
+        // as a sheet over the page of the box, the way it opens in the app
+        case "print": page("studio", box).sheet(isPresented: .constant(true)) { ExportView(bench: Bench(box)) }
+        case "offer": page("studio", box).sheet(isPresented: .constant(true)) { PaywallView() }
         default: HomeView()
         }
     }

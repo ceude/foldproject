@@ -43,7 +43,7 @@ jobs:
           K='iPhone-1[678]-Pro-Max$'; [ $D = pad ] && K='iPad-Pro-13'
           T=$(xcrun simctl list devicetypes | grep -o 'com.apple.CoreSimulator.SimDeviceType.[A-Za-z0-9-]*' | grep -E "$K" | tail -n 1)
           U=$(xcrun simctl create store "$T" "$RT"); xcrun simctl boot $U; xcrun simctl bootstatus $U -b > /dev/null
-          xcrun simctl status_bar $U override --time 9:41 --batteryState charged --batteryLevel 100
+          xcrun simctl status_bar $U override --time 9:41 --batteryState discharging --batteryLevel 100 --cellularMode active --cellularBars 4 --wifiBars 3
           xcrun simctl install $U dd/Build/Products/Debug-iphonesimulator/Foldsmith.app
           # the first launch shows the film, the pictures come after it
           xcrun simctl launch $U $ID > /dev/null; sleep 15; xcrun simctl terminate $U $ID
@@ -57,10 +57,10 @@ jobs:
             xcrun simctl terminate $U $ID
           }
           for L in ${{ inputs.locales }}; do
-            shot $L home; shot $L studio -screen studio -style gift; shot $L export -screen export -style tuck -owner YES
-            shot $L along -screen along -style gift; shot $L shelf -down 700
+            shot $L home; shot $L studio -screen studio -style gift; shot $L export -screen print -style tuck -owner YES
+            shot $L along -screen along -style mailer -step 3; shot $L shelf -down 700
           done
-          [ $D = phone ] && shot en-US purchase -screen pay
+          [ $D = phone ] && shot en-US purchase -screen offer -style mailer
           ls shots | wc -l
       - name: Keep
         run: |

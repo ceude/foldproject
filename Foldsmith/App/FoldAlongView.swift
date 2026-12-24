@@ -10,7 +10,14 @@ struct FoldAlongView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var still
 
-    init(bench: Bench) { self.bench = bench; _camera = State(initialValue: Camera(yaw: bench.info.yaw, pitch: 38)) }
+    init(bench: Bench) {
+        self.bench = bench; _camera = State(initialValue: Camera(yaw: bench.info.yaw, pitch: 38))
+        #if DEBUG
+        // a later step for the pictures: -step 3
+        let steps = bench.info.steps, n = UserDefaults.standard.integer(forKey: "step") - 1
+        if steps.indices.contains(n) { _at = State(initialValue: n); _fold = State(initialValue: steps[n].until) }
+        #endif
+    }
 
     var body: some View {
         let steps = bench.info.steps, first = at == 0, last = at == steps.count - 1
