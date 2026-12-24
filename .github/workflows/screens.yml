@@ -71,7 +71,8 @@ jobs:
             xcrun simctl shutdown $U
           }
           scenes $(echo "$TYPES" | grep -E 'iPhone-1[678]-Pro-Max$' | tail -n 1) .github/scenes.txt phone
-          scenes $(echo "$TYPES" | grep -E 'iPad-Pro-13' | tail -n 1) .github/scenes-pad.txt pad
+          # iPads do not start on the Intel machines
+          [ $SLOW = 2 ] || scenes $(echo "$TYPES" | grep -E 'iPad-Pro-13' | tail -n 1) .github/scenes-pad.txt pad
           find ~/Library/Logs/DiagnosticReports -name 'Foldsmith*' | head -2 | while read f; do head -c 6000 "$f" >> shots/crash.txt; done
           exit 0
       - name: Publish
