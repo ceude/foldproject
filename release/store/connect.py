@@ -12,7 +12,7 @@ from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature
 here = os.path.dirname(os.path.abspath(__file__))
 APP, PRODUCT = "com.ceude.foldsmith", "com.ceude.foldsmith.full"
 SITE, PRIVACY = "https://cudlabs.com/", "https://cudlabs.com/foldsmith/privacy/"
-LOCALES = ["en-US", "de-DE", "fr-FR", "es-ES", "tr", "ja", "ko"]
+LOCALES = os.environ.get("LOCALES", "en-US de-DE fr-FR es-ES tr ja ko").split()
 NOTE = ("No account is needed. Gift box, folding carton, envelope and tray print for free in any size. "
         "The one-time purchase \"Full version\" unlocks the other 13 boxes and the SVG and DXF files: open any box without the word Free, then Print or cut. "
         "Everything runs on the device, nothing is sent anywhere.")

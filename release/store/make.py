@@ -84,7 +84,7 @@ QUÉ INCLUYE
 • Milímetros o pulgadas
 
 La caja de regalo, el estuche plegable, el sobre y la bandeja se imprimen gratis en cualquier tamaño. Un solo pago desbloquea todas las cajas, SVG y DXF. Sin suscripción, sin cuenta, funciona sin conexión. Puedes vender las cajas que hagas."""),
-"tr": (4, "Foldsmith: Kutu Şablonu", "Her ölçüde yazdır, SVG kes", "hediye,karton,ambalaj,kalıp,kutusu,yapımı,tasarım,zarf,kağıt,el işi,lazer,dxf,katlama,kargo,yapma",
+"tr": (4, "Foldsmith: Kutu Şablonları", "Her ölçüde yazdır, SVG kes", "hediye,karton,ambalaj,kalıp,kutusu,yapımı,tasarım,zarf,kağıt,el işi,lazer,dxf,katlama,kargo,şablonu",
 "İçine ne koyacağını seç. Kutuyu 3B gör. Tam oturan şablonu bas.",
 """Hediye kutusu, kargo kutusu ve ambalaj, tam istediğin ölçüde: Foldsmith kutu şablonunu çizer, sen yazdırır, keser ve katlarsın.
 

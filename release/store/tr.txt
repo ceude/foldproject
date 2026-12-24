@@ -1,11 +1,11 @@
 NAME
-Foldsmith: Kutu Şablonu
+Foldsmith: Kutu Şablonları
 
 SUBTITLE
 Her ölçüde yazdır, SVG kes
 
 KEYWORDS
-hediye,karton,ambalaj,kalıp,kutusu,yapımı,tasarım,zarf,kağıt,el işi,lazer,dxf,katlama,kargo,yapma
+hediye,karton,ambalaj,kalıp,kutusu,yapımı,tasarım,zarf,kağıt,el işi,lazer,dxf,katlama,kargo,şablonu
 
 PROMOTIONAL TEXT
 İçine ne koyacağını seç. Kutuyu 3B gör. Tam oturan şablonu bas.
