@@ -1,6 +1,7 @@
 # Fills in the App Store page of Foldsmith through Apple's API. Never submits anything for review.
 #   connect.py check                 reads and says what is missing
-#   connect.py fill <picture folder> texts, categories, age rating, price, build, pictures, in-app purchase
+#   connect.py texts                 texts, categories, age rating, price, countries, build, in-app purchase
+#   connect.py fill <picture folder> the same and the pictures
 # The log of a public repository can be read by anyone: nothing personal and no key is ever printed.
 import base64, hashlib, json, os, re, sys, time, urllib.error, urllib.request
 from cryptography.hazmat.primitives import hashes, serialization
@@ -112,6 +113,7 @@ def check():
     except Refused: print("  purchase picture: missing")
 
 def fill(folder):
+    pictures_here = sorted(os.listdir(folder)) if folder else []
     step("version", lambda: change("appStoreVersions", V, {"copyright": version["attributes"]["copyright"] or "2026 cud.labs", "releaseType": "AFTER_APPROVAL"}) and "")
     def rights(): change("apps", A, {"contentRightsDeclaration": "DOES_NOT_USE_THIRD_PARTY_CONTENT"})
     step("third-party content", rights)
@@ -166,7 +168,7 @@ def fill(folder):
             else: pages[locale] = make("appStoreVersionLocalizations", {"locale": locale, **x}, appStoreVersion=ref("appStoreVersions", V))["id"]
         step("texts " + locale, page)
         for device, kind in (("phone", "APP_IPHONE_67"), ("pad", "APP_IPAD_PRO_3GEN_129")):
-            files = sorted(f for f in os.listdir(folder) if f.startswith("%s-%s-" % (device, locale)))
+            files = [f for f in pictures_here if f.startswith("%s-%s-" % (device, locale))]
             def pictures():
                 if not files or locale not in pages: return "no pictures"
                 sets = {s["attributes"]["screenshotDisplayType"]: s["id"] for s in every("/v1/appStoreVersionLocalizations/%s/appScreenshotSets" % pages[locale])}
@@ -175,14 +177,14 @@ def fill(folder):
                 ids = [upload("appScreenshots", os.path.join(folder, f), appScreenshotSet=ref("appScreenshotSets", s)) for f in files]
                 call("PATCH", "/v1/appScreenshotSets/%s/relationships/appScreenshots" % s, {"data": [{"type": "appScreenshots", "id": i} for i in ids]})
                 return "%d pictures" % len(ids)
-            step("pictures %s %s" % (device, locale), pictures)
+            if folder: step("pictures %s %s" % (device, locale), pictures)
     step("purchase, note", lambda: change("inAppPurchases", P, {"reviewNote": NOTE}, "/v2/inAppPurchases") and "")
     def shot():
         try: d = get("/v2/inAppPurchases/%s/appStoreReviewScreenshot" % P)["data"]
         except Refused: d = None
         if d: call("DELETE", "/v1/inAppPurchaseAppStoreReviewScreenshots/" + d["id"])
         upload("inAppPurchaseAppStoreReviewScreenshots", os.path.join(folder, "purchase.png"), inAppPurchaseV2=ref("inAppPurchases", P))
-    step("purchase, picture", shot)
+    if "purchase.png" in pictures_here: step("purchase, picture", shot)
     def words():
         v = next(v for v in every("/v2/inAppPurchases/%s/versions" % P) if v["attributes"]["state"] in ("PREPARE_FOR_SUBMISSION", "MISSING_METADATA", "DEVELOPER_REJECTED", "REJECTED"))
         have = {l["attributes"]["locale"]: l["id"] for l in every("/v1/inAppPurchaseVersions/%s/localizations" % v["id"])}
@@ -192,5 +194,6 @@ def fill(folder):
     step("purchase, texts", words)
 
 if sys.argv[1] == "fill": fill(sys.argv[2])
+if sys.argv[1] == "texts": fill(None)
 check()
 if bad: sys.exit("not done: " + ", ".join(bad))

@@ -1,11 +1,11 @@
 name: App Store
 # Run by hand. "screens" photographs the app in seven languages, "check" says what the App Store page still lacks,
-# "fill" writes texts, pictures and settings into it. Nothing here submits the app for review.
+# "texts" writes texts and settings into it, "fill" the pictures as well. Nothing here submits the app for review.
 # No artifacts: pictures go to branches, so the Actions storage stays empty.
 on:
   workflow_dispatch:
     inputs:
-      what: { type: choice, options: [check, screens, fill], default: check }
+      what: { type: choice, options: [check, screens, texts, fill], default: check }
       locales: { type: string, default: 'en-US de-DE fr-FR es-ES tr ja ko', description: 'languages of the screens' }
 concurrency: { group: "appstore-${{ inputs.what }}", cancel-in-progress: true }
 permissions: { contents: write }
