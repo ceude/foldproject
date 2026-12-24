@@ -1,0 +1,15 @@
+/Applications/Xcode_26.6.0.app exit 0
+** BUILD SUCCEEDED **
+com.apple.CoreSimulator.SimRuntime.iOS-26-5 com.apple.CoreSimulator.SimDeviceType.iPhone-16-Pro-Max
+  0.00   launch
+  4.39   app starts
+  5.21   pictures unpacked
+  5.48   page there, film: true
+  6.16   film ready
+  6.39   film rolls
+  9.43   film over
+  0.00   launch
+  1.12   app starts
+  1.47   pictures unpacked
+  1.61   page there, film: false
+  1.76   finish without the film
