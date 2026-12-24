@@ -192,7 +192,8 @@ def fill(folder):
         upload("inAppPurchaseAppStoreReviewScreenshots", os.path.join(folder, "purchase.png"), inAppPurchaseV2=ref("inAppPurchases", P))
     if "purchase.png" in pictures_here: step("purchase, picture", shot)
     def words():
-        v = next(v for v in every("/v2/inAppPurchases/%s/versions" % P) if v["attributes"]["state"] in ("PREPARE_FOR_SUBMISSION", "MISSING_METADATA", "DEVELOPER_REJECTED", "REJECTED"))
+        v = next((v for v in every("/v2/inAppPurchases/%s/versions" % P) if v["attributes"]["state"] in ("PREPARE_FOR_SUBMISSION", "MISSING_METADATA", "DEVELOPER_REJECTED", "REJECTED"), None)
+        if not v: return "already with the version for the review"
         have = {l["attributes"]["locale"]: l["id"] for l in every("/v1/inAppPurchaseVersions/%s/localizations" % v["id"])}
         for l, (n, d) in IAP.items():
             if l not in have: make("inAppPurchaseLocalizations", {"locale": l, "name": n, "description": d}, "/v2/inAppPurchaseLocalizations", version=ref("inAppPurchaseVersions", v["id"]))
