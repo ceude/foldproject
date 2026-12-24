@@ -5,7 +5,7 @@ name: App Store
 on:
   workflow_dispatch:
     inputs:
-      what: { type: choice, options: [check, screens, texts, fill], default: check }
+      what: { type: choice, options: [check, screens, texts, fill, art, rules], default: check }
       runner: { type: string, default: 'macos-26', description: 'macos-26 or, when none is free, macos-26-intel' }
       device: { type: choice, options: [both, phone, pad], default: both, description: 'iPads do not start on the Intel machines' }
       locales: { type: string, default: 'en-US de-DE fr-FR es-ES tr ja ko', description: 'languages of the screens; tr:shelf takes one picture only' }

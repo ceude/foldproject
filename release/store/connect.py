@@ -197,6 +197,23 @@ def fill(folder):
         return "%d languages" % len(IAP)
     step("purchase, texts", words)
 
+ART = (("header", "PRODUCT_PAGE_HEADER_ASSET"), ("search", "APP_STORE_SEARCH_RESULTS_ASSET"))
+def rules():
+    """What Apple accepts for the header and the search results, word for word."""
+    for d in every("/v1/appAssetLibraryRefData"):
+        t = json.dumps(d["attributes"], sort_keys=True)
+        print("rules", d["id"], len(t))
+        def walk(x, path=""):
+            if isinstance(x, dict):
+                if any(isinstance(v, str) and v in [k for _, k in ART] for v in x.values()) or any(k in [a for _, a in ART] for k in x): print("  ", path, json.dumps(x)[:3000])
+                else: [walk(v, path + "/" + k) for k, v in x.items()]
+            elif isinstance(x, list):
+                if any(isinstance(v, str) and v in [k for _, k in ART] for v in x): print("  ", path, x)
+                else: [walk(v, path + "[%d]" % i) for i, v in enumerate(x)]
+        walk(d["attributes"]); print("  whole:", t[:12000])
+    print("library", get("/v1/apps/%s/assetLibrary" % A)["data"]["id"] and "there")
+
+if sys.argv[1] == "rules": rules(); sys.exit()
 if sys.argv[1] == "fill": fill(sys.argv[2])
 if sys.argv[1] == "texts": fill(None)
 check()
