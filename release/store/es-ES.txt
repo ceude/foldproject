@@ -1,8 +1,8 @@
 NAME
-Foldsmith: plantillas de cajas
+Foldsmith: Cajas a medida
 
 SUBTITLE
-Imprime o corta en SVG
+Plantillas para imprimir y SVG
 
 KEYWORDS
 molde,regalo,papel,carton,embalaje,sobre,manualidades,cricut,silhouette,patron,packaging,dxf,troquel

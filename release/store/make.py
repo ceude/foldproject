@@ -63,7 +63,7 @@ CE QUE VOUS AVEZ
 • Millimètres ou pouces
 
 La boîte cadeau, l'étui pliant, l'enveloppe et le plateau s'impriment gratuitement à toutes les tailles. Un seul paiement débloque tous les modèles, SVG et DXF. Sans abonnement, sans compte, hors ligne. Vous pouvez vendre les boîtes que vous fabriquez."""),
-"es-ES": (3, "Foldsmith: plantillas de cajas", "Imprime o corta en SVG", "molde,regalo,papel,carton,embalaje,sobre,manualidades,cricut,silhouette,patron,packaging,dxf,troquel",
+"es-ES": (3, "Foldsmith: Cajas a medida", "Plantillas para imprimir y SVG", "molde,regalo,papel,carton,embalaje,sobre,manualidades,cricut,silhouette,patron,packaging,dxf,troquel",
 "Di qué va dentro. Mira la caja en 3D. Imprime una plantilla a medida.",
 """Foldsmith dibuja plantillas de cajas del tamaño que necesitas.
 

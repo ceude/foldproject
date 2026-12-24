@@ -80,7 +80,8 @@ iap = next(p for p in every("/v1/apps/%s/inAppPurchasesV2" % A) if p["attributes
 def builds(): return [b for b in every("/v1/builds?filter[app]=%s&sort=-uploadedDate&limit=20" % A) if b["attributes"]["processingState"] == "VALID" and not b["attributes"]["expired"]]
 
 def check():
-    a = version["attributes"]; print("version", a["versionString"], a["appStoreState"], "release:", a["releaseType"], "copyright:", bool(a["copyright"]))
+    a = get("/v1/appStoreVersions/" + V)["data"]["attributes"]; app = get("/v1/apps/" + A)["data"]; iap = get("/v2/inAppPurchases/" + P)["data"]
+    print("version", a["versionString"], a["appStoreState"], "release:", a["releaseType"], "copyright:", bool(a["copyright"]))
     try: b = get("/v1/appStoreVersions/%s/build" % V)["data"]
     except Refused: b = None
     print("builds", [x["attributes"]["version"] for x in builds()], "chosen:", b and b["attributes"]["version"])
@@ -98,7 +99,7 @@ def check():
         print(c, d and d["id"])
     d = get("/v1/appInfos/%s/ageRatingDeclaration" % I)["data"]["attributes"]; print("age rating, not answered:", [k for k, v in d.items() if v is None])
     print("age:", info["attributes"].get("appStoreAgeRating"), "| third-party content:", app["attributes"].get("contentRightsDeclaration"))
-    try: get("/v1/appPriceSchedules/%s/baseTerritory" % A); print("price: set")
+    try: get("/v1/appPriceSchedules/%s/baseTerritory" % A); print("price:", [x["attributes"]["customerPrice"] for x in get("/v1/appPriceSchedules/%s/manualPrices?include=appPricePoint" % A).get("included", []) if x["type"] == "appPricePoints"] or "none chosen")
     except Refused as e: print("price: missing", e)
     try: get("/v1/apps/%s/appAvailabilityV2" % A); print("countries: set")
     except Refused as e: print("countries: missing", e)
@@ -130,7 +131,8 @@ def fill(folder):
         return "left empty: %s" % [k for k in have if k not in yes + level and have[k] is None]
     step("age rating", age)
     def price():
-        try: get("/v1/appPriceSchedules/%s/baseTerritory" % A); return "already set"
+        try:
+            if get("/v1/appPriceSchedules/%s/manualPrices" % A)["data"]: return "already set"
         except Refused: pass
         free = next(p for p in every("/v1/apps/%s/appPricePoints?filter[territory]=DEU&limit=200" % A) if float(p["attributes"]["customerPrice"]) == 0)
         call("POST", "/v1/appPriceSchedules", {"data": {"type": "appPriceSchedules", "relationships": {"app": ref("apps", A), "baseTerritory": ref("territories", "DEU"), "manualPrices": {"data": [{"type": "appPrices", "id": "${free}"}]}}},
@@ -155,13 +157,14 @@ def fill(folder):
         change("appStoreReviewDetails", d["id"], x) if d else make("appStoreReviewDetails", x, appStoreVersion=ref("appStoreVersions", V))
     step("note for the review", note)
     names = {l["attributes"]["locale"]: l["id"] for l in every("/v1/appInfos/%s/appInfoLocalizations" % I)}
-    pages = {l["attributes"]["locale"]: l["id"] for l in every("/v1/appStoreVersions/%s/appStoreVersionLocalizations" % V)}
     for locale in LOCALES:
         t = texts(locale)
         def name():
             x = {"name": t["NAME"], "subtitle": t["SUBTITLE"], "privacyPolicyUrl": PRIVACY}
             change("appInfoLocalizations", names[locale], x) if locale in names else make("appInfoLocalizations", {"locale": locale, **x}, appInfo=ref("appInfos", I))
         step("name " + locale, name)
+        # a new name makes Apple add the page of this language by itself
+        pages = {l["attributes"]["locale"]: l["id"] for l in every("/v1/appStoreVersions/%s/appStoreVersionLocalizations" % V)}
         def page():
             x = {"description": t["DESCRIPTION"], "keywords": t["KEYWORDS"], "promotionalText": t["PROMOTIONAL TEXT"], "supportUrl": SITE, "marketingUrl": SITE}
             if locale in pages: change("appStoreVersionLocalizations", pages[locale], x)
