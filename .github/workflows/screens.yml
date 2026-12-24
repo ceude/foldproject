@@ -54,10 +54,10 @@ jobs:
           scenes() {
             echo "$RT $1" >> shots/build.txt
             U=$(xcrun simctl create shots "$1" "$RT"); xcrun simctl boot $U; xcrun simctl bootstatus $U -b > /dev/null
-            xcrun simctl status_bar $U override --time 9:41 --batteryState charged --batteryLevel 100
+            xcrun simctl status_bar $U override --time 9:41 --batteryState discharging --batteryLevel 100 --cellularMode active --cellularBars 4 --wifiBars 3
             xcrun simctl install $U $APP
             opening $3
-            [ "${{ inputs.only }}" = opening ] && return
+            [ "${{ inputs.only }}" = opening ] && { xcrun simctl shutdown $U; return; }
             while IFS='|' read -r N A W; do
               [ -z "$N" ] && continue
               limit 60 xcrun simctl launch $U $ID $A < /dev/null > /dev/null; sleep 1
@@ -71,7 +71,7 @@ jobs:
             xcrun simctl shutdown $U
           }
           scenes $(echo "$TYPES" | grep -E 'iPhone-1[678]-Pro-Max$' | tail -n 1) .github/scenes.txt phone
-          [ "${{ inputs.only }}" = opening ] || scenes $(echo "$TYPES" | grep -E 'iPad-Pro-13' | tail -n 1) .github/scenes-pad.txt pad
+          scenes $(echo "$TYPES" | grep -E 'iPad-Pro-13' | tail -n 1) .github/scenes-pad.txt pad
           find ~/Library/Logs/DiagnosticReports -name 'Foldsmith*' | head -2 | while read f; do head -c 6000 "$f" >> shots/crash.txt; done
           exit 0
       - name: Publish

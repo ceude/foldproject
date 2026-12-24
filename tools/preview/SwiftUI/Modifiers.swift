@@ -44,6 +44,7 @@ extension View {
     public func fixedSize(horizontal: Bool = true, vertical: Bool = true) -> some View { each { n, e in FixedNode(n, horizontal, vertical, e) } }
     public func layoutPriority(_ p: Double) -> some View { mod { c, e in build(c, e).map { let w = Wrap($0, e); w.priority = p; return w } } }
     public func aspectRatio(_ k: CGFloat? = nil, contentMode: ContentMode) -> some View { each { n, e in AspectNode(n, k ?? 1, contentMode, e) } }
+    public func geometryGroup() -> some View { around { _, _ in } }
     public func offset(x: CGFloat = 0, y: CGFloat = 0) -> some View { around { a, _ in a.map = { r, _ in r.offsetBy(dx: x, dy: y) } } }
     public func offset(_ s: CGSize) -> some View { offset(x: s.width, y: s.height) }
     public func position(x: CGFloat, y: CGFloat) -> some View { each { n, e in Block(e) { r, o in let z = n.size(P(r.size)); n.draw(CGRect(x: r.minX + x - z.width / 2, y: r.minY + y - z.height / 2, width: z.width, height: z.height), o) } } }

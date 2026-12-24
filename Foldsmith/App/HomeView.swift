@@ -18,7 +18,7 @@ struct HomeView: View {
                 ScrollView {
                     VStack(spacing: 0) {
                         table(screen, e.top)
-                        sheets(g.size.width).offset(y: curtain.up ? 0 : screen.height)
+                        Lifted(by: curtain.up ? 0 : Double(screen.height)) { sheets(g.size.width) }
                     }
                     .offset(y: -HomeView.down)
                 }
@@ -70,8 +70,8 @@ struct HomeView: View {
             }
             .padding(.leading, Theme.side).padding(.trailing, 12).padding(.top, bar + 2)
             Spacer(minLength: 0)
-            FitRow { (f: Fit) in open(f) }.padding(.bottom, Card.tab + 24)
-                .opacity(curtain.up ? 1 : 0).offset(y: curtain.up ? 0 : 26)
+            Lifted(by: curtain.up ? 0 : 26) { FitRow { (f: Fit) in open(f) }.padding(.bottom, Card.tab + 24) }
+                .opacity(curtain.up ? 1 : 0)
         }
         .frame(maxWidth: .infinity).frame(height: tall)
         .background(alignment: .top) { TableView(curtain: curtain, screen: screen) }
@@ -118,6 +118,14 @@ struct HomeView: View {
         .background(Theme.mat, ignoresSafeAreaEdges: [])
         .overlay(alignment: .top) { CardEdge().offset(y: -10) }
     }
+}
+
+/// Moves everything in it as one piece. Left alone, SwiftUI moves each text on its own, and the words arrive before the card they are printed on.
+struct Lifted<C: View>: View, Animatable {
+    var by: Double
+    @ViewBuilder var content: C
+    var animatableData: Double { get { by } set { by = newValue } }
+    var body: some View { content.geometryGroup().offset(y: CGFloat(by)) }
 }
 
 /// Two sliders, for the settings.
