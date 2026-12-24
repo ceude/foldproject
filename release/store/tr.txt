@@ -2,16 +2,16 @@ NAME
 Foldsmith: Kutu Şablonu
 
 SUBTITLE
-Her ölçüde bas ya da SVG kes
+Her ölçüde yazdır, SVG kes
 
 KEYWORDS
-hediye,karton,ambalaj,kalıp,paketleme,zarf,kağıt,el işi,cricut,silhouette,lazer,dxf,katlama,kargo
+hediye,karton,ambalaj,kalıp,kutusu,yapımı,tasarım,zarf,kağıt,el işi,lazer,dxf,katlama,kargo,yapma
 
 PROMOTIONAL TEXT
 İçine ne koyacağını seç. Kutuyu 3B gör. Tam oturan şablonu bas.
 
 DESCRIPTION
-Foldsmith, ihtiyacın olan ölçüde kutu şablonu çizer.
+Hediye kutusu, kargo kutusu ve ambalaj, tam istediğin ölçüde: Foldsmith kutu şablonunu çizer, sen yazdırır, keser ve katlarsın.
 
 İçine ne koyacağını seç ya da genişlik, derinlik ve yüksekliği kendin ayarla. Kutuyu çevir, yaklaş, nasıl katlandığını izle. Sonra şablonu evde yazdır ya da kesim makinene gönder.
 

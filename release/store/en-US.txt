@@ -1,17 +1,17 @@
 NAME
-Foldsmith: Box Templates
+Foldsmith: Box Template Maker
 
 SUBTITLE
 Any size, print or cut SVG
 
 KEYWORDS
-packaging,dieline,papercraft,gift,cricut,silhouette,maker,pattern,envelope,cardboard,dxf,mailer
+packaging,dieline,papercraft,gift,pattern,envelope,cardboard,dxf,mailer,carton,files,folding,craft
 
 PROMOTIONAL TEXT
 Say what goes in. See the box fold in 3D. Print a template that fits.
 
 DESCRIPTION
-Foldsmith draws box templates in the size you need.
+Gift boxes, shipping boxes and packaging in exactly the size you need: Foldsmith draws the box template, you print, cut and fold.
 
 Choose what goes in, or set width, depth and height yourself. Turn the box, zoom in and watch it fold. Then print the template at home or send it to your cutting machine.
 

@@ -6,9 +6,9 @@ from words import W
 order = "gift tuck pillow card drawer mailer bag envelope hex round pyramid slice explosion popcorn cone tray divider".split()
 def names(i, sep=", "): return sep.join(W["style." + s][i] if i in (1, 5, 6) else W["style." + s][i].lower() for s in order)
 T = {
-"en-US": (0, "Foldsmith: Box Templates", "Any size, print or cut SVG", "packaging,dieline,papercraft,gift,cricut,silhouette,maker,pattern,envelope,cardboard,dxf,mailer",
+"en-US": (0, "Foldsmith: Box Template Maker", "Any size, print or cut SVG", "packaging,dieline,papercraft,gift,pattern,envelope,cardboard,dxf,mailer,carton,files,folding,craft",
 "Say what goes in. See the box fold in 3D. Print a template that fits.",
-"""Foldsmith draws box templates in the size you need.
+"""Gift boxes, shipping boxes and packaging in exactly the size you need: Foldsmith draws the box template, you print, cut and fold.
 
 Choose what goes in, or set width, depth and height yourself. Turn the box, zoom in and watch it fold. Then print the template at home or send it to your cutting machine.
 
@@ -25,9 +25,9 @@ WHAT YOU GET
 • Millimeters or inches
 
 The gift box, folding carton, envelope and tray are free to print in any size. One payment unlocks all boxes, SVG and DXF. No subscription, no account, works offline. You may sell the boxes you make."""),
-"de-DE": (1, "Foldsmith: Schachtel-Vorlagen", "Boxen drucken, falten, plotten", "faltschachtel,geschenkbox,verpackung,basteln,karton,vorlage,box,svg,plotter,cricut,umschlag,papier",
+"de-DE": (1, "Foldsmith: Schachtel-Vorlagen", "Boxen drucken, falten, plotten", "faltschachtel,geschenkbox,schachteln,basteln,verpackung,karton,vorlage,box,svg,plotter,papier,dxf",
 "Sag, was reinkommt. Sieh die Box in 3D. Druck eine Vorlage, die passt.",
-"""Foldsmith zeichnet Vorlagen für Schachteln, genau in deiner Größe.
+"""Geschenkboxen, Versandkartons und Verpackungen genau in deiner Größe: Foldsmith zeichnet die Vorlage, du druckst, schneidest und faltest.
 
 Wähle, was reinkommt, oder stell Breite, Tiefe und Höhe selbst ein. Dreh die Box, geh nah ran und sieh zu, wie sie sich faltet. Dann druckst du die Vorlage zu Hause oder schickst sie an deinen Schneideplotter.
 
@@ -44,9 +44,9 @@ DAS IST DRIN
 • Millimeter oder Zoll
 
 Geschenkbox, Faltschachtel, Umschlag und Tablett druckst du kostenlos in jeder Größe. Einmal zahlen schaltet alle Boxen, SVG und DXF frei. Kein Abo, kein Konto, funktioniert offline. Selbst gemachte Boxen darfst du verkaufen."""),
-"fr-FR": (2, "Foldsmith : patrons de boîtes", "À imprimer ou découper en SVG", "gabarit,emballage,cadeau,carton,papier,enveloppe,origami,cricut,silhouette,pliage,loisirs,packaging",
+"fr-FR": (2, "Foldsmith : patrons de boîtes", "À imprimer ou découper en SVG", "boite,patron,gabarit,emballage,cadeau,carton,papier,enveloppe,pliage,loisirs,creatifs,packaging,dxf",
 "Dites ce que vous y mettez. Voyez la boîte en 3D. Imprimez un patron qui va.",
-"""Foldsmith dessine des patrons de boîtes à la taille voulue.
+"""Boîtes cadeaux, boîtes postales et emballages exactement à la bonne taille : Foldsmith dessine le patron, vous imprimez, découpez et pliez.
 
 Choisissez ce que vous y mettez, ou réglez vous-même largeur, profondeur et hauteur. Tournez la boîte, approchez-vous et regardez-la se plier. Imprimez ensuite le patron chez vous ou envoyez-le à votre machine de découpe.
 
@@ -63,9 +63,9 @@ CE QUE VOUS AVEZ
 • Millimètres ou pouces
 
 La boîte cadeau, l'étui pliant, l'enveloppe et le plateau s'impriment gratuitement à toutes les tailles. Un seul paiement débloque tous les modèles, SVG et DXF. Sans abonnement, sans compte, hors ligne. Vous pouvez vendre les boîtes que vous fabriquez."""),
-"es-ES": (3, "Foldsmith: Cajas a medida", "Plantillas para imprimir y SVG", "molde,regalo,papel,carton,embalaje,sobre,manualidades,cricut,silhouette,patron,packaging,dxf,troquel",
+"es-ES": (3, "Foldsmith: Cajas a medida", "Plantillas para imprimir y SVG", "moldes,regalo,papel,carton,embalaje,empaque,sobre,manualidades,caja,plantilla,patron,troquel,dxf",
 "Di qué va dentro. Mira la caja en 3D. Imprime una plantilla a medida.",
-"""Foldsmith dibuja plantillas de cajas del tamaño que necesitas.
+"""Cajas de regalo, cajas de envío y embalajes justo del tamaño que necesitas: Foldsmith dibuja la plantilla, tú imprimes, cortas y pliegas.
 
 Elige qué va dentro o ajusta ancho, fondo y alto. Gira la caja, acércate y mira cómo se pliega. Después imprime la plantilla en casa o envíala a tu máquina de corte.
 
@@ -82,9 +82,9 @@ QUÉ INCLUYE
 • Milímetros o pulgadas
 
 La caja de regalo, el estuche plegable, el sobre y la bandeja se imprimen gratis en cualquier tamaño. Un solo pago desbloquea todas las cajas, SVG y DXF. Sin suscripción, sin cuenta, funciona sin conexión. Puedes vender las cajas que hagas."""),
-"tr": (4, "Foldsmith: Kutu Şablonu", "Her ölçüde bas ya da SVG kes", "hediye,karton,ambalaj,kalıp,paketleme,zarf,kağıt,el işi,cricut,silhouette,lazer,dxf,katlama,kargo",
+"tr": (4, "Foldsmith: Kutu Şablonu", "Her ölçüde yazdır, SVG kes", "hediye,karton,ambalaj,kalıp,kutusu,yapımı,tasarım,zarf,kağıt,el işi,lazer,dxf,katlama,kargo,yapma",
 "İçine ne koyacağını seç. Kutuyu 3B gör. Tam oturan şablonu bas.",
-"""Foldsmith, ihtiyacın olan ölçüde kutu şablonu çizer.
+"""Hediye kutusu, kargo kutusu ve ambalaj, tam istediğin ölçüde: Foldsmith kutu şablonunu çizer, sen yazdırır, keser ve katlarsın.
 
 İçine ne koyacağını seç ya da genişlik, derinlik ve yüksekliği kendin ayarla. Kutuyu çevir, yaklaş, nasıl katlandığını izle. Sonra şablonu evde yazdır ya da kesim makinene gönder.
 
@@ -101,9 +101,9 @@ NELER VAR
 • Milimetre ya da inç
 
 Hediye kutusu, karton kutu, zarf ve tepsi her ölçüde ücretsiz yazdırılır. Tek ödeme bütün kutuları, SVG ve DXF'yi açar. Abonelik yok, hesap yok, internetsiz çalışır. Yaptığın kutuları satabilirsin."""),
-"ja": (5, "Foldsmith: 箱の型紙", "好きなサイズで印刷・SVGカット", "展開図,ペーパークラフト,ギフトボックス,ラッピング,梱包,封筒,厚紙,工作,カッティングマシン,テンプレート,ハンドメイド,dxf,cricut",
+"ja": (5, "Foldsmith: 箱の型紙・展開図", "ギフトボックスも好きなサイズで印刷・SVGカット", "ペーパークラフト,ラッピング,梱包,封筒,厚紙,紙箱,工作,手作り,作り方,カッティングマシン,テンプレート,ハンドメイド,パッケージ,化粧箱,ダンボール,紙袋,設計,自作,レーザー,dxf",
 "入れる物を選び、3Dで箱を確かめて、ぴったりの型紙を印刷。",
-"""Foldsmithは、必要なサイズの箱の型紙を作るアプリです。
+"""ギフトボックスも発送用の箱もパッケージも、必要なサイズぴったりに。Foldsmithが型紙を描くので、あとは印刷して、切って、折るだけです。
 
 入れる物を選ぶか、幅・奥行き・高さを自分で決めます。箱を回し、近づいて、折れていく様子を見られます。型紙は自宅で印刷するか、カッティングマシンに送れます。
 
@@ -120,9 +120,9 @@ Hediye kutusu, karton kutu, zarf ve tepsi her ölçüde ücretsiz yazdırılır.
 • ミリまたはインチ
 
 ギフトボックス、キャラメル箱、封筒、トレーは、どのサイズでも無料で印刷できます。一度の購入ですべての箱とSVG、DXFが使えます。サブスクもアカウントも不要、オフラインで動きます。作った箱は販売できます。"""),
-"ko": (6, "Foldsmith: 상자 도안", "원하는 크기로 인쇄·SVG 재단", "전개도,종이접기,선물상자,포장,패키지,봉투,만들기,페이퍼크래프트,커팅기,템플릿,박스,택배,공예,dxf,cricut",
+"ko": (6, "Foldsmith: 상자 도안·전개도", "선물 상자를 원하는 크기로 인쇄·SVG 재단", "포장,패키지,봉투,만들기,종이공예,페이퍼크래프트,커팅기,템플릿,박스,택배,공예,칼선,지함,쇼핑백,디자인,제작,골판지,종이접기,핸드메이드,선물상자,단상자,프린트,dxf",
 "넣을 물건을 고르고, 3D로 상자를 보고, 딱 맞는 도안을 인쇄하세요.",
-"""Foldsmith는 필요한 크기의 상자 도안을 그려 줍니다.
+"""선물 상자도 택배 상자도 포장 상자도 필요한 크기에 딱 맞게. Foldsmith가 도안을 그려 주면 인쇄하고, 자르고, 접기만 하면 됩니다.
 
 넣을 물건을 고르거나 너비, 깊이, 높이를 직접 정하세요. 상자를 돌리고 가까이 보면서 접히는 모습을 확인하세요. 그런 다음 집에서 인쇄하거나 커팅기로 보내세요.
 
