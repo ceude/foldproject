@@ -95,9 +95,9 @@ def check():
         try: d = get("/v1/appInfos/%s/%s" % (I, c))["data"]
         except Refused: d = None
         print(c, d and d["id"])
-    d = get("/v1/appInfos/%s/ageRatingDeclaration" % I)["data"]["attributes"]; print("age rating, not answered:", [k for k, v in d.items() if v is None]); print("  answers:", d)
+    d = get("/v1/appInfos/%s/ageRatingDeclaration" % I)["data"]["attributes"]; print("age rating, not answered:", [k for k, v in d.items() if v is None])
     print("age:", info["attributes"].get("appStoreAgeRating"), "| third-party content:", app["attributes"].get("contentRightsDeclaration"))
-    try: get("/v1/apps/%s/appPriceSchedule/baseTerritory" % A); print("price: set")
+    try: get("/v1/appPriceSchedules/%s/baseTerritory" % A); print("price: set")
     except Refused as e: print("price: missing", e)
     try: get("/v1/apps/%s/appAvailabilityV2" % A); print("countries: set")
     except Refused as e: print("countries: missing", e)
@@ -121,14 +121,14 @@ def fill(folder):
     def age():
         d = get("/v1/appInfos/%s/ageRatingDeclaration" % I)["data"]; have = d["attributes"]
         # nothing of all this is in an app about cardboard boxes
-        yes = ["advertising", "ageAssurance", "gambling", "healthOrWellnessTopics", "lootBox", "messagingAndChat", "parentalControls", "unrestrictedWebAccess", "userGeneratedContent"]
+        yes = ["advertising", "ageAssurance", "datingAndRelationships", "gambling", "healthOrWellnessTopics", "lootBox", "messagingAndChat", "parentalControls", "sharedLocation", "socialMedia", "socialMediaAgeRestricted", "unrestrictedWebAccess", "userGeneratedContent"]
         level = ["alcoholTobaccoOrDrugUseOrReferences", "contests", "gamblingSimulated", "gunsOrOtherWeapons", "horrorOrFearThemes", "matureOrSuggestiveThemes", "medicalOrTreatmentInformation", "profanityOrCrudeHumor",
                  "sexualContentGraphicAndNudity", "sexualContentOrNudity", "violenceCartoonOrFantasy", "violenceRealistic", "violenceRealisticProlongedGraphicOrSadistic"]
         change("ageRatingDeclarations", d["id"], {**{k: False for k in yes if k in have}, **{k: "NONE" for k in level if k in have}})
-        return "unknown questions: %s" % [k for k in have if k not in yes + level and have[k] is None]
+        return "left empty: %s" % [k for k in have if k not in yes + level and have[k] is None]
     step("age rating", age)
     def price():
-        try: get("/v1/apps/%s/appPriceSchedule/baseTerritory" % A); return "already set"
+        try: get("/v1/appPriceSchedules/%s/baseTerritory" % A); return "already set"
         except Refused: pass
         free = next(p for p in every("/v1/apps/%s/appPricePoints?filter[territory]=DEU&limit=200" % A) if float(p["attributes"]["customerPrice"]) == 0)
         call("POST", "/v1/appPriceSchedules", {"data": {"type": "appPriceSchedules", "relationships": {"app": ref("apps", A), "baseTerritory": ref("territories", "DEU"), "manualPrices": {"data": [{"type": "appPrices", "id": "${free}"}]}}},
