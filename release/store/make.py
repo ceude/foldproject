@@ -5,8 +5,10 @@ sys.dont_write_bytecode = True
 from words import W
 order = "gift tuck pillow card drawer mailer bag envelope hex round pyramid slice explosion popcorn cone tray divider".split()
 def names(i, sep=", "): return sep.join(W["style." + s][i] if i in (1, 5, 6) else W["style." + s][i].lower() for s in order)
+# Names other accounts already hold: "Foldsmith: Box Template Maker", "Foldsmith: plantillas de cajas".
+# No brand names among the keywords: Apple's rules for them do not allow it.
 T = {
-"en-US": (0, "Foldsmith: Box Template Maker", "Any size, print or cut SVG", "packaging,dieline,papercraft,gift,pattern,envelope,cardboard,dxf,mailer,carton,files,folding,craft",
+"en-US": (0, "Foldsmith: Box Templates", "Any size, print or cut SVG", "packaging,dieline,papercraft,gift,maker,pattern,envelope,cardboard,dxf,mailer,carton,files,folding",
 "Say what goes in. See the box fold in 3D. Print a template that fits.",
 """Gift boxes, shipping boxes and packaging in exactly the size you need: Foldsmith draws the box template, you print, cut and fold.
 

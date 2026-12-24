@@ -1,11 +1,11 @@
 NAME
-Foldsmith: Box Template Maker
+Foldsmith: Box Templates
 
 SUBTITLE
 Any size, print or cut SVG
 
 KEYWORDS
-packaging,dieline,papercraft,gift,pattern,envelope,cardboard,dxf,mailer,carton,files,folding,craft
+packaging,dieline,papercraft,gift,maker,pattern,envelope,cardboard,dxf,mailer,carton,files,folding
 
 PROMOTIONAL TEXT
 Say what goes in. See the box fold in 3D. Print a template that fits.
