@@ -1,5 +1,12 @@
 import SwiftUI
 
+/// When something happened, for the log of a test.
+func mark(_ what: String) {
+    #if DEBUG
+    print(String(format: "MARK %.3f ", Date().timeIntervalSince1970) + what); fflush(stdout)
+    #endif
+}
+
 /// When what is seen. The first time a film runs: the template of the icon folds into a box, others come down around it, the name folds up
 /// and the page slides over the table. After that only the name folds up. A tap ends it.
 @MainActor @Observable final class Curtain {
@@ -28,6 +35,7 @@ import SwiftUI
     /// The page is there. `calm` leaves out everything that moves.
     func begin(calm: Bool) {
         guard run == nil, !over else { return }
+        mark("page there, film: \(film)")
         if calm { UserDefaults.standard.set(true, forKey: "opened"); rest(); return }
         if film {
             // a film that does not start must not keep anybody waiting
@@ -50,6 +58,7 @@ import SwiftUI
             guard await pause(300) else { return }
             rise()
             guard await pause(720) else { return }
+            mark("film over")
             withAnimation(.easeOut(duration: 0.25)) { landed = true }
             guard await pause(300) else { return }
             over = true
@@ -58,6 +67,7 @@ import SwiftUI
     func skip() { if !up { run?.cancel(); run = Task { finish() } } }
 
     private func finish() {
+        mark("finish without the film")
         withAnimation(.easeOut(duration: 0.35)) { landed = true }
         named = true
         Task { _ = await pause(120); rise(); _ = await pause(1000); over = true }
@@ -88,8 +98,9 @@ struct TableView: View {
         // begins exactly where the launch screen shows the template, in the middle of the screen
         let still: CGFloat = curtain.moving ? 1 : 1 / c.k, down: CGFloat = curtain.moving ? 0 : screen.height / 2 - (c.start - c.head)
         ZStack {
+            // not quite invisible while it loads: a layer that is not drawn may never get its first picture
             if curtain.film && !curtain.over {
-                FilmView(name: c.name, rolling: curtain.rolling) { curtain.ready() }.frame(width: c.w, height: c.h).opacity(curtain.lit ? 1 : 0)
+                FilmView(name: c.name, rolling: curtain.rolling) { curtain.ready() }.frame(width: c.w, height: c.h).opacity(curtain.lit ? 1 : 0.02)
                     .scaleEffect(still, anchor: UnitPoint(x: 0.5, y: c.start / c.h)).offset(y: down)
             }
             Album.picture(c.name).resizable().interpolation(.high).frame(width: c.w, height: c.h).opacity(curtain.landed ? 1 : 0)

@@ -3,7 +3,7 @@ import SwiftUI
 @main struct FoldsmithApp: App {
     @State private var library = Library()
     @State private var shop = Shop()
-    init() { Album.warm() }
+    init() { mark("app starts"); Album.warm() }
     var body: some Scene {
         WindowGroup {
             root.environment(library).environment(shop)

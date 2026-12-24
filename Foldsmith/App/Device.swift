@@ -66,22 +66,29 @@ struct ShareSheet: UIViewControllerRepresentable {
 
 /// The finished pictures of the app, unpacked before they are needed.
 enum Album {
-    private static let lock = NSLock()
+    private static let lock = NSCondition()
     nonisolated(unsafe) private static var open: [String: UIImage] = [:]
+    /// What another thread is unpacking just now.
+    nonisolated(unsafe) private static var busy: Set<String> = []
 
     private static func load(_ name: String) -> UIImage {
-        lock.lock(); let have = open[name]; lock.unlock()
-        if let have { return have }
-        guard let u = Bundle.main.url(forResource: name, withExtension: "webp"), let packed = UIImage(contentsOfFile: u.path) else { return UIImage() }
-        let i = packed.preparingForDisplay() ?? packed
-        lock.lock(); open[name] = i; lock.unlock()
+        lock.lock()
+        while busy.contains(name) { lock.wait() }
+        if let have = open[name] { lock.unlock(); return have }
+        busy.insert(name); lock.unlock()
+        let packed: UIImage? = Bundle.main.url(forResource: name, withExtension: "webp").flatMap { UIImage(contentsOfFile: $0.path) }
+        let i: UIImage = packed?.preparingForDisplay() ?? packed ?? UIImage()
+        lock.lock(); open[name] = i; busy.remove(name); lock.broadcast(); lock.unlock()
         return i
     }
     static func picture(_ name: String) -> Image { Image(uiImage: load(name)) }
-    /// Away from the main thread, in the order of the first page.
+    /// Away from the main thread, several at a time, in the order of the first page.
     static func warm() {
-        let boxes = Catalog.all.map { "box-" + $0.id.rawValue }
-        Task.detached(priority: .userInitiated) { for n in boxes + ["box-offer"] { _ = load(n) } }
+        let names: [String] = Catalog.all.map { "box-" + $0.id.rawValue } + ["box-offer"]
+        DispatchQueue.global(qos: .userInitiated).async {
+            DispatchQueue.concurrentPerform(iterations: names.count) { _ = load(names[$0]) }
+            mark("pictures unpacked")
+        }
     }
 }
 
@@ -115,10 +122,11 @@ final class Projector: UIView {
     private func look() {
         guard let say = ready, let screen = layer as? AVPlayerLayer, screen.isReadyForDisplay else { return }
         ready = nil; watch = nil
+        mark("film ready")
         say()
     }
     required init?(coder: NSCoder) { fatalError() }
-    func roll() { if !rolls { rolls = true; player.play() } }
+    func roll() { if !rolls { rolls = true; mark("film rolls"); player.play() } }
 }
 
 /// The feel of a ruler that is pushed along with a finger: the system's own scrolling, which always comes to rest on a mark. It draws nothing itself.

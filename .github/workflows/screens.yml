@@ -4,10 +4,12 @@ on:
   workflow_dispatch:
     inputs:
       runner: { type: string, default: 'macos-26', description: 'macos-26 or, when none is free, macos-26-intel' }
-concurrency: { group: "screens-${{ inputs.runner || 'macos-26' }}", cancel-in-progress: true }
+      only: { type: choice, options: [everything, opening], default: everything, description: 'opening: films and times only the start of the app' }
+concurrency: { group: "screens-${{ inputs.runner || 'macos-26' }}-${{ inputs.only }}", cancel-in-progress: true }
 permissions: { contents: write }
 jobs:
   tests:
+    if: inputs.only != 'opening'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -40,35 +42,42 @@ jobs:
           # an Intel machine draws without a graphics chip and needs longer
           SLOW=1; [ $(uname -m) = x86_64 ] && SLOW=2
           # scenes <device type> <list of scenes> <name>
+          limit() { perl -e 'alarm shift; exec @ARGV' "$@"; }
+          # start <times> <arguments…>: starts the app with its log
+          start() { T=$1; shift; perl -MTime::HiRes=time -e 'printf "MARK %.3f launch\n", time'; limit $T xcrun simctl launch --console-pty $U $ID "$@" < /dev/null 2>&1 | grep MARK; xcrun simctl terminate $U $ID; }
+          # the opening as a film: the first time in full, then the short greeting
+          opening() {
+            xcrun simctl io $U recordVideo --codec h264 --force shots/opening-$1.mp4 > /dev/null 2>&1 & V=$!
+            sleep 4; { start $((9 * SLOW)); sleep 1; start $((5 * SLOW)); } | tr -d '\r' | awk '$3=="launch"{t=$2} {printf "%6.2f ", $2-t; $1="";$2="";print}' >> shots/build.txt
+            kill -INT $V; for i in 1 2 3 4 5 6 7 8; do kill -0 $V 2> /dev/null || break; sleep 2; done; kill -9 $V 2> /dev/null
+          }
           scenes() {
             echo "$RT $1" >> shots/build.txt
             U=$(xcrun simctl create shots "$1" "$RT"); xcrun simctl boot $U; xcrun simctl bootstatus $U -b > /dev/null
             xcrun simctl status_bar $U override --time 9:41 --batteryState charged --batteryLevel 100
             xcrun simctl install $U $APP
-            # the opening as a film: the first time in full, then the short greeting
-            xcrun simctl io $U recordVideo --codec h264 --force shots/opening-$3.mp4 > /dev/null 2>&1 & V=$!
-            sleep 4; xcrun simctl launch $U $ID > /dev/null; sleep $((8 * SLOW)); xcrun simctl terminate $U $ID
-            sleep 1; xcrun simctl launch $U $ID > /dev/null; sleep $((4 * SLOW)); xcrun simctl terminate $U $ID
-            kill -INT $V; wait $V
+            opening $3
+            [ "${{ inputs.only }}" = opening ] && return
             while IFS='|' read -r N A W; do
               [ -z "$N" ] && continue
-              xcrun simctl launch $U $ID $A < /dev/null > /dev/null; sleep $((W * SLOW))
+              limit 60 xcrun simctl launch $U $ID $A < /dev/null > /dev/null; sleep 1
+              # the first picture shows the launch screen; the page is there when it looks different
+              xcrun simctl io $U screenshot first.png < /dev/null > /dev/null 2>&1; sleep $((W * SLOW))
               xcrun simctl io $U screenshot shots/$N.png < /dev/null > /dev/null 2>&1
-              # a page that is still white is a small file: give a slow machine more time
-              for t in 1 2 3 4; do [ $(stat -f %z shots/$N.png) -gt 220000 ] && break; sleep 6; xcrun simctl io $U screenshot shots/$N.png < /dev/null > /dev/null 2>&1; done
+              for t in 1 2 3 4 5; do cmp -s first.png shots/$N.png || break; sleep 6; xcrun simctl io $U screenshot shots/$N.png < /dev/null > /dev/null 2>&1; done
               xcrun simctl spawn $U launchctl list < /dev/null | grep -q $ID || echo "$N: not running" >> shots/build.txt
               xcrun simctl terminate $U $ID < /dev/null
             done < $2
             xcrun simctl shutdown $U
           }
           scenes $(echo "$TYPES" | grep -E 'iPhone-1[678]-Pro-Max$' | tail -n 1) .github/scenes.txt phone
-          scenes $(echo "$TYPES" | grep -E 'iPad-Pro-13' | tail -n 1) .github/scenes-pad.txt pad
+          [ "${{ inputs.only }}" = opening ] || scenes $(echo "$TYPES" | grep -E 'iPad-Pro-13' | tail -n 1) .github/scenes-pad.txt pad
           find ~/Library/Logs/DiagnosticReports -name 'Foldsmith*' | head -2 | while read f; do head -c 6000 "$f" >> shots/crash.txt; done
           exit 0
       - name: Publish
         if: always()
         run: |
-          B=ci-screens
+          B=ci-screens; [ "${{ inputs.only }}" = opening ] && B=ci-opening-$(uname -m)
           cd shots; git init -q -b $B; git config user.name screens-bot; git config user.email screens-bot@users.noreply.github.com
           echo "${GITHUB_SHA}" > sha.txt; git add -A; git commit -qm "Screens for ${GITHUB_SHA::7}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" $B
