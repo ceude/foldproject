@@ -11,6 +11,8 @@ struct Order: Hashable, Sendable {
     /// What is covered on the right, besides.
     var right = 0.0
     var margin = 0.08
+    /// The same boxes seen the same way, only in another size.
+    func shows(_ o: Order) -> Bool { stands == o.stands && camera == o.camera && ground == o.ground }
 }
 
 /// Takes the pictures. While something moves they are quick and a little soft; what stays is developed properly, away from the main thread.
@@ -38,8 +40,12 @@ struct Order: Hashable, Sendable {
     static func develop(_ o: Order, _ density: Double, keep: Bool) async -> Image? {
         if let i = kept(o) { return i }
         let p = photo(o, min(3, density), fine: true)
-        let r = await withCheckedContinuation { c in room.async { c.resume(returning: p.take()) } }
-        guard !Task.isCancelled || keep else { return nil }
+        // what nobody waits for any more is not even begun
+        let stop = Stop()
+        let r: Raster? = await withTaskCancellationHandler {
+            await withCheckedContinuation { c in room.async { c.resume(returning: stop.called ? nil : p.take()) } }
+        } onCancel: { stop.call() }
+        guard let r, !Task.isCancelled || keep else { return nil }
         let i = Image(raster: r)
         if keep { album.append((o, i)); if album.count > 36 { album.removeFirst(8) } }
         return i
@@ -51,6 +57,14 @@ struct Order: Hashable, Sendable {
         album.append((o, i)); if album.count > 60 { album.removeFirst(20) }
         return i
     }
+}
+
+/// Says from any thread that a picture is no longer needed.
+private final class Stop: @unchecked Sendable {
+    private let lock = NSLock()
+    private var off = false
+    var called: Bool { lock.lock(); defer { lock.unlock() }; return off }
+    func call() { lock.lock(); off = true; lock.unlock() }
 }
 
 /// A photograph that follows the finger: it folds when `fold` is animated and turns with `camera`.
@@ -99,21 +113,30 @@ struct StillPhoto: View {
             let o = Order(stands: stands, camera: camera, ground: .sheet(paper), size: g.size, top: top, side: side, bottom: bottom, margin: margin)
             ZStack {
                 Color(rgb: paper)
-                if g.size.width > 10, g.size.height > 10, let i = picture(o) {
-                    i.resizable().interpolation(.high).frame(width: g.size.width, height: g.size.height).transition(.opacity)
+                if g.size.width > 10, g.size.height > 10, let p = picture(o) {
+                    p.image.resizable().interpolation(.high).frame(width: p.size.width, height: p.size.height)
+                        .frame(width: g.size.width, height: g.size.height).clipped().transition(.opacity)
                 }
             }
             .task(id: o) {
-                guard g.size.width > 10, ready?.order != o, let i = await Darkroom.develop(o, Double(density), keep: true) else { return }
+                guard g.size.width > 10, ready?.order != o else { return }
+                // a page being pulled changes its size all the time: wait until it rests
+                if ready != nil, (try? await Task.sleep(for: .milliseconds(180))) == nil { return }
+                guard let i = await Darkroom.develop(o, Double(density), keep: true) else { return }
                 withAnimation(.easeOut(duration: 0.3)) { ready = (o, i) }
             }
         }
         .clipped()
         .accessibilityHidden(true)
     }
-    private func picture(_ o: Order) -> Image? {
-        if Preview.on { return Darkroom.now(o, Double(density)) }
-        if let r = ready, r.order == o { return r.image }
-        return Darkroom.kept(o)
+    /// The picture and how large to draw it.
+    private func picture(_ o: Order) -> (image: Image, size: CGSize)? {
+        if Preview.on { return (Darkroom.now(o, Double(density)), o.size) }
+        if let r = ready, r.order == o { return (r.image, o.size) }
+        if let i = Darkroom.kept(o) { return (i, o.size) }
+        // never an empty page: the last picture stays and covers the new size until the next one is there
+        guard let r = ready, r.order.shows(o) else { return nil }
+        let was: CGSize = r.order.size, k: CGFloat = max(o.size.width / was.width, o.size.height / was.height)
+        return (r.image, CGSize(width: was.width * k, height: was.height * k))
     }
 }

@@ -22,6 +22,8 @@ public enum Ground: Hashable, Sendable {
 /// One box in the picture.
 public struct Prop: Sendable {
     public var rig: Rig, art: Art, stock: Stock, fold: Double, at: V3, turn: Double, print: Print?
+    /// Another colour for what is printed than the ones in the app.
+    public var ink: RGB?
     public init(_ rig: Rig, _ art: Art, _ stock: Stock, fold: Double = 1, at: V3 = V3(0, 0, 0), turn: Double = 0, print: Print?) {
         self.rig = rig; self.art = art; self.stock = stock; self.fold = fold; self.at = at; self.turn = turn; self.print = print
     }
@@ -120,8 +122,11 @@ private final class Scene: @unchecked Sendable {
         // a page that is just opening can leave no room at all for a moment
         let least = V2(max(1, Double(shot.w) * 0.1), max(1, Double(shot.h) * 0.1)), room = V2(max(least.x, shot.room.w), max(least.y, shot.room.h))
         let steady = min(room.x * k / max(2 * wide, 1), room.y * k / max(2 * tall, 1)), tight = min(room.x * k / max(box.w, 1), room.y * k / max(box.h, 1))
-        let sc = min(tight, steady * 1.32) * shot.camera.zoom
-        let at = shot.room.center - V2(0, (box.min.y + box.max.y) / 2 * sc)
+        let still = min(tight, steady * 1.32), sc = still * shot.camera.zoom, low = (box.min.y + box.max.y) / 2 * sc
+        // a wedge does not turn about its middle: it moves over as far as it would leave the picture
+        let half: Double = room.x * k / 2, onLeft: Double = -box.min.x * still - half, onRight: Double = box.max.x * still - half
+        let over: Double = max(0, onLeft) - max(0, onRight)
+        let at = V2(shot.room.center.x + over * shot.camera.zoom, shot.room.center.y - low)
         scale = Float(sc); mid = c.f; reach = Float(far) + 2
         eye = (c - away * dist).f
         dx = (right * (1 / sc)).f; dy = (up * (-1 / sc)).f
@@ -164,7 +169,7 @@ private final class Scene: @unchecked Sendable {
         let t: Float = max(0.42, mm * 1.05), gap = t * 1.06
         let wavy = prop.stock == .eflute || prop.stock == .bflute, brown = a.paper == .kraft
         let core = wavy || brown ? RGB(0xC39A68) : prop.stock == .board ? RGB(0xA7A9A4) : RGB(0xF3F0E8)
-        looks.append(Photo.Look(out: Photo.linear(a.paper.rgb), ink: Photo.linear(a.ink.rgb), inn: Photo.linear(prop.stock == .board ? RGB(0xB4B6B0) : a.paper.inside), core: Photo.linear(core),
+        looks.append(Photo.Look(out: Photo.linear(a.paper.rgb), ink: Photo.linear(prop.ink ?? a.ink.rgb), inn: Photo.linear(prop.stock == .board ? RGB(0xB4B6B0) : a.paper.inside), core: Photo.linear(core),
                                 kraft: brown ? 1 : prop.stock == .board ? 0.55 : 0.10, thick: t, wave: wavy ? (prop.stock == .eflute ? 3.3 : 6.4) : 0,
                                 wear: brown ? 0.34 : a.paper == .white ? 0.12 : 0.62, sheen: brown || prop.stock == .board ? 0.35 : 1))
         for (i, piece) in prop.rig.pieces.enumerated() {

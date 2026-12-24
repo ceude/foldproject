@@ -90,17 +90,22 @@ public final class Print: @unchecked Sendable {
     var sheets: [[Sheet]] = []
     var ink: [UInt8] = []
 
-    public init?(_ rig: Rig, _ art: Art) {
+    public convenience init?(_ rig: Rig, _ art: Art) {
         guard art.motif != .none else { return nil }
+        let scale = Photo.motifScale(rig)
+        self.init(rig) { _, _, b in art.shapes(over: b, scale: scale) }
+    }
+    /// Anything drawn on the flat pieces: asked for each panel by piece and number.
+    public init(_ rig: Rig, drawing: (Int, Int, Box2) -> (solid: [[V2]], soft: [[V2]])) {
         var area = 1.0
         for piece in rig.pieces { for p in piece.panels { let b = Box2(p.poly)!; area += (b.w + 3) * (b.h + 3) } }
-        let scale = Photo.motifScale(rig), k = min(5, (2_600_000 / area).squareRoot())
+        let k = min(5, (2_600_000 / area).squareRoot())
         dots = Float(k)
-        for piece in rig.pieces {
+        for (n, piece) in rig.pieces.enumerated() {
             var row: [Sheet] = []
-            for p in piece.panels {
+            for (m, p) in piece.panels.enumerated() {
                 let b = Box2(p.poly)!, o = b.min - V2(1.5, 1.5), w = Int((b.w + 3) * k) + 2, h = Int((b.h + 3) * k) + 2
-                let shapes = art.shapes(over: Box2(o, b.max + V2(1.5, 1.5)), scale: scale)
+                let shapes = drawing(n, m, Box2(o, b.max + V2(1.5, 1.5)))
                 var sum = [Float](repeating: 0, count: w * h)
                 if !shapes.solid.isEmpty { Self.fill(shapes.solid, o, k, w, h) { i, c in sum[i] = min(1, sum[i] + c) } }
                 for s in shapes.soft { Self.fill([s], o, k, w, h) { i, c in sum[i] += (1 - sum[i]) * 0.45 * c } }

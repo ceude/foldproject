@@ -24,9 +24,6 @@ public enum Still {
         ]
     }()
 
-    /// The box on the icon.
-    public static let icon = [Stand(BoxSpec(.gift, 100, 100, 62, lid: 34), Art(.rose), fold: 0.87)]
-
     /// Boxes that come with the full version.
     public static let paid: [Stand] = [
         Stand(BoxSpec(.mailer, 190, 130, 56, stock: .eflute), Art(.kraft), fold: 0.86, x: -36, y: 74, turn: 4),

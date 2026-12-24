@@ -153,7 +153,8 @@ public enum Drafter {
         let bend = 2 * half / Double(n), cell = 2 * radius * sin(half / Double(n))
         var z = [0.0]
         for i in 0..<n { z.append(z[i] - cell * sin((Double(i) - Double(n - 1) / 2) * bend)) }
-        let deep = min(s.w * 0.17, s.h * 0.22), k = deep / sag, l = s.h / 2
+        // Deeper curves than the box is thick would leave the ends gaping, so both go together.
+        let k = min(0.96, s.h * 0.3 / sag), l = s.h / 2
         // one strip of a face, its left edge at x0. `m` counts along the face.
         func strip(_ m: Int, _ x0: Double) -> [V2] { [V2(x0, -l + k * z[m]), V2(x0 + cell, -l + k * z[m + 1]), V2(x0 + cell, l - k * z[m + 1]), V2(x0, l - k * z[m])] }
         func add(_ poly: [V2], _ parent: Int, _ hinge: (V2, V2), _ fold: Double, _ a: Double, _ b: Double, _ part: Part = .face, soft: Bool, layer: Double = 0) -> Int {
@@ -289,15 +290,22 @@ public enum Drafter {
         let up = atan2(s.h, inr), a = 2 * Double.pi / Double(n)
         let n1 = V3(sin(up), 0, cos(up)), n2 = V3(sin(up) * cos(a), sin(up) * sin(a), cos(up))
         let turn = acos(clamp(n1.dot(n2), -1, 1)) * 180 / .pi
-        let edge = (slant * slant + l * l / 4).squareRoot(), tw = min(tabWidth(edge, l), 12), hole = min(2.5, l * 0.03)
+        let edge = (slant * slant + l * l / 4).squareRoot(), hole = min(2.5, l * 0.03)
+        // the face next door, on which the tab is glued: its angles at the top and at the base
+        let top = 2 * atan2(l / 2, slant), base = atan2(slant, l / 2)
         for i in 0..<n {
             let c = V2(l / 2, slant - max(10, hole * 5) * slant / max(slant, 1))
             let holes = slant > 45 ? [Array(Poly.arc(c, hole, 0, 2 * .pi, steps: 20).dropLast())] : []
             let wall = p.add(r, side: i, [V2(0, 0), V2(l, 0), V2(l / 2, slant)], fold: 180 - up * 180 / .pi, 0.08, 0.95, holes: holes)
             // the tab stops short of the holes for the ribbon
             let stop = min(edge * 0.2, 18), corner = 360 - (180 - 360 / Double(n)) - 2 * atan2(slant, l / 2) * 180 / .pi
-            let low = 1 / tan(rad(clamp(corner - 4, 15, 60)))
-            p.add(wall, side: 1, [V2(stop, 0), V2(edge - 2, 0), V2(edge - 2 - tw * low, tw), V2(stop + tw, tw)], fold: turn, 0.05, 0.6, .glue, layer: 1)
+            let room: Double = 1 / tan(rad(clamp(corner - 4, 15, 60))), low: Double = max(room, 1.08 / tan(base))
+            let high: Double = top < 1.4 ? max(1, 1.12 / tan(top)) : 1
+            // it gets narrower where it would look out on the other side
+            let most: Double = (edge - 2 - stop) * 0.9 / (low + high), usual: Double = min(tabWidth(edge, l), 12)
+            let tw: Double = min(usual, most), from: Double = max(stop, high * 0.6)
+            let shape: [V2] = [V2(from, 0), V2(edge - 2, 0), V2(edge - 2 - tw * low, tw), V2(from + tw * high, tw)]
+            p.add(wall, side: 1, shape, fold: turn, 0.05, 0.6, .glue, layer: 1)
         }
         return p
     }

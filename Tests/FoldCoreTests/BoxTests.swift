@@ -20,6 +20,27 @@ func specs(_ id: StyleID, _ n: Int = 24) -> [BoxSpec] {
     } + Fits.of(id).map { var s = i.start; s.w = $0.w; s.h = $0.h; if $0.d > 0 { s.d = $0.d }; return s }
 }
 
+/// The smallest and the largest a box can be, all measures at once and one by one.
+func edges(_ id: StyleID) -> [BoxSpec] {
+    let i = Catalog.info(id)
+    var all: [BoxSpec] = []
+    for low in [true, false] {
+        var s = i.start
+        for d in i.dims { s[d.field] = low ? d.range.lowerBound : d.range.upperBound }
+        all.append(Limits.fix(s))
+        for d in i.dims { var s = i.start; s[d.field] = low ? d.range.lowerBound : d.range.upperBound; all.append(Limits.fix(s)) }
+    }
+    return all
+}
+/// How far a point is outside of a shape.
+func away(_ v: V2, _ p: [V2]) -> Double {
+    if Poly.contains(p, v) { return 0 }
+    return p.indices.map { i in
+        let a = p[i], d = p[(i + 1) % p.count] - a, t = clamp((v - a).dot(d) / max(1e-9, d.dot(d)), 0, 1)
+        return (v - (a + d * t)).length
+    }.min() ?? .infinity
+}
+
 func samples(_ p: [V2], _ n: Int = 9) -> [V2] {
     let b = Box2(p)!
     var out: [V2] = []
@@ -75,6 +96,29 @@ final class BoxTests: XCTestCase {
             } }
         }
     }
+    /// Looking into a finished pillow box from its end, there is a flap everywhere, and no flap sticks out.
+    func testPillowIsClosed() {
+        for s in specs(.pillow, 40) + edges(.pillow) {
+            let rig = Rig(Drafter.build(s)), piece = rig.pieces[0], m = rig.moves(at: 1, hand: 0.55)[0]
+            var lo = V3(.infinity, .infinity, .infinity), hi = lo * -1, longest = 0.0
+            for (j, p) in piece.panels.enumerated() where p.part == .face { for v in p.poly {
+                let q = m[j](V3(v.x, v.y, 0))
+                lo = V3(min(lo.x, q.x), min(lo.y, q.y), min(lo.z, q.z)); hi = V3(max(hi.x, q.x), max(hi.y, q.y), max(hi.z, q.z)); longest = max(longest, abs(q.y))
+            } }
+            var flaps: [[V2]] = []
+            for (j, p) in piece.panels.enumerated() where p.part == .flap {
+                let at = p.poly.map { m[j](V3($0.x, $0.y, 0)) }
+                for q in at { XCTAssertLessThan(abs(q.y), longest + 0.5, "a flap sticks out of \(s)") }
+                if at[0].y > 0 { flaps.append(at.map { V2($0.x, $0.z) }) }
+            }
+            let mid = (lo + hi) * 0.5
+            for i in 1..<16 { for up in [-0.6, -0.3, 0, 0.3, 0.6] {
+                let x = lo.x + (hi.x - lo.x) * Double(i) / 16, r = (x - mid.x) / (hi.x - lo.x) * 2
+                let z = mid.z + up * (1 - r * r) * (hi.z - lo.z) / 2
+                XCTAssertTrue(flaps.contains { away(V2(x, z), $0) < 0.3 }, "a hole at \(i), \(up) in \(s)")
+            } }
+        }
+    }
     func testGlueTabsLand() {
         for id in StyleID.allCases where id != .round { for s in specs(id) {
             let rig = Rig(Drafter.build(s)), m = rig.moves(at: 1)
@@ -89,6 +133,25 @@ final class BoxTests: XCTestCase {
                 XCTAssertTrue(lands, "\(id) \(piece.name): tab \(j) hangs in the air for \(s)")
             } }
         } }
+    }
+
+    /// No glue tab looks out from behind the face it is glued to, at any size.
+    func testGlueTabsStayHidden() {
+        var worst: [StyleID: (Double, String)] = [:]
+        for id in StyleID.allCases where id != .round && id != .envelope { for s in specs(id, 40) + edges(id) {
+            let rig = Rig(Drafter.build(s)), m = rig.moves(at: 1)
+            for (i, piece) in rig.pieces.enumerated() { for (j, p) in piece.panels.enumerated() where p.part == .glue {
+                // how far the worst corner is from the nearest face it could be glued to
+                let out = p.poly.map { c in
+                    piece.panels.indices.filter { $0 != j && piece.panels[$0].part != .glue }.map { k in
+                        let q = m[i][j](V3(c.x, c.y, 0)), mk = m[i][k], d = q - mk.o, z = d.dot(mk.ez), v = V2(d.dot(mk.ex), d.dot(mk.ey))
+                        return abs(z) < 1.5 + s.stock.mm ? away(v, piece.panels[k].poly) : 999
+                    }.min() ?? 999
+                }.max() ?? 0
+                if out > (worst[id]?.0 ?? 0) { worst[id] = (out, "\(piece.name) tab \(j) of \(s)") }
+            } }
+        } }
+        for (id, w) in worst.sorted(by: { $0.value.0 > $1.value.0 }) { XCTAssertLessThan(w.0, 0.6, "\(id): \(w.1)") }
     }
 
     /// What the size says fits inside: a block of that size touches no wall.

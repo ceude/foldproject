@@ -13,3 +13,5 @@ envelope|-screen studio -style envelope|5
 mailer|-screen studio -style mailer|5
 owner|-screen export -style bag -owner YES|5
 tour|-screen tour|45
+pull|-screen pull|7
+shirt|-screen studio -style pillow -fit tshirt|5

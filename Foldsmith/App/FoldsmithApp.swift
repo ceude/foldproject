@@ -25,18 +25,25 @@ import SwiftUI
     static var style: StyleID { UserDefaults.standard.string(forKey: "style").flatMap(StyleID.init(rawValue:)) ?? .gift }
     @ViewBuilder static func view(_ s: String) -> some View {
         switch s {
-        case "studio", "export", "along": page(s, style)
+        case "studio", "export", "along": page(s, box)
         case "tour": Tour()
+        case "pull": Pulled()
         case "pay": PaywallView()
         case "settings": SettingsView()
         default: HomeView()
         }
     }
-    @ViewBuilder static func page(_ s: String, _ id: StyleID) -> some View {
+    /// The box to show, in one of the ready-made sizes if asked for: -fit tshirt
+    private static var box: Project {
+        let name = UserDefaults.standard.string(forKey: "fit")
+        if let f = Fits.all.first(where: { (f: Fit) -> Bool in f.name == name }) { return Project(spec: f.spec, art: Catalog.art(f.style)) }
+        return Catalog.fresh(style)
+    }
+    @ViewBuilder static func page(_ s: String, _ p: Project) -> some View {
         switch s {
-        case "studio": NavigationStack { StudioView(Catalog.fresh(id)) }
-        case "export": ExportView(bench: Bench(Catalog.fresh(id)))
-        default: FoldAlongView(bench: Bench(Catalog.fresh(id)))
+        case "studio": NavigationStack { StudioView(p) }
+        case "export": ExportView(bench: Bench(p))
+        default: FoldAlongView(bench: Bench(p))
         }
     }
 }
@@ -48,12 +55,23 @@ private struct Tour: View {
     var body: some View {
         let all = Catalog.all.count * Tour.pages.count
         Group {
-            if at < all { Demo.page(Tour.pages[at % 3], Catalog.all[at / 3].id).id(at) }
+            if at < all { Demo.page(Tour.pages[at % 3], Catalog.fresh(Catalog.all[at / 3].id)).id(at) }
             else { VStack { Text(verbatim: "Tour done, \(all) pages").font(.ruler(28)); StillPhoto(stands: Still.window, paper: Shade.table) } }
         }
         .task {
             while at < all { try? await Task.sleep(for: .milliseconds(500)); at += 1 }
         }
+    }
+}
+
+/// The page with the offer, always changing its height, as when a finger pulls it: -screen pull
+private struct Pulled: View {
+    var body: some View {
+        TimelineView(.animation) { t in PaywallView().padding(.top, low(t.date)) }
+    }
+    private func low(_ d: Date) -> CGFloat {
+        let t: Double = d.timeIntervalSinceReferenceDate * 5
+        return CGFloat(40 + 40 * sin(t))
     }
 }
 #endif

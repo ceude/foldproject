@@ -156,7 +156,7 @@ public enum Limits {
         var s = s
         for f in Catalog.info(s.style).dims { s[f.field] = clamp(s[f.field].isFinite ? s[f.field] : f.range.lowerBound, f.range.lowerBound, f.range.upperBound) }
         switch s.style {
-        case .pillow: s.d = min(s.d, s.w * 0.6)
+        case .pillow: s.d = min(s.d, s.w * 0.6, s.h * 0.75)
         case .cone: if max(s.w, s.d) < 20 { s.w = 20 }; if abs(s.w - s.d) < 0.5 { s.d = s.w }
         case .popcorn: s.lid = min(s.lid, s.h * 0.6)
         case .pyramid: s.h = max(s.h, s.w * 0.25)

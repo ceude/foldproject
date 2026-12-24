@@ -87,9 +87,16 @@ public struct Rig: Sendable {
             let k = ease((t - p.from) / max(0.0001, p.to - p.from)), d = p.hinge.1 - p.hinge.0
             let side = d.cross(Poly.middle(p.poly) - p.hinge.0) >= 0 ? 1.0 : -1.0
             let size: Double = abs(p.angle), upright = size > 60 && size < 120, onBase = piece.panels[p.parent].parent < 0
-            let free = !p.soft && p.part != .glue && upright && onBase
+            let free = !p.soft && p.part != .glue && upright && onBase && piece.joins.isEmpty // not one strip of a curved flap
             let dice: Int = (m.count &* 37 &+ i &* 17) % 11, shift: Double = Double(dice) / 5 - 1
-            let off: Double = free && hand > 0 ? hand * shift : 0
+            // long walls are off by less, or the tabs behind them would come through
+            var off = 0.0
+            if free && hand > 0 {
+                let u: V2 = d.unit
+                var reach = 60.0
+                for v in p.poly { reach = max(reach, abs(u.cross(v - p.hinge.0))) }
+                off = hand * shift * 60 / reach
+            }
             let turn = Move.around(V3(d.x, d.y, 0), rad(p.angle + off) * k * side, at: V3(p.hinge.0.x, p.hinge.0.y, 0))
             m.append(m[p.parent].after(turn))
         }

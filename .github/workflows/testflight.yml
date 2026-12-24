@@ -1,14 +1,11 @@
 name: TestFlight
 # Run by hand: archives the app, signs it with Apple's cloud signing and uploads it to TestFlight.
 # Needs the repository secrets ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_P8 (App Store Connect API team key, Admin).
-# A push that changes this file only tests the archive; it never uploads.
+# Nothing here starts by itself: a push costs no minutes.
 on:
   workflow_dispatch:
     inputs:
       runner: { type: choice, options: [macos-26-intel, macos-26, xcode-27], default: macos-26-intel, description: 'both macos-26 machines have the same Xcode; the Intel ones are free sooner; xcode-27 machines are rare' }
-  push:
-    branches: [main]
-    paths: ['.github/workflows/testflight.yml']
 concurrency: { group: testflight, cancel-in-progress: false }
 permissions: { contents: read }
 jobs:
