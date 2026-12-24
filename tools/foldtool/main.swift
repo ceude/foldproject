@@ -7,6 +7,7 @@ import Film
 //   photo  <folder> style width zoom yaw pitch fold ground      one box; ground is mat, clear or a colour
 //   film   - tall|wide scale from step [to]                     the opening as raw pictures on standard output
 //   plates <folder> [name...]                                   every box alone on nothing but its shadow, the group of the offer and the first picture of the opening
+//   store  <folder> [scale] [header|search]                     the pictures for the App Store page and the search results
 //   touch                                                       how close the boxes in the opening come to each other
 //   fits   <folder> [style...]                                  every ready-made and every extreme size, finished
 //   icon   <folder> [size]                                      the icon of the app
@@ -109,6 +110,8 @@ case "plates":
         p.w = Int(n * k); p.h = Int(n * k); p.ground = .clear; p.led!.at = V2(n * k / 2, n * k / 2)
         save(p.take(), name)
     }
+case "store":
+    for c in [Store.header, Store.search] where a.count < 4 || a.contains(c.name) { save(Store.shot(c, arg(2, 1)).take(), c.name) }
 case "touch":
     var least: [String: (gap: Double, t: Double)] = [:], floor = 0.0
     for f in 0..<Int(Opening.seconds * 60) {
@@ -117,6 +120,7 @@ case "touch":
     }
     print(String(format: "lowest point %.2f mm", floor))
     for (k, v) in least.sorted(by: { $0.value.gap < $1.value.gap }) { print(k, v.gap < 0 ? "CUTS" : String(format: "%.1f mm", v.gap), String(format: "at %.2f s", v.t)) }
+    for c in [Store.header, Store.search] { for q in Store.gaps(c) where q.gap < 60 { print(c.name + ":", q.pair, q.gap < 0 ? "CUTS" : String(format: "%.1f mm", q.gap)) } }
     for q in Touch.pairs(Still.paid) { print("offer:", q.pair, q.gap < 0 ? "CUTS" : String(format: "%.1f mm", q.gap)) }
 case "files":
     for i in Catalog.all where a.contains(i.id.rawValue) {

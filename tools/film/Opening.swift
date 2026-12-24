@@ -29,7 +29,7 @@ public enum Opening {
         actor("pillow", Stand(BoxSpec(.pillow, 78, 27, 112), Art(.white, .dots, .rose), x: 118, y: -44, turn: 62), 1.52, 2.68, begin: 0.55),
         actor("round", Stand(BoxSpec(.round, 122, 0, 52, lid: 20), Art(.cream, .waves, .rose), x: -44, y: 152, z: top, turn: 30), 1.66, 2.84, begin: 1),
     ]
-    private static let across = 78.0, high = 50.0, lid = Rig(Drafter.build(BoxSpec(.gift, across, across, high, lid: 20)))
+    static let across = 78.0, high = 50.0, lid = Rig(Drafter.build(BoxSpec(.gift, across, across, high, lid: 20)))
 
     static func part(_ t: Double, _ a: Double, _ b: Double) -> Double { min(1, max(0, (t - a) / (b - a))) }
     static func soft(_ x: Double) -> Double { x * x * x * (x * (6 * x - 15) + 10) }

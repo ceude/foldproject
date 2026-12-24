@@ -2,6 +2,8 @@
 #   connect.py check                 reads and says what is missing
 #   connect.py texts                 texts, categories, age rating, price, countries, build, in-app purchase
 #   connect.py fill <picture folder> the same and the pictures
+#   connect.py art <picture folder>  the header of the page and the picture among the search results
+#   connect.py rules                 what Apple accepts for those two
 # The log of a public repository can be read by anyone: nothing personal and no key is ever printed.
 import base64, hashlib, json, os, re, sys, time, urllib.error, urllib.request
 from cryptography.hazmat.primitives import hashes, serialization
@@ -91,7 +93,7 @@ def check():
         for s in sets:
             got = every("/v1/appScreenshotSets/%s/appScreenshots" % s["id"])
             shots[s["attributes"]["screenshotDisplayType"]] = "%d (%s)" % (len(got), ",".join(sorted({(g["attributes"].get("assetDeliveryState") or {}).get("state", "?") for g in got})))
-        print("  page", x["locale"], {k: len(x[k] or "") for k in ("description", "keywords", "promotionalText")}, "support:", x["supportUrl"], shots)
+        print("  page", x["locale"], {k: len(x[k] or "") for k in ("description", "keywords", "promotionalText")}, "support:", x["supportUrl"], shots, {k: [p["attributes"].get("state") for p in placed(l["id"], k)] for k in ART})
     for l in every("/v1/appInfos/%s/appInfoLocalizations" % I): x = l["attributes"]; print("  name", x["locale"], x["name"], "|", x["subtitle"], "|", x["privacyPolicyUrl"])
     for c in ("primaryCategory", "secondaryCategory"):
         try: d = get("/v1/appInfos/%s/%s" % (I, c))["data"]
@@ -197,23 +199,47 @@ def fill(folder):
         return "%d languages" % len(IAP)
     step("purchase, texts", words)
 
-ART = (("header", "PRODUCT_PAGE_HEADER_ASSET"), ("search", "APP_STORE_SEARCH_RESULTS_ASSET"))
+ART = {"header": "PRODUCT_PAGE_HEADER_ASSET", "search": "APP_STORE_SEARCH_RESULTS_ASSET"}
+def placed(page, kind): return every("/v1/appStoreVersionLocalizations/%s/placements?filter[placementType]=%s" % (page, ART[kind]))
+def art(folder):
+    """The header above the page and the picture among the search results, for every language."""
+    library = get("/v1/apps/%s/assetLibrary" % A)["data"]["id"]; there = every("/v1/appAssetLibraries/%s/images?filter[category]=CREATIVE_ASSETS&limit=200" % library)
+    pages = {l["attributes"]["locale"]: l["id"] for l in every("/v1/appStoreVersions/%s/appStoreVersionLocalizations" % V)}
+    def picture(file):
+        """Into the library, unless the same picture is there already, and wait until Apple has looked at it."""
+        data = open(os.path.join(folder, file), "rb").read(); name = "%s %s" % (file.rsplit(".", 1)[0], hashlib.md5(data).hexdigest()[:8])
+        p = next((x for x in there if x["attributes"].get("referenceName") == name and x["attributes"]["state"] not in ("AWAITING_UPLOAD", "FAILED", "ARCHIVED", "REJECTED")), None)
+        if not p:
+            p = make("appAssetLibraryImages", {"category": "CREATIVE_ASSETS", "fileName": file, "fileSize": len(data), "referenceName": name}, assetLibrary=ref("appAssetLibraries", library))
+            for o in p["attributes"]["uploadOperations"]:
+                q = urllib.request.Request(o["url"], method=o["method"], data=data[o["offset"]:o["offset"] + o["length"]], headers={h["name"]: h["value"] for h in o["requestHeaders"]})
+                urllib.request.urlopen(q, timeout=120).read()
+            change("appAssetLibraryImages", p["id"], {"uploaded": True})
+        for _ in range(40):
+            a = get("/v1/appAssetLibraryImages/" + p["id"])["data"]["attributes"]
+            if a["state"] not in ("AWAITING_UPLOAD", "UPLOAD_COMPLETE"): break
+            time.sleep(3)
+        if a["state"] == "FAILED": raise Refused("%s: %s" % (file, a.get("stateDetails")))
+        return p["id"], a["state"]
+    ids = {}
+    def load(file): ids[file], state = picture(file); return state
+    for file in ["header.png"] + ["search-%s.jpg" % l for l in LOCALES]: step("picture " + file, lambda: load(file))
+    for l in LOCALES:
+        for kind, file in (("header", "header.png"), ("search", "search-%s.jpg" % l)):
+            def place():
+                if file not in ids: raise Refused("no picture")
+                for old in placed(pages[l], kind): call("DELETE", "/v1/appAssetLibraryPlacements/" + old["id"])
+                return make("appAssetLibraryPlacements", {"placementType": ART[kind], "placementGroup": "DEFAULT_PROFILE"}, image=ref("appAssetLibraryImages", ids[file]), appStoreVersionLocalization=ref("appStoreVersionLocalizations", pages[l]))["attributes"].get("state")
+            step("%s %s" % (kind, l), place)
 def rules():
-    """What Apple accepts for the header and the search results, word for word."""
+    """What Apple accepts for the two."""
     for d in every("/v1/appAssetLibraryRefData"):
-        t = json.dumps(d["attributes"], sort_keys=True)
-        print("rules", d["id"], len(t))
-        def walk(x, path=""):
-            if isinstance(x, dict):
-                if any(isinstance(v, str) and v in [k for _, k in ART] for v in x.values()) or any(k in [a for _, a in ART] for k in x): print("  ", path, json.dumps(x)[:3000])
-                else: [walk(v, path + "/" + k) for k, v in x.items()]
-            elif isinstance(x, list):
-                if any(isinstance(v, str) and v in [k for _, k in ART] for v in x): print("  ", path, x)
-                else: [walk(v, path + "[%d]" % i) for i, v in enumerate(x)]
-        walk(d["attributes"]); print("  whole:", t[:12000])
-    print("library", get("/v1/apps/%s/assetLibrary" % A)["data"]["id"] and "there")
+        for k in ("imageSpecs", "videoSpecs"):
+            for x in d["attributes"][k]:
+                if set(ART.values()) & set(x["compatiblePlacementTypes"]): print(k, json.dumps(x))
 
 if sys.argv[1] == "rules": rules(); sys.exit()
+if sys.argv[1] == "art": art(sys.argv[2])
 if sys.argv[1] == "fill": fill(sys.argv[2])
 if sys.argv[1] == "texts": fill(None)
 check()

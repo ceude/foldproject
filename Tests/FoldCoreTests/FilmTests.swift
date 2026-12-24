@@ -21,6 +21,10 @@ final class FilmTests: XCTestCase {
         XCTAssertEqual(end.count, 7)
         for (a, b) in zip(end, later) { XCTAssertEqual((a.prop.at - b.prop.at).length, 0, accuracy: 0.05, a.name); XCTAssertEqual(a.prop.fold, b.prop.fold, accuracy: 0.001, a.name) }
     }
+    /// What lies on something else touches it, everything else keeps its distance.
+    func testTheBoxesOnTheAppStorePageStandFree() {
+        for c in [Store.header, Store.search] { for p in Store.gaps(c) { XCTAssertGreaterThan(p.gap, ["box / lid", "large / round"].contains(p.pair) ? 0 : 4, c.name + ": " + p.pair) } }
+    }
     func testTheGroupOfTheOfferStandsFree() {
         for p in Touch.pairs(Still.paid) { XCTAssertGreaterThan(p.gap, 4, p.pair) }
     }

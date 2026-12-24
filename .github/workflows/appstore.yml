@@ -1,6 +1,6 @@
 name: App Store
 # Run by hand. "screens" photographs the app in seven languages, "check" says what the App Store page still lacks,
-# "texts" writes texts and settings into it, "fill" the pictures as well. Nothing here submits the app for review.
+# "texts" writes texts and settings into it, "fill" the pictures as well, "art" the header and the search results. Nothing here submits the app for review.
 # No artifacts: pictures go to branches, so the Actions storage stays empty.
 on:
   workflow_dispatch:
@@ -19,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
-        if: inputs.what == 'fill'
+        if: inputs.what == 'fill' || inputs.what == 'art'
         with: { ref: store, path: pictures }
       - run: pip install -q cryptography && python3 release/store/connect.py ${{ inputs.what }} pictures
         env:
