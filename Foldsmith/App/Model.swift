@@ -8,11 +8,14 @@ enum Unit: String, CaseIterable, Codable, Sendable {
     var sign: String { switch self { case .mm: "mm"; case .cm: "cm"; case .inch: "in" } }
     /// Without the unit, with the decimal sign of the language.
     func text(_ v: Double) -> String {
-        (v / mm).formatted(.number.precision(.fractionLength(0...(self == .mm ? 0 : self == .cm ? 1 : 2))).grouping(.never))
+        let most: Int
+        switch self { case .mm: most = 0; case .cm: most = 1; case .inch: most = 2 }
+        let style = FloatingPointFormatStyle<Double>().precision(.fractionLength(0...most)).grouping(.never), n: Double = v / mm
+        return n.formatted(style)
     }
     func full(_ v: Double) -> String { text(v) + " " + sign }
     func full(_ a: Double, _ b: Double) -> String { text(a) + " × " + full(b) }
-    func full(_ v: V3) -> String { v.z < 2 ? full(v.x, v.y) : text(v.x) + " × " + text(v.y) + " × " + full(v.z) }
+    func full(_ v: V3) -> String { v.z < 2 ? full(v.x, v.y) : "\(text(v.x)) × \(full(v.y, v.z))" }
     /// Reads "12,5" and "12.5".
     func read(_ s: String) -> Double? { Double(s.replacingOccurrences(of: ",", with: ".").trimmingCharacters(in: .whitespaces)).map { $0 * mm } }
     func snapped(_ v: Double) -> Double { (v / mm / step).rounded() * step * mm }
@@ -33,8 +36,10 @@ struct Project: Codable, Hashable, Identifiable {
 
     init() {
         let d = UserDefaults.standard, metric = Locale.current.measurementSystem != .us
-        unit = d.string(forKey: "unit").flatMap(Unit.init) ?? (metric ? .mm : .inch)
-        sheet = d.string(forKey: "sheet").flatMap(Sheet.init) ?? (["US", "CA", "MX", "PH", "CL", "CO"].contains(Locale.current.region?.identifier ?? "") ? .letter : .a4)
+        let place: String = Locale.current.region?.identifier ?? "", letter: Set<String> = ["US", "CA", "MX", "PH", "CL", "CO"]
+        let usual: Unit = metric ? .mm : .inch, page: Sheet = letter.contains(place) ? .letter : .a4
+        unit = Unit(rawValue: d.string(forKey: "unit") ?? "") ?? usual
+        sheet = Sheet(rawValue: d.string(forKey: "sheet") ?? "") ?? page
         if let data = d.data(forKey: "boxes"), let b = try? JSONDecoder().decode([Project].self, from: data) { boxes = b }
     }
     private func keep(_ v: some Encodable, _ key: String) { if let d = try? JSONEncoder().encode(v) { UserDefaults.standard.set(d, forKey: key) } }

@@ -29,9 +29,10 @@ jobs:
           X=$(ls -d /Applications/Xcode_2[67]*.app | grep -vi 'candidate\|beta' | sort -V | tail -n 1); sudo xcode-select -s "$X"
           set +e
           xcodebuild build -project Foldsmith.xcodeproj -scheme Foldsmith -configuration Debug -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath dd CODE_SIGNING_ALLOWED=NO ARCHS=$(uname -m) SWIFT_OPTIMIZATION_LEVEL=-O > build.log 2>&1
+            -derivedDataPath dd CODE_SIGNING_ALLOWED=NO ARCHS=$(uname -m) SWIFT_OPTIMIZATION_LEVEL=-O \
+            OTHER_SWIFT_FLAGS='-continue-building-after-errors -Xfrontend -warn-long-expression-type-checking=400' > build.log 2>&1
           R=$?
-          { echo "$X exit $R"; grep -E "error:|warning: .*(Foldsmith|deprecated)|BUILD" build.log | sort -u | head -80; } > shots/build.txt
+          { echo "$X exit $R"; grep -E "error:|warning: .*(Foldsmith|deprecated)|took [0-9]+ms|BUILD" build.log | sort -u | head -80; } > shots/build.txt
           cat shots/build.txt; exit $R
       - name: Screenshots
         run: |

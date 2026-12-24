@@ -19,9 +19,9 @@ struct PaywallView: View {
                     line(loc("pay.updates"))
                 }
                 if let note = shop.note { Text(note).font(.subheadline).foregroundStyle(Theme.cut).fixedSize(horizontal: false, vertical: true) }
-                Button { Task { await shop.buy(); if shop.unlocked { dismiss() } } } label: { Text(shop.price.map { loc("pay.buy", $0) } ?? loc("pay.buy.plain")) }.buttonStyle(Solid()).disabled(shop.busy)
+                Button { buy() } label: { Text(offer) }.buttonStyle(Solid()).disabled(shop.busy)
                 Text(loc("pay.once")).font(.footnote).foregroundStyle(Theme.soft).multilineTextAlignment(.center).frame(maxWidth: .infinity)
-                Button { Task { await shop.restore(); if shop.unlocked { dismiss() } } } label: { Text(loc("pay.restore")).font(.subheadline.weight(.medium)).foregroundStyle(Theme.ink).frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle()) }.buttonStyle(Press()).disabled(shop.busy)
+                Button { restore() } label: { Text(loc("pay.restore")).font(.subheadline.weight(.medium)).foregroundStyle(Theme.ink).frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle()) }.buttonStyle(Press()).disabled(shop.busy)
             }
             .padding(.horizontal, Theme.side).padding(.top, 20)
             // the words and buttons first, the picture takes what is left
@@ -31,6 +31,12 @@ struct PaywallView: View {
         .background(Color.white)
         .task { await shop.load() }
     }
+    private var offer: String {
+        if let p = shop.price { return loc("pay.buy", p) }
+        return loc("pay.buy.plain")
+    }
+    private func buy() { Task { await shop.buy(); if shop.unlocked { dismiss() } } }
+    private func restore() { Task { await shop.restore(); if shop.unlocked { dismiss() } } }
     private func line(_ t: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 11) {
             Image(systemName: "checkmark").font(.system(size: 14, weight: .bold)).foregroundStyle(Theme.cut)

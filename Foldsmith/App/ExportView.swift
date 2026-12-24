@@ -12,15 +12,23 @@ struct ExportView: View {
     @State private var format = Format.svg
     @State private var pay = false
     @State private var file: SharedFile?
-    enum Format: String, CaseIterable { case svg, dxf }
+    enum Format: String, CaseIterable {
+        case svg, dxf
+        var name: String { rawValue.uppercased() }
+    }
+    private var formats: [(Format, String)] { Format.allCases.map { (f: Format) -> (Format, String) in (f, f.name) } }
 
-    private var options: PageOptions { PageOptions(sheet: library.sheet, outside: outside || colour, art: colour ? bench.art : nil) }
+    private var options: PageOptions {
+        let art: Art? = colour ? bench.art : nil
+        return PageOptions(sheet: library.sheet, outside: outside || colour, art: art)
+    }
+    private var ways: [(Bool, String)] { [(false, loc("export.print")), (true, loc("export.cut"))] }
     private var open: Bool { cutter ? shop.unlocked : shop.can(bench.spec.style) }
 
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                Choice(items: [(false, loc("export.print")), (true, loc("export.cut"))], value: $cutter)
+                Choice(items: ways, value: $cutter)
                 Button { dismiss() } label: { Image(systemName: "xmark").font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink).frame(width: 44, height: 44).contentShape(Rectangle()) }.buttonStyle(Press()).accessibilityLabel(loc("close"))
             }
             .padding(.leading, Theme.side).padding(.trailing, 10).padding(.top, 16).padding(.bottom, 12)
@@ -38,7 +46,8 @@ struct ExportView: View {
     // MARK: on paper
 
     private var printer: some View {
-        let plan = Printer.plan(bench.rig.pieces, options), n = plan.pages.count
+        let plan = Printer.plan(bench.rig.pieces, options), n = plan.pages.count, sheet = library.sheet.name
+        let pages: String = n == 1 ? loc("export.page", sheet) : loc("export.pages", "\(n)", sheet)
         return VStack(alignment: .leading, spacing: 0) {
             ScrollView(.horizontal) {
                 HStack(alignment: .center, spacing: 14) {
@@ -50,17 +59,14 @@ struct ExportView: View {
             .background { Mat3() }
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Head(n == 1 ? loc("export.page", library.sheet.name) : loc("export.pages", "\(n)", library.sheet.name))
+                    Head(pages)
                     Text(loc(plan.taped ? "export.taped" : "export.scale")).font(.subheadline).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true)
                 }
                 ScrollView(.horizontal) {
                     HStack(spacing: 8) {
                         ForEach(Sheet.allCases, id: \.self) { s in
-                            let on = library.sheet == s
-                            Button { Haptic.tick(); library.sheet = s } label: {
-                                Text(s.name).font(.ruler(17, .medium, .subheadline)).foregroundStyle(on ? .white : Theme.ink).padding(.horizontal, 14).frame(minHeight: 38).background(on ? Theme.ink : Theme.wash, in: RoundedRectangle(cornerRadius: 9)).frame(minHeight: 44)
-                            }
-                            .buttonStyle(Press()).accessibilityAddTraits(on ? .isSelected : [])
+                            Button { Haptic.tick(); library.sheet = s } label: { Chip(text: s.name, on: library.sheet == s, side: 14, tall: 38) }
+                                .buttonStyle(Press()).chosen(library.sheet == s)
                         }
                     }
                     .padding(.horizontal, Theme.side)
@@ -76,16 +82,17 @@ struct ExportView: View {
     // MARK: on a machine
 
     private var machine: some View {
-        let size = bench.flat, mats = Files.mats(bench.rig.pieces)
+        let size = bench.flat, first = Files.mats(bench.rig.pieces).first
+        let mat: String = loc(first.map { "mat." + $0.rawValue } ?? "mat.none")
         return VStack(alignment: .leading, spacing: 0) {
             NetPicture(pieces: bench.rig.pieces, paper: bench.art.paper, unit: library.unit, perforate: perforate).frame(height: 252).background(Theme.mat, ignoresSafeAreaEdges: []).clipped()
             VStack(alignment: .leading, spacing: 16) {
-                Choice(items: Format.allCases.map { ($0, $0 == .svg ? "SVG" : "DXF") }, value: $format)
+                Choice(items: formats, value: $format)
                 Text(loc(format == .svg ? "export.svg.note" : "export.dxf.note")).font(.subheadline).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true)
                 Option(title: loc("export.perforate"), note: loc("export.perforate.note"), on: $perforate)
                 VStack(spacing: 0) {
                     Fact(name: loc("export.width"), value: library.unit.full(size.x, size.y))
-                    Fact(name: loc("export.mat"), value: mats.first.map { loc("mat." + $0.rawValue) } ?? loc("mat.none"))
+                    Fact(name: loc("export.mat"), value: mat)
                 }
             }
             .padding(.horizontal, Theme.side).padding(.top, 18).padding(.bottom, 20)
@@ -97,11 +104,11 @@ struct ExportView: View {
     private var foot: some View {
         Group {
             if !open { Button { pay = true } label: { Label(loc("export.unlock"), systemImage: "lock.fill") }.buttonStyle(Solid()) }
-            else if cutter { Button { share(cutting: true) } label: { Text(loc("export.share", format == .svg ? "SVG" : "DXF")) }.buttonStyle(Solid()) }
+            else if cutter { Button { share(cutting: true) } label: { Text(loc("export.share", format.name)) }.buttonStyle(Solid()) }
             else {
                 HStack(spacing: 10) {
                     Button { share(cutting: false) } label: { Text("PDF") }.buttonStyle(Outline()).frame(width: 112)
-                    Button { if let u = pdf() { Device.print(u, bench.spec.style.title, library.sheet); shop.thank() } } label: { Text(loc("export.go")) }.buttonStyle(Solid())
+                    Button { send() } label: { Text(loc("export.go")) }.buttonStyle(Solid())
                 }
             }
         }
@@ -115,10 +122,18 @@ struct ExportView: View {
         do { try d.write(to: u, options: .atomic); return u } catch { return nil }
     }
     private func pdf() -> URL? { write(Files.pdf(Printer.plan(bench.rig.pieces, options), title: "Foldsmith"), "pdf") }
-    private func share(cutting: Bool) {
+    private func cuts() -> URL? {
         let p = bench.rig.pieces
-        let u = !cutting ? pdf() : format == .svg ? write(Data(Files.svg(p, perforate: perforate).utf8), "svg") : write(Data(Files.dxf(p, perforate: perforate).utf8), "dxf")
-        file = u.map { SharedFile(url: $0) }
+        let text: String = format == .svg ? Files.svg(p, perforate: perforate) : Files.dxf(p, perforate: perforate)
+        return write(Data(text.utf8), format.rawValue)
+    }
+    private func send() {
+        guard let u = pdf() else { return }
+        Device.print(u, bench.spec.style.title, library.sheet)
+        shop.thank()
+    }
+    private func share(cutting: Bool) {
+        if let u = cutting ? cuts() : pdf() { file = SharedFile(url: u) }
         shop.thank()
     }
 }

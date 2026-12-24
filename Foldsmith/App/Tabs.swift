@@ -14,13 +14,8 @@ struct SizeTab: View {
                 ScrollView(.horizontal) {
                     HStack(spacing: 8) {
                         ForEach(fits, id: \.self) { f in
-                            let on = abs(bench.spec.w - f.w) < 0.5 && abs(bench.spec.h - f.h) < 0.5 && (f.d == 0 || abs(bench.spec.d - f.d) < 0.5)
-                            Button { Haptic.tick(); withAnimation(Theme.spring) { bench.spec = f.keeping(bench.spec) } } label: {
-                                Text(loc("fit." + f.name)).font(.ruler(17, .medium, .subheadline)).foregroundStyle(on ? .white : Theme.ink).lineLimit(1)
-                                    .padding(.horizontal, 12).frame(minHeight: 36).background(on ? Theme.ink : Theme.wash, in: RoundedRectangle(cornerRadius: 9))
-                                    .frame(minHeight: 44)
-                            }
-                            .buttonStyle(Press()).accessibilityAddTraits(on ? .isSelected : [])
+                            Button { choose(f) } label: { Chip(text: loc("fit." + f.name), on: matches(f)) }
+                                .buttonStyle(Press()).chosen(matches(f))
                         }
                     }
                     .padding(.horizontal, Theme.side)
@@ -28,16 +23,15 @@ struct SizeTab: View {
                 .scrollIndicators(.hidden).padding(.horizontal, -Theme.side).padding(.bottom, -6)
             }
             ForEach(bench.info.dims, id: \.field) { d in
-                DimRow(name: loc("dim." + d.name), range: d.range, whole: d.field == .count || d.field == .count2, unit: library.unit, me: d.field, field: $field,
-                       value: Binding(get: { bench.spec[d.field] }, set: { bench.spec[d.field] = $0 }))
+                DimRow(name: loc("dim." + d.name), range: d.range, whole: isCount(d.field), unit: library.unit, me: d.field, field: $field, value: measure(d.field))
             }
             if bench.info.notches {
-                Toggle(isOn: Binding(get: { bench.spec.notch }, set: { bench.spec.notch = $0 })) { Text(loc("size.notch")).font(.body).foregroundStyle(Theme.ink) }.tint(Theme.ink)
+                Toggle(isOn: notch) { Text(loc("size.notch")).font(.body).foregroundStyle(Theme.ink) }.tint(Theme.ink)
             }
             if bench.info.windows {
                 VStack(alignment: .leading, spacing: 10) {
                     Text(loc("size.window")).font(.body).foregroundStyle(Theme.ink)
-                    Choice(items: Window.allCases.map { ($0, loc("window." + $0.rawValue)) }, value: Binding(get: { bench.spec.window }, set: { bench.spec.window = $0 }))
+                    Choice(items: shapes, value: window)
                 }
             }
             VStack(spacing: 0) {
@@ -49,6 +43,18 @@ struct SizeTab: View {
             ToolbarItemGroup(placement: .keyboard) { Spacer(); Button(loc("done")) { field = nil } }
         }
     }
+
+    private func matches(_ f: Fit) -> Bool {
+        let s = bench.spec, near = 0.5
+        if abs(s.w - f.w) >= near || abs(s.h - f.h) >= near { return false }
+        return f.d == 0 || abs(s.d - f.d) < near
+    }
+    private func choose(_ f: Fit) { Haptic.tick(); withAnimation(Theme.spring) { bench.spec = f.keeping(bench.spec) } }
+    private func isCount(_ d: Dim) -> Bool { d == .count || d == .count2 }
+    private func measure(_ d: Dim) -> Binding<Double> { Binding<Double>(get: { bench.spec[d] }, set: { (v: Double) in bench.spec[d] = v }) }
+    private var notch: Binding<Bool> { Binding<Bool>(get: { bench.spec.notch }, set: { (v: Bool) in bench.spec.notch = v }) }
+    private var window: Binding<Window> { Binding<Window>(get: { bench.spec.window }, set: { (v: Window) in bench.spec.window = v }) }
+    private var shapes: [(Window, String)] { Window.allCases.map { (w: Window) -> (Window, String) in (w, loc("window." + w.rawValue)) } }
 }
 
 struct Fact: View {
@@ -82,30 +88,60 @@ struct DimRow: View {
     @State private var typed: String?
 
     private var shown: String { whole ? "\(Int(value.rounded()))" : unit.text(value) }
-    private func set(_ v: Double) { value = clamp(whole ? v.rounded() : unit.snapped(v), range.lowerBound, range.upperBound) }
-    private func step(_ k: Double) { Haptic.tick(); set(value + k * (whole ? 1 : unit.step * unit.mm)) }
+    private func set(_ v: Double) {
+        let to: Double = whole ? v.rounded() : unit.snapped(v)
+        value = clamp(to, range.lowerBound, range.upperBound)
+    }
+    private func step(_ k: Double) {
+        let one: Double = whole ? 1 : unit.step * unit.mm
+        Haptic.tick()
+        set(value + k * one)
+    }
+    /// Where the slider stands, from 0 to 1. Small sizes get more of it than large ones.
+    private var place: Binding<Double> {
+        let low: Double = range.lowerBound, span: Double = range.upperBound - range.lowerBound
+        return Binding<Double>(get: { ((value - low) / span).squareRoot() }, set: { (v: Double) in set(low + v * v * span) })
+    }
+    private var text: Binding<String> { Binding<String>(get: { typed ?? shown }, set: { (t: String) in typed = t }) }
+    private var spoken: String { whole ? shown : unit.full(value) }
+    /// Takes over what was typed, when it is a number.
+    private func finish() {
+        guard let t = typed else { return }
+        let v: Double? = whole ? Double(t) : unit.read(t)
+        if let v { value = clamp(v, range.lowerBound, range.upperBound) }
+        typed = nil
+    }
+    private func stepper(_ icon: String, _ k: Double) -> some View {
+        Button { step(k) } label: {
+            Image(systemName: icon).font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.ink).frame(width: 40, height: 40).contentShape(Rectangle())
+        }
+        .buttonStyle(Press()).accessibilityHidden(true)
+    }
+    private var number: some View {
+        let keys: UIKeyboardType = whole ? .numberPad : .decimalPad
+        return TextField(shown, text: text)
+            .font(.ruler(28)).foregroundStyle(Theme.ink).multilineTextAlignment(.trailing).keyboardType(keys)
+            .focused(field, equals: me).fixedSize().frame(minWidth: 30, alignment: .trailing)
+    }
 
     var body: some View {
         VStack(spacing: 2) {
             HStack(spacing: 4) {
                 Text(name).font(.body).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.75)
                 Spacer(minLength: 8)
-                Button { step(-1) } label: { Image(systemName: "minus").font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.ink).frame(width: 40, height: 40).contentShape(Rectangle()) }.buttonStyle(Press()).accessibilityHidden(true)
+                stepper("minus", -1)
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
-                    TextField(shown, text: Binding(get: { typed ?? shown }, set: { typed = $0 }))
-                        .font(.ruler(28)).foregroundStyle(Theme.ink).multilineTextAlignment(.trailing).keyboardType(whole ? .numberPad : .decimalPad)
-                        .focused(field, equals: me).fixedSize().frame(minWidth: 30, alignment: .trailing)
+                    number
                     if !whole { Text(unit.sign).font(.ruler(17, .medium, .subheadline)).foregroundStyle(Theme.soft) }
                 }
                 .frame(minWidth: 74)
-                Button { step(1) } label: { Image(systemName: "plus").font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.ink).frame(width: 40, height: 40).contentShape(Rectangle()) }.buttonStyle(Press()).accessibilityHidden(true)
+                stepper("plus", 1)
             }
-            // small sizes get more of the slider than large ones
-            Slider(value: Binding(get: { ((value - range.lowerBound) / (range.upperBound - range.lowerBound)).squareRoot() }, set: { set(range.lowerBound + $0 * $0 * (range.upperBound - range.lowerBound)) }), in: 0...1).tint(Theme.ink)
-                .accessibilityLabel(name).accessibilityValue(whole ? shown : unit.full(value))
+            Slider(value: place, in: 0...1).tint(Theme.ink)
+                .accessibilityLabel(name).accessibilityValue(spoken)
         }
         .onChange(of: field.wrappedValue) { was, now in
-            if was == me, now != me, let t = typed { if let v = whole ? Double(t) : unit.read(t) { value = clamp(v, range.lowerBound, range.upperBound) }; typed = nil }
+            if was == me, now != me { finish() }
             if now == me { typed = "" }
         }
     }
@@ -129,12 +165,12 @@ struct StockTab: View {
                             Text(loc("stock." + s.rawValue + ".use")).font(.footnote).foregroundStyle(Theme.soft).multilineTextAlignment(.leading)
                         }
                         Spacer(minLength: 0)
-                        Image(systemName: "checkmark").font(.system(size: 16, weight: .bold)).foregroundStyle(Theme.cut).opacity(on ? 1 : 0)
+                        Image(systemName: "checkmark").font(.system(size: 16, weight: .bold)).foregroundStyle(on ? Theme.cut : Color.clear)
                     }
                     .frame(minHeight: 60).contentShape(Rectangle())
                     .overlay(alignment: .top) { Rectangle().fill(Theme.line).frame(height: 1) }
                 }
-                .buttonStyle(Press()).accessibilityAddTraits(on ? .isSelected : [])
+                .buttonStyle(Press()).chosen(on)
             }
         }
     }
@@ -148,7 +184,7 @@ struct LookTab: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Head(loc("look.paper"))
-            papers(bench.art.paper) { bench.art.paper = $0; if bench.art.ink == $0 { bench.art.ink = $0 == .white ? .rose : .white } }
+            papers(bench.art.paper, wear)
             Head(loc("look.motif")).padding(.top, 10)
             LazyVGrid(columns: four, spacing: 10) {
                 ForEach(Motif.allCases, id: \.self) { m in
@@ -156,7 +192,7 @@ struct LookTab: View {
                     Button { Haptic.tick(); bench.art.motif = m } label: {
                         Swatch(art: Art(bench.art.paper, m, bench.art.ink)).frame(height: 58).clipShape(RoundedRectangle(cornerRadius: 6)).overlay { Ring(on: on) }
                     }
-                    .buttonStyle(Press()).accessibilityLabel(loc("motif." + m.rawValue)).accessibilityAddTraits(on ? .isSelected : [])
+                    .buttonStyle(Press()).accessibilityLabel(loc("motif." + m.rawValue)).chosen(on)
                 }
             }
             if bench.art.motif != .none {
@@ -166,11 +202,16 @@ struct LookTab: View {
             Text(loc("look.note")).font(.footnote).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true).padding(.top, 6)
         }
     }
+    /// New paper. A pattern of the same colour would vanish on it.
+    private func wear(_ p: Paper) {
+        bench.art.paper = p
+        if bench.art.ink == p { bench.art.ink = p == .white ? Paper.rose : Paper.white }
+    }
     private func papers(_ now: Paper, _ set: @escaping (Paper) -> Void) -> some View {
         LazyVGrid(columns: six, spacing: 10) {
             ForEach(Paper.allCases, id: \.self) { p in
                 Button { Haptic.tick(); set(p) } label: { RoundedRectangle(cornerRadius: 6).fill(Color(rgb: p.rgb)).frame(height: 46).overlay { Ring(on: now == p) } }
-                    .buttonStyle(Press()).accessibilityLabel(loc("paper." + p.rawValue)).accessibilityAddTraits(now == p ? .isSelected : [])
+                    .buttonStyle(Press()).accessibilityLabel(loc("paper." + p.rawValue)).chosen(now == p)
             }
         }
     }

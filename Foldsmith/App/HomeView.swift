@@ -25,7 +25,7 @@ struct HomeView: View {
                 .scrollIndicators(.hidden)
                 .ignoresSafeArea(edges: .top)
                 // what shows when the page is pulled further than it goes
-                .background { VStack(spacing: 0) { Color(rgb: Shade.table); shop.unlocked ? Color.white : Color(rgb: Shade.table) }.ignoresSafeArea() }
+                .background { beyond.ignoresSafeArea() }
             }
             // keeps the clock readable while the boxes pass under it
             .overlay(alignment: .top) { Color.clear.frame(height: 0).background(Color(rgb: Shade.table)).opacity(past ? 1 : 0) }
@@ -38,9 +38,16 @@ struct HomeView: View {
     }
 
     private func open(_ p: Project) { Haptic.tick(); path.append(p) }
+    private func open(_ f: Fit) { open(Project(spec: f.spec, art: Catalog.art(f.style))) }
+    private func drop(_ b: Project) { withAnimation(Theme.spring) { library.boxes.removeAll { $0.id == b.id } } }
+    private var beyond: some View {
+        let foot: Color = shop.unlocked ? Color.white : Color(rgb: Shade.table)
+        return VStack(spacing: 0) { Color(rgb: Shade.table); foot }
+    }
 
     private func opening(_ g: GeometryProxy, _ wide: Bool) -> some View {
-        let bar = g.safeAreaInsets.top, tall = max(400, min(wide ? 560 : 520, g.size.height * 0.66))
+        let bar: CGFloat = g.safeAreaInsets.top, most: CGFloat = wide ? 560 : 520, part: CGFloat = g.size.height * 0.66
+        let tall: CGFloat = max(400, min(most, part)), side: Double = wide ? 120 : 6, top: Double = Double(bar) + 56
         return VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .center) {
                 Text(verbatim: "Foldsmith").font(.ruler(34, .semi, .largeTitle)).foregroundStyle(.white).accessibilityAddTraits(.isHeader)
@@ -52,11 +59,11 @@ struct HomeView: View {
             }
             .padding(.leading, Theme.side).padding(.trailing, 10).padding(.top, bar + 4)
             Spacer(minLength: 0)
-            FitRow { open(Project(spec: $0.spec, art: Catalog.art($0.style))) }.padding(.bottom, 22)
+            FitRow { (f: Fit) in open(f) }.padding(.bottom, 22)
         }
         .frame(maxWidth: .infinity).frame(height: tall + bar)
         .background {
-            StillPhoto(stands: Still.window, camera: Camera(yaw: 18, pitch: 17), paper: Shade.table, top: Double(bar) + 56, side: wide ? 120 : 6, bottom: 120, margin: 0.035)
+            StillPhoto(stands: Still.window, camera: Camera(yaw: 18, pitch: 17), paper: Shade.table, top: top, side: side, bottom: 120, margin: 0.035)
         }
         .background {
             GeometryReader { q in Color.clear.onChange(of: q.frame(in: .global).maxY < bar + 10) { _, gone in withAnimation(.easeOut(duration: 0.2)) { past = gone } } }
@@ -71,7 +78,7 @@ struct HomeView: View {
                     ForEach(library.boxes) { b in
                         Button { open(b) } label: { Tile(project: b, paper: Shade.behind(b.art.paper), locked: false).frame(width: 168, height: 200) }
                             .buttonStyle(Press())
-                            .contextMenu { Button(loc("home.delete"), role: .destructive) { withAnimation(Theme.spring) { library.boxes.removeAll { $0.id == b.id } } } }
+                            .contextMenu { Button(loc("home.delete"), role: .destructive) { drop(b) } }
                     }
                 }
             }
@@ -81,13 +88,14 @@ struct HomeView: View {
     }
 
     private func offer(_ wide: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 16) {
+        let side: Double = wide ? 120 : 0, tall: CGFloat = wide ? 480 : 400
+        return VStack(alignment: .leading, spacing: 16) {
             Spacer(minLength: 0)
             Button { pay = true } label: { Text(loc("home.unlock", "\(Catalog.all.count)")) }.buttonStyle(Solid(fill: .white, text: Theme.ink)).frame(maxWidth: 460)
         }
-        .frame(maxWidth: .infinity).frame(height: wide ? 480 : 400)
+        .frame(maxWidth: .infinity).frame(height: tall)
         .padding(.horizontal, Theme.side).padding(.bottom, 34)
-        .background { StillPhoto(stands: Still.paid, camera: Camera(yaw: 24, pitch: 21), paper: Shade.table, side: wide ? 120 : 0, bottom: 96, margin: 0.05).ignoresSafeArea(edges: .bottom) }
+        .background { StillPhoto(stands: Still.paid, camera: Camera(yaw: 24, pitch: 21), paper: Shade.table, side: side, bottom: 96, margin: 0.05).ignoresSafeArea(edges: .bottom) }
     }
 }
 
@@ -95,12 +103,13 @@ struct HomeView: View {
 struct FitRow: View {
     var pick: (Fit) -> Void
     static let first = ["poker", "soap", "candle", "jewellery", "macarons", "tshirt", "book", "mug", "babyshoes", "a6", "wine", "giftcard", "cupcake", "sleeved60"]
+    private static let fits: [Fit] = first.compactMap { (n: String) -> Fit? in Fits.all.first { $0.name == n } }
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(loc("home.fits")).font(.ruler(26, .semi, .title)).foregroundStyle(.white).padding(.horizontal, Theme.side).accessibilityAddTraits(.isHeader)
             ScrollView(.horizontal) {
                 HStack(spacing: 8) {
-                    ForEach(Self.first.compactMap { n in Fits.all.first { $0.name == n } }, id: \.self) { f in
+                    ForEach(Self.fits, id: \.self) { f in
                         Button { pick(f) } label: {
                             Text(loc("fit." + f.name)).font(.ruler(17, .medium, .subheadline)).foregroundStyle(Theme.ink).lineLimit(1)
                                 .padding(.horizontal, 14).frame(minHeight: 40)
@@ -137,18 +146,21 @@ struct ShelfView: View {
             Text(loc("shelf." + shelf.rawValue)).font(.ruler(28, .semi, .title)).foregroundStyle(Theme.ink).accessibilityAddTraits(.isHeader)
                 .padding(.horizontal, Theme.side).padding(.top, 34).padding(.bottom, 14)
             LazyVStack(spacing: 0) {
-                ForEach(Array(rows.enumerated()), id: \.offset) { r, count in
-                    let from = rows[..<r].reduce(0, +)
-                    HStack(spacing: 0) {
-                        ForEach(all[from..<(from + count)], id: \.id) { i in
-                            Button { pick(i.id) } label: { Tile(project: Catalog.fresh(i.id), paper: Shade.of(i.id), locked: !shop.can(i.id), big: wide ? count < 3 : count == 1) }.buttonStyle(Press())
-                        }
-                    }
-                    .background(Color(rgb: Shade.of(all[from + count - 1].id)))
-                    .frame(height: count == 1 ? (wide ? 420 : 320) : (wide ? 320 : 236))
-                }
+                ForEach(rows.indices, id: \.self) { r in row(all, rows, r) }
             }
         }
+    }
+    private func row(_ all: [StyleInfo], _ rows: [Int], _ r: Int) -> some View {
+        let from: Int = rows[..<r].reduce(0, +), count: Int = rows[r], these: [StyleID] = all[from..<(from + count)].map(\.id)
+        let big: Bool = wide ? count < 3 : count == 1
+        let single: CGFloat = wide ? 420 : 320, several: CGFloat = wide ? 320 : 236, tall: CGFloat = count == 1 ? single : several
+        return HStack(spacing: 0) {
+            ForEach(these, id: \.self) { i in
+                Button { pick(i) } label: { Tile(project: Catalog.fresh(i), paper: Shade.of(i), locked: !shop.can(i), big: big) }.buttonStyle(Press())
+            }
+        }
+        .background(Color(rgb: Shade.of(these[count - 1])))
+        .frame(height: tall)
     }
 }
 
@@ -161,21 +173,28 @@ struct Tile: View {
     @Environment(Library.self) private var library
 
     var body: some View {
-        let info = Catalog.info(project.spec.style), ink = Color(rgb: Shade.ink(on: paper))
-        StillPhoto(stands: [Stand(project.spec, project.art, fold: info.show)], camera: Camera(yaw: info.yaw, pitch: 24), paper: paper, top: big ? 14 : 8, bottom: big ? 58 : 54, margin: big ? 0.07 : 0.085)
-            .overlay(alignment: .bottomLeading) {
-                VStack(alignment: .leading, spacing: 1) {
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text(project.spec.style.title).font(.ruler(big ? 23 : 19, .semi, .headline)).lineLimit(1).minimumScaleFactor(0.7)
-                        if locked { Image(systemName: "lock.fill").font(.system(size: big ? 12 : 11)).accessibilityLabel(loc("home.locked")) }
-                    }
-                    Text(library.unit.full(Rigs.outside(project.spec))).font(.ruler(15, .medium, .footnote)).lineLimit(1).minimumScaleFactor(0.7)
-                }
-                .foregroundStyle(ink)
-                .padding(.leading, big ? Theme.side : 14).padding(.trailing, 8).padding(.bottom, big ? 16 : 12)
-            }
+        picture
+            .overlay(alignment: .bottomLeading) { label }
             .contentShape(Rectangle())
             .accessibilityElement(children: .combine)
+    }
+    private var picture: StillPhoto {
+        let info = Catalog.info(project.spec.style), stand = Stand(project.spec, project.art, fold: info.show)
+        let top: Double = big ? 14 : 8, bottom: Double = big ? 58 : 54, margin: Double = big ? 0.07 : 0.085
+        return StillPhoto(stands: [stand], camera: Camera(yaw: info.yaw, pitch: 24), paper: paper, top: top, bottom: bottom, margin: margin)
+    }
+    private var label: some View {
+        let name: CGFloat = big ? 23 : 19, lock: CGFloat = big ? 12 : 11, left: CGFloat = big ? Theme.side : 14, below: CGFloat = big ? 16 : 12
+        let size: String = library.unit.full(Rigs.outside(project.spec))
+        return VStack(alignment: .leading, spacing: 1) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(project.spec.style.title).font(.ruler(name, .semi, .headline)).lineLimit(1).minimumScaleFactor(0.7)
+                if locked { Image(systemName: "lock.fill").font(.system(size: lock)).accessibilityLabel(loc("home.locked")) }
+            }
+            Text(size).font(.ruler(15, .medium, .footnote)).lineLimit(1).minimumScaleFactor(0.7)
+        }
+        .foregroundStyle(Color(rgb: Shade.ink(on: paper)))
+        .padding(.leading, left).padding(.trailing, 8).padding(.bottom, below)
     }
 }
 
@@ -199,8 +218,9 @@ enum Shade {
     }
     /// White on dark paper, a deep shade of the same colour on light paper.
     static func ink(on p: RGB) -> RGB {
-        func lum(_ c: RGB) -> Double { 0.2126 * pow(c.r, 2.2) + 0.7152 * pow(c.g, 2.2) + 0.0722 * pow(c.b, 2.2) }
-        let white = 1.05 / (lum(p) * 1.1 + 0.05)
+        let r: Double = pow(p.r, 2.2), g: Double = pow(p.g, 2.2), b: Double = pow(p.b, 2.2)
+        let light: Double = 0.2126 * r + 0.7152 * g + 0.0722 * b
+        let white: Double = 1.05 / (light * 1.1 + 0.05)
         return white >= 3.7 ? RGB(1, 1, 1) : p.lit(0.16).mixed(RGB(0x15201E), 0.35)
     }
 }

@@ -21,8 +21,10 @@ struct Order: Hashable, Sendable {
     private static var sharp = 1.5
 
     private static func photo(_ o: Order, _ k: Double, fine: Bool) -> Photo {
-        let w = max(8, Int(o.size.width * k)), h = max(8, Int(o.size.height * k))
-        var p = Photo(o.stands, w: w, h: h, room: Box2(V2(o.side * k, o.top * k), V2(Double(w) - (o.side + o.right) * k, Double(h) - o.bottom * k)), rig: Rigs.of, print: { _, s in Rigs.print(s.spec, s.art) })
+        let wide: Double = Double(o.size.width) * k, tall: Double = Double(o.size.height) * k, w = max(8, Int(wide)), h = max(8, Int(tall))
+        let right: Double = Double(w) - (o.side + o.right) * k, bottom: Double = Double(h) - o.bottom * k
+        let room = Box2(V2(o.side * k, o.top * k), V2(right, bottom))
+        var p = Photo(o.stands, w: w, h: h, room: room, rig: Rigs.of, print: { _, s in Rigs.print(s.spec, s.art) })
         p.camera = o.camera; p.ground = o.ground; p.margin = o.margin; p.fine = fine
         return p
     }
@@ -97,7 +99,7 @@ struct StillPhoto: View {
             let o = Order(stands: stands, camera: camera, ground: .sheet(paper), size: g.size, top: top, side: side, bottom: bottom, margin: margin)
             ZStack {
                 Color(rgb: paper)
-                if g.size.width > 10, g.size.height > 10, let i = Preview.on ? Darkroom.now(o, Double(density)) : ready?.order == o ? ready?.image : Darkroom.kept(o) {
+                if g.size.width > 10, g.size.height > 10, let i = picture(o) {
                     i.resizable().interpolation(.high).frame(width: g.size.width, height: g.size.height).transition(.opacity)
                 }
             }
@@ -108,5 +110,10 @@ struct StillPhoto: View {
         }
         .clipped()
         .accessibilityHidden(true)
+    }
+    private func picture(_ o: Order) -> Image? {
+        if Preview.on { return Darkroom.now(o, Double(density)) }
+        if let r = ready, r.order == o { return r.image }
+        return Darkroom.kept(o)
     }
 }

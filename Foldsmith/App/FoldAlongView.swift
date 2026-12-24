@@ -13,16 +13,12 @@ struct FoldAlongView: View {
     init(bench: Bench) { self.bench = bench; _camera = State(initialValue: Camera(yaw: bench.info.yaw, pitch: 38)) }
 
     var body: some View {
-        let steps = bench.info.steps
+        let steps = bench.info.steps, first = at == 0, last = at == steps.count - 1
         GeometryReader { g in
+            let bar = Double(g.safeAreaInsets.top) + 56
             VStack(spacing: 0) {
                 Color.clear.contentShape(Rectangle())
-                    .gesture(DragGesture(minimumDistance: 4).onChanged { v in
-                        let c = from ?? camera
-                        from = c
-                        camera.yaw = c.yaw - Double(v.translation.width) * 0.5
-                        camera.pitch = clamp(c.pitch + Double(v.translation.height) * 0.35, 8, 84)
-                    }.onEnded { _ in from = nil })
+                    .gesture(DragGesture(minimumDistance: 4).onChanged { v in turn(v.translation) }.onEnded { _ in from = nil })
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .overlay(alignment: .top) {
                         HStack {
@@ -34,7 +30,7 @@ struct FoldAlongView: View {
                         .padding(.horizontal, Theme.side).padding(.top, 8)
                     }
                     .background {
-                        BoxPhoto(project: bench.project, fold: fold, camera: camera, top: Double(g.safeAreaInsets.top) + 56, side: 6, bottom: 44, margin: 0.05)
+                        BoxPhoto(project: bench.project, fold: fold, camera: camera, top: bar, side: 6, bottom: 44, margin: 0.05)
                             .padding(.bottom, -30).ignoresSafeArea(edges: .top)
                     }
                 VStack(spacing: 0) {
@@ -42,8 +38,8 @@ struct FoldAlongView: View {
                         .frame(maxWidth: 560, minHeight: 116, alignment: .topLeading)
                         .fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: 10) {
-                        Button { go(-1) } label: { Text(loc("along.back")) }.buttonStyle(Outline()).disabled(at == 0).opacity(at == 0 ? 0.4 : 1)
-                        Button { if at == steps.count - 1 { dismiss() } else { go(1) } } label: { Text(loc(at == steps.count - 1 ? "done" : "along.next")) }.buttonStyle(Solid())
+                        Button { go(-1) } label: { Text(loc("along.back")) }.buttonStyle(Outline()).disabled(first).opacity(first ? 0.4 : 1)
+                        Button { if last { dismiss() } else { go(1) } } label: { Text(loc(last ? "done" : "along.next")) }.buttonStyle(Solid())
                     }
                     .frame(maxWidth: 560).padding(.top, 14).padding(.bottom, 8)
                 }
@@ -57,6 +53,11 @@ struct FoldAlongView: View {
         .onDisappear { Device.awake(false) }
     }
 
+    private func turn(_ by: CGSize) {
+        let c: Camera = from ?? camera
+        from = c
+        camera = c.turned(by, zoom: camera.zoom)
+    }
     private func go(_ k: Int) {
         Haptic.tick()
         at = min(bench.info.steps.count - 1, max(0, at + k))

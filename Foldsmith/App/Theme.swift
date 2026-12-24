@@ -33,8 +33,12 @@ struct Solid: ButtonStyle {
     func makeBody(configuration c: Configuration) -> some View {
         c.label.font(.ruler(20)).foregroundStyle(text).lineLimit(1).minimumScaleFactor(0.7)
             .padding(.horizontal, 18).frame(maxWidth: .infinity, minHeight: 54)
-            .background(fill.opacity(on ? (c.isPressed ? 0.82 : 1) : 0.35), in: RoundedRectangle(cornerRadius: 14))
+            .background(fill.opacity(strength(c.isPressed)), in: RoundedRectangle(cornerRadius: 14))
             .contentShape(Rectangle())
+    }
+    private func strength(_ down: Bool) -> Double {
+        if !on { return 0.35 }
+        return down ? 0.82 : 1
     }
 }
 
@@ -42,9 +46,10 @@ struct Solid: ButtonStyle {
 struct Outline: ButtonStyle {
     var color = Theme.ink
     func makeBody(configuration c: Configuration) -> some View {
-        c.label.font(.ruler(20)).foregroundStyle(color).lineLimit(1).minimumScaleFactor(0.7)
+        let edge: Double = c.isPressed ? 0.5 : 0.28
+        return c.label.font(.ruler(20)).foregroundStyle(color).lineLimit(1).minimumScaleFactor(0.7)
             .padding(.horizontal, 18).frame(maxWidth: .infinity, minHeight: 54)
-            .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(color.opacity(c.isPressed ? 0.5 : 0.28), lineWidth: 1.5) }
+            .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(color.opacity(edge), lineWidth: 1.5) }
             .contentShape(Rectangle())
     }
 }
@@ -62,20 +67,50 @@ struct Choice<T: Hashable>: View {
     var body: some View {
         HStack(spacing: 2) {
             ForEach(items, id: \.0) { i in
-                let on = i.0 == value
-                Button { Haptic.tick(); withAnimation(Theme.spring) { value = i.0 } } label: {
-                    Text(i.1).font(.ruler(17, .semi, .subheadline)).lineLimit(1).minimumScaleFactor(0.7)
-                        .foregroundStyle(on ? (onMat ? Theme.mat : Color.white) : (onMat ? Theme.onMat : Theme.ink))
-                        .padding(.horizontal, 10).frame(maxWidth: onMat ? nil : .infinity, minHeight: 40)
-                        .background { if on { RoundedRectangle(cornerRadius: 9).fill(onMat ? Color.white : Theme.ink) } }
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(on ? .isSelected : [])
+                Button { pick(i.0) } label: { word(i.1, i.0 == value) }
+                    .buttonStyle(.plain).chosen(i.0 == value)
             }
         }
         .padding(3)
-        .background(onMat ? Theme.matDeep.opacity(0.9) : Theme.wash, in: RoundedRectangle(cornerRadius: 12))
+        .background(groove, in: RoundedRectangle(cornerRadius: 12))
+    }
+    private var groove: Color { onMat ? Theme.matDeep.opacity(0.9) : Theme.wash }
+    private var plate: Color { onMat ? Color.white : Theme.ink }
+    private func letters(_ on: Bool) -> Color {
+        if on { return onMat ? Theme.mat : Color.white }
+        return onMat ? Theme.onMat : Theme.ink
+    }
+    private func pick(_ v: T) { Haptic.tick(); withAnimation(Theme.spring) { value = v } }
+    private func word(_ t: String, _ on: Bool) -> some View {
+        let wide: CGFloat? = onMat ? nil : CGFloat.infinity
+        return Text(t).font(.ruler(17, .semi, .subheadline)).lineLimit(1).minimumScaleFactor(0.7)
+            .foregroundStyle(letters(on))
+            .padding(.horizontal, 10).frame(maxWidth: wide, minHeight: 40)
+            .background { if on { RoundedRectangle(cornerRadius: 9).fill(plate) } }
+            .contentShape(Rectangle())
+    }
+}
+
+/// A word to tap in a row of words: things that go in, sizes of paper.
+struct Chip: View {
+    var text: String
+    var on: Bool
+    var side: CGFloat = 12
+    var tall: CGFloat = 36
+    var body: some View {
+        let ink: Color = on ? Color.white : Theme.ink, plate: Color = on ? Theme.ink : Theme.wash
+        Text(text).font(.ruler(17, .medium, .subheadline)).foregroundStyle(ink).lineLimit(1)
+            .padding(.horizontal, side).frame(minHeight: tall)
+            .background(plate, in: RoundedRectangle(cornerRadius: 9))
+            .frame(minHeight: 44)
+    }
+}
+
+extension View {
+    /// Tells VoiceOver which one of several is chosen.
+    func chosen(_ on: Bool) -> some View {
+        let traits: AccessibilityTraits = on ? .isSelected : []
+        return accessibilityAddTraits(traits)
     }
 }
 
