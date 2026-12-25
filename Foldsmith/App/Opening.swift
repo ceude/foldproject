@@ -7,8 +7,8 @@ func mark(_ what: String) {
     #endif
 }
 
-/// When what is seen. The first time a film runs: the template of the icon folds into a box, others come down around it, the name folds up
-/// and the page slides over the table. After that only the name folds up. A tap ends it.
+/// When what is seen. A film runs: the template of the icon folds into a box, others come down around it, the name folds up
+/// and the page slides over the table. After the first time it runs faster. A tap ends it.
 @MainActor @Observable final class Curtain {
     /// The first picture of the film has come up under the one of the launch screen, which is the same.
     private(set) var lit = false
@@ -22,12 +22,12 @@ func mark(_ what: String) {
     private(set) var up = false
     /// Everything stands still.
     private(set) var over = false
-    let film: Bool
+    let film = !Preview.on
+    let speed: Double
     @ObservationIgnored private var run: Task<Void, Never>?
 
     init() {
-        let seen = Preview.on || UserDefaults.standard.bool(forKey: "opened")
-        film = !seen
+        speed = UserDefaults.standard.bool(forKey: "opened") ? 1.5 : 1
         if Preview.on { rest() }
     }
     private func rest() { moving = true; landed = true; named = true; up = true; over = true }
@@ -35,29 +35,25 @@ func mark(_ what: String) {
     /// The page is there. `calm` leaves out everything that moves.
     func begin(calm: Bool) {
         guard run == nil, !over else { return }
-        mark("page there, film: \(film)")
+        mark("page there, speed: \(speed)")
         if calm { UserDefaults.standard.set(true, forKey: "opened"); rest(); return }
-        if film {
-            // a film that does not start must not keep anybody waiting
-            run = Task { if await pause(2500) { finish() } }
-        } else {
-            run = Task { guard await pause(60) else { return }; finish() }
-        }
+        // a film that does not start must not keep anybody waiting
+        run = Task { if await pause(2500 / speed) { finish() } }
     }
     /// The first picture of the film is on the screen.
     func ready() {
-        guard film, !landed, !lit else { return }
+        guard !landed, !lit else { return }
         run?.cancel()
         withAnimation(.easeOut(duration: 0.2)) { lit = true }
         run = Task {
             guard await pause(220) else { return }
             rolling = true
-            withAnimation(.easeInOut(duration: 1.3).delay(0.25)) { moving = true }
-            guard await pause(1950) else { return }
+            withAnimation(.easeInOut(duration: 1.3 / speed).delay(0.25 / speed)) { moving = true }
+            guard await pause(1950 / speed) else { return }
             named = true
-            guard await pause(300) else { return }
+            guard await pause(300 / speed) else { return }
             rise()
-            guard await pause(720) else { return }
+            guard await pause(720 / speed) else { return }
             mark("film over")
             withAnimation(.easeOut(duration: 0.25)) { landed = true }
             guard await pause(300) else { return }
@@ -77,7 +73,7 @@ func mark(_ what: String) {
         withAnimation(.timingCurve(0.16, 0.84, 0.24, 1, duration: 0.95)) { up = true }
     }
     /// False when it was cut short.
-    private func pause(_ ms: Int) async -> Bool { (try? await Task.sleep(for: .milliseconds(ms))) != nil }
+    private func pause(_ ms: Double) async -> Bool { (try? await Task.sleep(for: .milliseconds(ms))) != nil }
 }
 
 /// The table with the boxes at the top of the first page, and the film that ends in exactly this picture.
@@ -100,7 +96,7 @@ struct TableView: View {
         ZStack {
             // not quite invisible while it loads: a layer that is not drawn may never get its first picture
             if curtain.film && !curtain.over {
-                FilmView(name: c.name, rolling: curtain.rolling) { curtain.ready() }.frame(width: c.w, height: c.h).opacity(curtain.lit ? 1 : 0.02)
+                FilmView(name: c.name, speed: curtain.speed, rolling: curtain.rolling) { curtain.ready() }.frame(width: c.w, height: c.h).opacity(curtain.lit ? 1 : 0.02)
                     .scaleEffect(still, anchor: UnitPoint(x: 0.5, y: c.start / c.h)).offset(y: down)
             }
             Album.picture(c.name).resizable().interpolation(.high).frame(width: c.w, height: c.h).opacity(curtain.landed ? 1 : 0)

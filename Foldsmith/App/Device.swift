@@ -95,10 +95,11 @@ enum Album {
 /// Plays a film of the app once, without a sound. Says when its first picture is there and waits with it.
 struct FilmView: UIViewRepresentable {
     var name: String
+    var speed: Double
     var rolling: Bool
     var ready: @MainActor () -> Void
     func makeUIView(context: Context) -> Projector { Projector(name, ready) }
-    func updateUIView(_ v: Projector, context: Context) { if rolling { v.roll() } }
+    func updateUIView(_ v: Projector, context: Context) { if rolling { v.roll(speed) } }
 }
 
 final class Projector: UIView {
@@ -126,7 +127,7 @@ final class Projector: UIView {
         say()
     }
     required init?(coder: NSCoder) { fatalError() }
-    func roll() { if !rolls { rolls = true; mark("film rolls"); player.play() } }
+    func roll(_ speed: Double) { if !rolls { rolls = true; mark("film rolls"); player.playImmediately(atRate: Float(speed)) } }
 }
 
 /// The feel of a ruler that is pushed along with a finger: the system's own scrolling, which always comes to rest on a mark. It draws nothing itself.

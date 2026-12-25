@@ -36,5 +36,5 @@ struct ShareSheet: View { var file: SharedFile; var body: some View { Text(file.
 }
 /// The finished pictures straight from the folder of the app.
 @MainActor enum Album { static func warm() {}; static func picture(_ n: String) -> Image { Image(file: FileManager.default.currentDirectoryPath + "/Foldsmith/Pictures/\(n).webp") } }
-struct FilmView: View { var name: String, rolling: Bool; var ready: () -> Void; var body: some View { Color.clear } }
+struct FilmView: View { var name: String, speed: Double, rolling: Bool; var ready: () -> Void; var body: some View { Color.clear } }
 struct Glide: View { var mark: Int, first: Int, last: Int, pitch: CGFloat, moved: (Double) -> Void, picked: (Int) -> Void; var body: some View { Color.clear } }

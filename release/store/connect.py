@@ -90,6 +90,10 @@ def check():
     try: b = get("/v1/appStoreVersions/%s/build" % V)["data"]
     except Refused: b = None
     print("builds", [x["attributes"]["version"] for x in builds()], "chosen:", b and b["attributes"]["version"])
+    try:
+        for r in every("/v1/reviewSubmissions?filter[app]=%s" % A):
+            print("review", r["attributes"]["state"], r["attributes"].get("submittedDate"), [i["attributes"]["state"] for i in every("/v1/reviewSubmissions/%s/items" % r["id"])])
+    except Refused as e: print("review: not readable", e)
     for l in every("/v1/appStoreVersions/%s/appStoreVersionLocalizations" % V):
         x = l["attributes"]; sets = every("/v1/appStoreVersionLocalizations/%s/appScreenshotSets?include=appScreenshots" % l["id"])
         shots = {}
