@@ -67,9 +67,9 @@ public enum Touch {
     private static func low3(_ a: V3, _ b: V3) -> V3 { V3(min(a.x, b.x), min(a.y, b.y), min(a.z, b.z)) }
     private static func high3(_ a: V3, _ b: V3) -> V3 { V3(max(a.x, b.x), max(a.y, b.y), max(a.z, b.z)) }
     static func body(_ p: Prop, _ name: String) -> Body {
-        let c = cos(rad(p.turn)), s = sin(rad(p.turn)), hand = p.stock == .board ? 0.3 : 0.55
+        let c = cos(rad(p.turn)), s = sin(rad(p.turn))
         var out: [Tri] = []
-        let space = p.rig.panels(at: p.fold, hand: hand)
+        let space = p.rig.panels(at: p.fold, hand: p.stock.hand)
         for i in space.indices where p.only == nil || p.only == i { for j in space[i].indices {
             let q = space[i][j].map { V3($0.x * c - $0.y * s, $0.x * s + $0.y * c, $0.z) + p.at }
             for e in ears(p.rig.pieces[i].panels[j].poly) { out.append((q[e.0], q[e.1], q[e.2])) }

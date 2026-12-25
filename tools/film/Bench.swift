@@ -4,7 +4,7 @@ import FoldCore
 /// Folds a box the way the instructions show it and looks for what card can't do.
 public enum Bench {
     public struct Hit {
-        public var a: (piece: Int, panel: Int), b: (piece: Int, panel: Int), t: Double, deep: Double
+        public var a: (piece: Int, panel: Int), b: (piece: Int, panel: Int), t: Double, deep: Double, low = 0.0, high = 0.0
         public var pair: String { "\(a.piece).\(a.panel) / \(b.piece).\(b.panel)" }
     }
     /// The size it starts with, in every material, all ready-made sizes, and the smallest and the largest of every measure.
@@ -69,5 +69,44 @@ public enum Bench {
             } }
         }
         return worst.values.sorted { $0.deep > $1.deep }
+    }
+
+    /// Two sheets that lie almost flat on each other the way they are drawn: how deep one of them comes out through the other.
+    /// `show` leaves out what lies inside the finished box.
+    public static func peeps(_ rig: Rig, _ stock: Stock, at t: Double) -> [Hit] {
+        let thick = stock.drawn, space = rig.panels(at: t, hand: stock.hand)
+        struct Slab { var i: Int, j: Int, f: Flat, z: Double }
+        var all: [Slab] = []
+        for (i, piece) in space.enumerated() { for (j, p) in piece.enumerated() {
+            all.append(Slab(i: i, j: j, f: Flat(p), z: (rig.pieces[i].panels[j].layer * Panel.pile - 0.5) * thick))
+        } }
+        var out: [Hit] = []
+        for x in all.indices { for y in (x + 1)..<max(x + 1, all.count) {
+            let a = all[x], b = all[y], turn = a.f.n.dot(b.f.n)
+            guard abs(turn) > 0.97 else { continue }
+            if a.f.lo.x > b.f.hi.x + 2 || b.f.lo.x > a.f.hi.x + 2 || a.f.lo.y > b.f.hi.y + 2 || b.f.lo.y > a.f.hi.y + 2 || a.f.lo.z > b.f.hi.z + 2 || b.f.lo.z > a.f.hi.z + 2 { continue }
+            // where the middle of `a` lies over `b`, all over the place they share
+            var low = Double.infinity, high = -Double.infinity, n = 0
+            for v in Bench.spread(a.f) {
+                let q = v + a.f.n * a.z, d = (q - b.f.o).dot(b.f.n), foot = q - b.f.n * d
+                guard b.f.inside(foot) > 0.4 else { continue }
+                n += 1; low = min(low, d - b.z); high = max(high, d - b.z)
+            }
+            guard n > 2, low < 30, high > -30 else { continue }
+            // it should be on one side everywhere, by a whole thickness
+            let deep = min(thick - low, high + thick)
+            if deep > 0.03 { out.append(Hit(a: (a.i, a.j), b: (b.i, b.j), t: t, deep: deep, low: low, high: high)) }
+        } }
+        return out.sorted { $0.deep > $1.deep }
+    }
+    /// Places all over a sheet, a little away from its edge.
+    private static func spread(_ f: Flat) -> [V3] {
+        let b = Box2(f.q)!, n = 24
+        var out: [V3] = []
+        for i in 0...n { for j in 0...n {
+            let w = V2(b.min.x + b.w * Double(i) / Double(n), b.min.y + b.h * Double(j) / Double(n)), v = f.o + f.u * w.x + f.v * w.y
+            if f.inside(v) > 0.4 { out.append(v) }
+        } }
+        return out
     }
 }

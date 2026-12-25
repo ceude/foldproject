@@ -24,7 +24,7 @@ public enum Drafter {
             let gap = clearance(t), k = 1 / cos(.pi / Double(max(3, s.count)))
             let base = ngon("base", s.count, across: s.w + 3 * t, s.h + t / 2, t, 0.05, 0.6)
             let lidH = min(s.lid, s.h + t)
-            var top = ngon("lid", s.count, across: s.w + 7 * t + gap * min(k, 1.4), lidH + t / 2, t, 0.05, 0.6)
+            var top = ngon("lid", s.count, across: s.w + 7.2 * t + gap * min(k, 1.4), lidH + t / 2, t, 0.05, 0.6)
             // an odd polygon looks the other way once it is turned over
             top.place = Place(at: V3(0, 0, s.h + 1.5 * t - lidH + 0.4), turnX: 180, turnZ: s.count % 2 == 1 ? 180 : 0, from: 0.61, to: 1, lift: lidH + 8, drop: 0.32)
             return [base, top]
@@ -39,7 +39,7 @@ public enum Drafter {
     }
 
     /// Room for a lid or a sleeve to slide.
-    static func clearance(_ t: Double) -> Double { 0.8 + t * 0.4 }
+    static func clearance(_ t: Double) -> Double { 0.8 + t * 0.4 + max(0, 0.3 - t) * 5 }
 
     // MARK: Shapes
 
@@ -84,8 +84,8 @@ public enum Drafter {
     /// Four walls in a row, closed at both ends. The wall at the back stays put, so the lid hangs on it.
     static func carton(_ s: BoxSpec, bottomGlue: Bool) -> Piece {
         var p = Piece("box")
-        // the glue tab is one more layer behind the front, the small flaps one more at either end
-        let t = s.stock.mm, w = s.w + t, d = s.d + 2 * t, h = s.h + (bottomGlue ? 4 : 3) * t
+        // behind the front lie the glue tab and the flap that is tucked in, the small flaps are one more layer at either end
+        let t = s.stock.mm, w = s.w + t, d = s.d + 3 * t, h = s.h + (bottomGlue ? 4 : 3) * t
         let back = p.root([V2(-w / 2, 0), V2(w / 2, 0), V2(w / 2, h), V2(-w / 2, h)])
         let right = p.add(back, side: 1, rect(h, d), fold: 90, 0.12, 0.27)
         // the front: x runs down from the top edge, y across
@@ -99,8 +99,8 @@ public enum Drafter {
         func close(top: Bool, _ a: Double, _ b: Double) {
             p.add(right, side: top ? 3 : 1, tab(d, dust, i, slant: 0.18), fold: 90, a, at(0.35, a, b), .flap, layer: 1)
             p.add(left, side: top ? 1 : 3, tab(d - 0.3, dust, i, slant: 0.18), fold: 90, a, at(0.35, a, b), .flap, layer: 1)
-            let lid = p.add(back, side: top ? 2 : 0, rect(w, d, i), fold: 90, at(0.3, a, b), b)
-            let q = p.add(lid, side: 2, tongue(w - 2 * i, tuck, 0.5), fold: 90, at(0.2, a, b), at(0.75, a, b), .tuck, layer: 1.2)
+            let lid = p.add(back, side: top ? 2 : 0, rect(w, d - 0.35, i), fold: 90, at(0.3, a, b), b)
+            let q = p.add(lid, side: 2, tongue(w - 2 * i, tuck, 0.5), fold: 90, at(0.2, a, b), at(0.75, a, b), .tuck, layer: 2)
             p.panels[q].held = (hold(tuck, d), at(0.45, a, b), b)
         }
         if bottomGlue { glued(&p, back: back, right: right, front: f, left: left, w, d, dust, i, 0.45, 0.66) } else { close(top: false, 0.45, 0.66) }
@@ -143,7 +143,8 @@ public enum Drafter {
         p.add(left, side: 2, tab(l, tabWidth(w, l), 1.5), fold: 90, 0.51, 0.58, .glue, layer: 1)
         let right = p.add(bottom, side: 1, rect(l, h), fold: 90, 0.56, 0.66)
         p.add(right, side: 2, rect(l, w), fold: 90, 0.61, 0.73)
-        inner.place = Place(at: V3(0, -s.d * 0.42, t + 0.3), from: 0.75, to: 1)
+        // it is held a little up until it is in, so that it does not scrape along the bottom of the sleeve
+        inner.place = Place(at: V3(0, -s.d * 0.42, t + 0.3), from: 0.75, to: 1, lift: t + 0.6)
         return [p, inner]
     }
 
@@ -163,9 +164,18 @@ public enum Drafter {
             var q = Panel(poly: poly); q.parent = parent; q.hinge = hinge; q.angle = fold; q.from = a; q.to = b; q.part = part; q.soft = soft; q.layer = layer
             p.panels.append(q); return p.panels.count - 1
         }
-        func ends(_ panel: Int, _ m: Int, _ x0: Double, _ a: Double, _ b: Double) {
+        // the flaps at the back go in first, the ones of the front come over them: they stop where they touch
+        let peak = z.max()!, long = 2 * k * peak, lean = atan2(1 - k * k, 2 * k)
+        var stop = 0.0
+        while stop < 0.7 {
+            let own = lean - stop, tip = V2(-long * sin(own), 2 * peak - long * cos(own)), under = V2(-long * sin(lean), long * cos(lean) - 2 * peak)
+            let far = tip.dot(V2(-sin(lean), cos(lean))), back = under.dot(V2(-sin(own), -cos(own)))
+            if far >= long || tip.dot(V2(cos(lean), sin(lean))) >= 0.15, back >= long || under.dot(V2(-cos(own), sin(own))) >= 0.15 { break }
+            stop += 0.002
+        }
+        func ends(_ panel: Int, _ m: Int, _ x0: Double, _ a: Double, _ b: Double, under: Bool) {
             let g = (z[m + 1] - z[m]) / cell, c = V3((1 - g * g).squareRoot(), -k * g, g).unit, e2 = V3(0, 1, 0)
-            let v = (e2 - c * e2.dot(c)).unit, plane = V3(0, 1, k).unit, fold = 2 * asin(min(1, abs(v.dot(plane)))) * 180 / .pi
+            let v = (e2 - c * e2.dot(c)).unit, plane = V3(0, 1, k).unit, fold = 2 * asin(min(1, abs(v.dot(plane)))) * 180 / .pi - (under ? 0 : stop * 180 / .pi)
             for up in [1.0, -1.0] {
                 let q0 = V2(x0, up * (l - k * z[m])), q1 = V2(x0 + cell, up * (l - k * z[m + 1]))
                 let r0 = V2(x0, up * (l + k * z[m])), r1 = V2(x0 + cell, up * (l + k * z[m + 1]))
@@ -173,7 +183,7 @@ public enum Drafter {
                 if let f = poly.first, let e = poly.last, (f - e).length < 1e-6 { poly.removeLast() }
                 if Poly.area(poly) < 0 { poly.reverse() }
                 if m < n - 1 { p.joins.append((q1, r1)) }
-                _ = add(poly, panel, (q0, q1), fold, a, b, .flap, soft: false)
+                _ = add(poly, panel, (q0, q1), fold, a, b, .flap, soft: false, layer: under ? 1 : 0)
             }
         }
         let deg = bend * 180 / .pi, corner = 180 - Double(n - 1) * deg, mid = (n - 1) / 2
@@ -182,12 +192,12 @@ public enum Drafter {
         lower[mid] = p.root(strip(mid, x(mid)))
         for m in (mid + 1)..<n { lower[m] = add(strip(m, x(m)), lower[m - 1], (V2(x(m), -l + k * z[m]), V2(x(m), l - k * z[m])), deg, 0.05, 0.55, soft: true) }
         for m in stride(from: mid - 1, through: 0, by: -1) { lower[m] = add(strip(m, x(m)), lower[m + 1], (V2(x(m + 1), -l + k * z[m + 1]), V2(x(m + 1), l - k * z[m + 1])), deg, 0.05, 0.55, soft: true) }
-        for m in 0..<n { ends(lower[m], m, x(m), 0.7, 0.86) }
+        for m in 0..<n { ends(lower[m], m, x(m), 0.7, 0.86, under: true) }
         var last = lower[n - 1]
         for m in 0..<n {
             let x0 = x(n + m)
             last = add(strip(m, x0), last, (V2(x0, -l + k * z[m]), V2(x0, l - k * z[m])), m == 0 ? corner : deg, m == 0 ? 0.15 : 0.05, m == 0 ? 0.66 : 0.55, soft: m > 0)
-            ends(last, m, x0, 0.8, 1)
+            ends(last, m, x0, 0.8, 1, under: false)
         }
         // the glue tab bends along with the face it goes under
         let x0 = x(0), i = k * z[1] + 1.5
@@ -200,8 +210,8 @@ public enum Drafter {
     /// The usual shipping box: the side walls roll over the corner tabs and lock into the base.
     static func mailer(_ s: BoxSpec) -> Piece {
         var p = Piece("box")
-        // inside the rolled walls go the side flaps of the lid, behind the front wall its front flap
-        let t = s.stock.mm, r = max(1, 3 * t + 0.4), w = s.w + 2 * (r + t + 0.6), d = s.d + 2 * t + 1, h = s.h + 1.5 * t
+        // the corner tabs lie between the rolled walls, inside of them go the side flaps of the lid, behind the front wall its front flap
+        let t = s.stock.mm, r = 2 * t + 0.8, wing = r + 2 * s.stock.drawn + 0.5, w = s.w + 2 * wing + t + 0.4, d = s.d + 2 * t + 1, h = s.h + 1.5 * t
         let lock = min(26, d * 0.2), slot = t + 0.6
         var base = Panel(poly: center(w, d))
         for x in [-1.0, 1.0] { for y in [-0.25, 0.25] {
@@ -222,13 +232,12 @@ public enum Drafter {
                          V2(a + m, hi), V2(a + m - 1, hi + k), V2(a - m + 1, hi + k), V2(a - m, hi), V2(t, hi)]
             p.add(ridge, side: 2, shape, fold: 90, 0.54, 0.7)
         }
-        let inset = r + t * 0.5 + 0.5
-        let lid = p.add(back, side: 2, rect(w, d - t - 0.3, inset), fold: 90, 0.76, 1), lw = w - 2 * inset
+        let lid = p.add(back, side: 2, rect(w, d - t - 0.3, wing), fold: 90, 0.76, 1), lw = w - 2 * wing
         // as the lid comes down, the far end of its side flaps swings along a circle around the hinge: what is cut along it passes the front wall
         let far = d - t - 0.3, reach = far - 1.2, deep = min(h * 0.8, h - t - 1, reach * 0.8), ease = min(deep * 0.12, far * 0.35)
-        let wing = [V2(t + 1, 0), V2(reach, 0)] + (1...8).map { let v = deep * Double($0) / 8; return V2((reach * reach - v * v).squareRoot(), v) } + [V2(t + 1 + ease, deep)]
+        let shape = [V2(t + 1, 0), V2(reach, 0)] + (1...8).map { let v = deep * Double($0) / 8; return V2((reach * reach - v * v).squareRoot(), v) } + [V2(t + 1 + ease, deep)]
         for e in [1, 3] {
-            let q = p.add(lid, side: e, e == 3 ? wing : wing.reversed().map { V2(far - $0.x, $0.y) }, fold: 90, 0.7, 0.78, .flap)
+            let q = p.add(lid, side: e, e == 3 ? shape : shape.reversed().map { V2(far - $0.x, $0.y) }, fold: 90, 0.7, 0.78, .flap)
             p.panels[q].held = (min(9, asin(min(1, 9 / deep)) * 180 / .pi), 0.74, 0.96)
         }
         let lip = max(6, min(h - 2 * t - 1, far * 1.1)), front2 = p.add(lid, side: 2, tongue(lw, lip, 1 + lip * 0.06), fold: 90, 0.72, 0.88, .tuck, layer: 1.5)
@@ -247,7 +256,8 @@ public enum Drafter {
         let right = p.add(0, side: 1, rect(h, d), fold: 90, 0.24, 0.36)
         let front = p.add(right, side: 2, rect(h, w), fold: 90, 0.3, 0.44, holes: [hole(e, w / 2 - hx), hole(e, w / 2 + hx)])
         let left = p.add(0, side: 3, rect(h, d - 0.4), fold: 90, 0.17, 0.3)
-        p.add(left, side: 2, tab(h, min(tabWidth(w, d * 2), 16), 1, slant: 0.5), fold: 90, 0.16, 0.26, .glue, layer: 1)
+        // the tab ends below the hem of the front
+        p.add(left, side: 2, tab(h - hem, min(tabWidth(w, d * 2), 16), 1, slant: 0.5), fold: 90, 0.16, 0.26, .glue, layer: 1)
         let holes = [hole(w / 2 - hx, e), hole(w / 2 + hx, e)]
         p.add(0, side: 2, rect(w, hem, i), fold: 179.6, 0.02, 0.16, .flap, layer: -1, holes: holes)
         p.add(right, side: 3, rect(d, hem, i), fold: 179.6, 0.02, 0.16, .flap, layer: -1)
@@ -383,8 +393,8 @@ public enum Drafter {
         let wide = clamp(min(lower, h) * 0.12, 6, 12) / max(b1, b2), end = Double(n) / 2 + 0.5
         let trim = min(3.0, slant * 0.04) / slant
         func inner(_ u: Double, _ k: Double) -> V2 { at(u, false) * (1 - k) + at(u, true) * k }
-        let x = add([inner(end, trim), inner(end + wide / 2, trim * 2), inner(end + wide / 2, 1 - trim * 2), inner(end, 1 - trim)], r, end, turn, a, b, .glue, layer: 1)
-        _ = add([inner(end + wide / 2, trim * 2), inner(end + wide, trim * 4), inner(end + wide, 1 - trim * 4), inner(end + wide / 2, 1 - trim * 2)], x, end + wide / 2, turn * wide / 2, a, b, .glue, layer: 1)
+        let x = add([inner(end, trim), inner(end + wide / 2, trim * 2), inner(end + wide / 2, 1 - trim * 2), inner(end, 1 - trim)], r, end, turn, a, b, .glue, layer: teeth > 0 ? 1 : 1.2)
+        _ = add([inner(end + wide / 2, trim * 2), inner(end + wide, trim * 4), inner(end + wide, 1 - trim * 4), inner(end + wide / 2, 1 - trim * 2)], x, end + wide / 2, turn * wide / 2, a, b, .glue, layer: teeth > 0 ? 1 : 1.2)
         if teeth > 0 {
             for (panel, m) in all {
                 let p0 = at(m - 0.5, false), p1 = at(m + 0.5, false), u = (p1 - p0).unit, w = (p1 - p0).length, o = V2(u.y, -u.x)
@@ -401,16 +411,20 @@ public enum Drafter {
         let t = s.stock.mm, gap = clearance(t), lidH = min(s.lid, s.h), teeth = clamp(s.w * 0.09, 5, 10)
         func disc(_ name: String, _ d: Double) -> Piece { var p = Piece(name); p.root(Poly.arc(V2(0, 0), d / 2, 0, 2 * .pi, steps: 72).dropLast()); return p }
         // where the strips overlap there is one more layer inside
-        let lidIn = s.w + 3 * t + gap
+        let lidIn = s.w + 3 * t + gap + 0.7
         var wall = cone("wall", s.w, s.w, s.h, t, 0.05, 0.36, teeth: teeth, teethFrom: 0.38, teethTo: 0.48)
         var bottom = disc("bottom", s.w - 0.6 - t)
         var rim = cone("rim", lidIn, lidIn, lidH, t, 0.05, 0.36, teeth: teeth, teethFrom: 0.38, teethTo: 0.48)
-        var top = disc("top", lidIn - 0.6 - t)
-        wall.room = s.w + 2 * teeth; rim.room = lidIn + 2 * teeth
+        var top = disc("top", lidIn + t + 2 * s.stock.drawn)
+        // half rolled, they are deeper than a ring
+        wall.room = s.w * 1.15 + 2 * teeth; rim.room = lidIn * 1.15 + 2 * teeth
         bottom.place = Place(at: V3(0, 0, 0.8 + t), from: 0.5, to: 0.7, lift: s.h + 8, drop: 0.45)
-        // the rim is glued upside down and turned over with its disc
-        rim.place = Place(at: V3(0, 0, s.h + t + 0.8 - lidH), turnX: 180, from: 0.72, to: 1, lift: lidH + 8, drop: 0.32)
-        top.place = Place(at: V3(0, 0, s.h + t + 1.4), turnX: 180, from: 0.5, to: 0.7, lift: lidH + 8, drop: 0.45, on: 2)
+        // the rim stands with its teeth at the top, its disc is turned over and lies on them
+        rim.stand = -90
+        // the lid sits off the middle by half of its glue tab, which lies at the seam
+        let seam = 0.65 * s.stock.drawn
+        rim.place = Place(at: V3(0, seam, s.h + t + 0.8 - lidH), from: 0.72, to: 1, lift: lidH + 8, drop: 0.32)
+        top.place = Place(at: V3(0, seam, s.h + t + 0.95 + s.stock.drawn), turnX: 180, from: 0.5, to: 0.7, lift: max(lidH + 8, lidIn * 0.55), drop: 0.45, on: 2)
         return [wall, bottom, rim, top]
     }
 

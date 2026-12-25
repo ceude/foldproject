@@ -115,7 +115,7 @@ private final class Scene: @unchecked Sendable {
         var lo = V3(.infinity, .infinity, .infinity), hi = lo * -1
         for p in shot.props {
             let to = Move.shift(p.at).after(Move.around(V3(0, 0, 1), rad(p.turn)))
-            let m = p.rig.moves(at: p.fold, hand: p.stock == .eflute || p.stock == .bflute || p.stock == .board ? 0.3 : 0.55).map { $0.map { to.after($0) } }
+            let m = p.rig.moves(at: p.fold, hand: p.stock.hand).map { $0.map { to.after($0) } }
             for (i, piece) in p.rig.pieces.enumerated() where p.only == nil || p.only == i { for (j, panel) in piece.panels.enumerated() { for v in panel.poly {
                 let q = m[i][j](V3(v.x, v.y, 0))
                 lo = V3(min(lo.x, q.x), min(lo.y, q.y), min(lo.z, q.z)); hi = V3(max(hi.x, q.x), max(hi.y, q.y), max(hi.z, q.z))
@@ -179,8 +179,7 @@ private final class Scene: @unchecked Sendable {
 
     private func add(_ prop: Prop, _ moves: [[Move]]) {
         let who = looks.count, a = prop.art, mm = Float(prop.stock.mm)
-        // thin card would vanish, so it is drawn a little thicker than it is
-        let t: Float = max(0.42, mm * 1.05), gap = t * 1.06
+        let t = Float(prop.stock.drawn), gap = t * Float(Panel.pile)
         let wavy = prop.stock == .eflute || prop.stock == .bflute, brown = a.paper == .kraft
         let plain = wavy || brown ? RGB(0xC39A68) : prop.stock == .board ? RGB(0xA7A9A4) : RGB(0xF3F0E8), lining = prop.stock == .board ? RGB(0xB4B6B0) : a.paper.inside
         let core = prop.through ? a.paper.rgb : plain, inside = prop.through ? a.paper.rgb : lining

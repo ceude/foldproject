@@ -7199,43 +7199,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kleber auf die Zähne geben und die runden Scheiben von oben darauf drücken."
+            "value" : "Kleber auf die Zähne geben. Die kleine Scheibe von oben in die Box drücken, die große auf den Deckel."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Put glue on the teeth and press the round discs onto them from above."
+            "value" : "Put glue on the teeth. Press the small disc into the box from above and the large one onto the lid."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pon pegamento en los dientes y presiona encima los discos, desde arriba."
+            "value" : "Pon pegamento en los dientes. Presiona el disco pequeño dentro de la caja y el grande sobre la tapa."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Encollez les dents et pressez les disques dessus, par le haut."
+            "value" : "Encollez les dents. Pressez le petit disque dans la boîte, par le haut, et le grand sur le couvercle."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "歯にのりを付け、丸い板を上から押し付けます。"
+            "value" : "歯にのりを付けます。小さい円は上から箱の中へ、大きい円はふたの上に貼ります。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "톱니에 풀을 바르고 둥근 판을 위에서 눌러 붙이세요."
+            "value" : "톱니에 풀을 바르세요. 작은 원판은 위에서 상자 안으로, 큰 원판은 뚜껑 위에 눌러 붙이세요."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dişlere yapıştırıcı sür, yuvarlak parçaları yukarıdan üzerlerine bastır."
+            "value" : "Dişlere yapıştırıcı sür. Küçük daireyi yukarıdan kutunun içine, büyüğünü kapağın üstüne bastır."
           }
         }
       }
@@ -7716,43 +7716,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die zwei langen Streifen zu Ringen rollen, Zähne nach unten. Das graue Ende hinter das andere kleben."
+            "value" : "Die zwei langen Streifen zu Ringen rollen. Das graue Ende hinter das andere kleben."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Roll the two long strips into rings, teeth at the bottom. Glue the gray end behind the other end."
+            "value" : "Roll the two long strips into rings. Glue the gray end behind the other end."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Enrolla las dos tiras largas en aros, con los dientes abajo. Pega el extremo gris detrás del otro."
+            "value" : "Enrolla las dos tiras largas en aros. Pega el extremo gris detrás del otro."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Roulez les deux longues bandes en anneaux, dents vers le bas. Collez le bout gris derrière l'autre bout."
+            "value" : "Roulez les deux longues bandes en anneaux. Collez le bout gris derrière l'autre bout."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "長い帯2本を、歯を下にして輪にします。グレーの端をもう一方の端の裏に貼ります。"
+            "value" : "長い帯2本を輪にします。グレーの端をもう一方の端の裏に貼ります。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "긴 띠 두 개를 톱니가 아래로 가게 고리로 마세요. 회색 끝을 다른 쪽 끝 안쪽에 붙이세요."
+            "value" : "긴 띠 두 개를 고리로 마세요. 회색 끝을 다른 쪽 끝 안쪽에 붙이세요."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "İki uzun şeridi, dişler altta kalacak şekilde halka yap. Gri ucu diğer ucun arkasına yapıştır."
+            "value" : "İki uzun şeridi halka yap. Gri ucu diğer ucun arkasına yapıştır."
           }
         }
       }

@@ -14,6 +14,8 @@ public struct Panel: Sendable {
     public var part: Part = .face
     /// How far inside it lies where card lies on card.
     public var layer: Double = 0
+    /// How far apart two layers are drawn, in thicknesses of the material.
+    public static let pile = 1.3
     /// A bend rather than a crease: not scored, not drawn.
     public var soft = false
     /// Held in further than it stays, in degrees, while the panel it hangs on closes between `from` and `to`: fingers do that, or the flap would catch on the wall.

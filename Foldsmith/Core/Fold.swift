@@ -68,7 +68,7 @@ public struct Rig: Sendable {
         return best
     }
 
-    /// Where every panel is at time `t`, piece by piece. With `hand`, folds are off by up to that many degrees, always in the same way.
+    /// Where every panel is at time `t`, piece by piece. With `hand`, folds are off by up to that many millimetres at their far end, always in the same way.
     func moves(at t: Double, hand: Double = 0) -> [[Move]] {
         var out = pieces.indices.map { moves($0, at: t, hand) }
         for (i, piece) in pieces.enumerated() where t < 1 {
@@ -94,13 +94,12 @@ public struct Rig: Sendable {
             let size: Double = abs(p.angle), upright = size > 60 && size < 120, onBase = piece.panels[p.parent].parent < 0
             let free = !p.soft && p.part != .glue && upright && onBase && piece.joins.isEmpty // not one strip of a curved flap
             let dice: Int = (m.count &* 37 &+ i &* 17) % 11, shift: Double = Double(dice) / 5 - 1
-            // long walls are off by less, or the tabs behind them would come through
             var off = 0.0
             if free && hand > 0 {
                 let u: V2 = d.unit
-                var reach = 60.0
+                var reach = 10.0
                 for v in p.poly { reach = max(reach, abs(u.cross(v - p.hinge.0))) }
-                off = hand * shift * 60 / reach
+                off = shift * hand / reach * 180 / .pi
             }
             let held = p.held.by * sin(.pi * clamp((t - p.held.from) / max(0.0001, p.held.to - p.held.from), 0, 1))
             let turn = Move.around(V3(d.x, d.y, 0), rad((p.angle + off) * k + held) * side, at: V3(p.hinge.0.x, p.hinge.0.y, 0))
@@ -110,7 +109,9 @@ public struct Rig: Sendable {
         var pose = Move.around(V3(1, 0, 0), rad(piece.stand) * (piece.stood ? 1 : raise))
         if piece.over.count == 2 { pose = Move.around(V3(0, 1, 0), .pi * (ease((t - piece.over[0].lowerBound) / (piece.over[0].upperBound - piece.over[0].lowerBound)) - ease((t - piece.over[1].lowerBound) / (piece.over[1].upperBound - piece.over[1].lowerBound)))).after(pose) }
         pose = Move.around(V3(1, 0, 0), rad(piece.place.turnX) * e).after(pose)
-        pose = Move.around(V3(0, 0, 1), rad(piece.place.turnZ + (piece.place.turnX != 0 ? hand * 1.4 : 0)) * e).after(pose)
+        // a lid sits a little askew, as far as it has room on the box
+        let askew = piece.place.turnX != 0 && hand > 0 ? hand / max(20, max(piece.bounds.w, piece.bounds.h) / 2) : 0
+        pose = Move.around(V3(0, 0, 1), (rad(piece.place.turnZ) + askew) * e).after(pose)
         m = m.map { pose.after($0) }
         // the middle of what is there, so the box stays put while it folds
         var lo = V3(.infinity, .infinity, .infinity), hi = lo * -1

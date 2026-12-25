@@ -73,6 +73,24 @@ case "bench":
         found.set(k, "\(i.id): \(hits.count) " + (every ? "\(s.w)x\(s.d)x\(s.h) lid \(s.lid) n \(s.count),\(s.count2) \(s.stock)" : "\n") + text)
     }
     print(jobs.count, "boxes"); for k in jobs.indices { if let t = found.value[k] { print(t) } }
+case "peeps":
+    // sheets that come out through others the way they are drawn: peeps - all
+    let every = a.contains("all")
+    let jobs: [(StyleInfo, BoxSpec)] = Catalog.all.filter { every || a.count < 3 || a.last == "always" || a.contains($0.id.rawValue) }.flatMap { i in (every ? Bench.sizes(i) : [i.start]).map { (i, $0) } }
+    let found = Locked<[Int: String]>([:])
+    DispatchQueue.concurrentPerform(iterations: jobs.count) { k in
+        let (i, s) = jobs[k], rig = Rig(Drafter.build(s))
+        var moments: [Double] = i.steps.map(\.until) + [i.show]
+        if a.contains("always") { moments += (0...50).map { Double($0) / 50 } }
+        var hits = Set(moments).sorted().flatMap { Bench.peeps(rig, s.stock, at: $0) }
+        hits.sort { $0.deep > $1.deep }
+        guard !hits.isEmpty else { return }
+        let text = hits.prefix(every ? 3 : 14).map { h in
+            let p = [h.a, h.b].map { "\(rig.pieces[$0.piece].name).\($0.panel)\(rig.pieces[$0.piece].panels[$0.panel].part)" }.joined(separator: "/")
+            return String(format: "   %@ %.2f at %.2f (%.2f…%.2f)", p, h.deep, h.t, h.low, h.high) }.joined(separator: every ? "" : "\n")
+        found.set(k, "\(i.id): \(hits.count) " + (every ? "\(s.w)x\(s.d)x\(s.h) lid \(s.lid) n \(s.count),\(s.count2) \(s.stock)" : "\n") + text)
+    }
+    print(jobs.count, "boxes,", found.value.count, "with a sheet that shows through"); for k in jobs.indices { if let t = found.value[k] { print(t) } }
 case "dump":
     let n = Int(arg(2, 40))
     func pt(_ v: V2) -> [Double] { [v.x, v.y] }

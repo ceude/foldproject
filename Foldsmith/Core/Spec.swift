@@ -12,6 +12,10 @@ public enum Stock: String, CaseIterable, Codable, Sendable {
     public var mm: Double {
         switch self { case .paper: 0.15; case .card: 0.3; case .kraft: 0.4; case .board: 1; case .eflute: 1.6; case .bflute: 3 }
     }
+    /// How thick it is drawn: thin card would vanish, so it is a little thicker than it is.
+    public var drawn: Double { max(0.42, mm * 1.05) }
+    /// How far the end of a wall folded by hand may be off, in millimetres. More would push it through the wall next to it.
+    public var hand: Double { 0.1 }
 }
 
 /// A size field of a style. The names are looked up as "dim.<name>".

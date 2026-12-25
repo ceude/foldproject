@@ -232,7 +232,7 @@ final class BoxTests: XCTestCase {
 
     func testFinishedSize() {
         let s = BoxSpec(.tuck, 70, 45, 110), f = Rig(Drafter.build(s)).finished
-        XCTAssertEqual(f.x, 70.3, accuracy: 0.6); XCTAssertEqual(f.y, 45.3, accuracy: 0.6); XCTAssertEqual(f.z, 110.45, accuracy: 0.6)
+        XCTAssertEqual(f.x, 70.3, accuracy: 0.6); XCTAssertEqual(f.y, 45.9, accuracy: 0.6); XCTAssertEqual(f.z, 110.45, accuracy: 0.6)
     }
 
     /// Card never goes through card: not while a box is being folded, not when the lid comes, at any size and in any material.
@@ -240,6 +240,17 @@ final class BoxTests: XCTestCase {
         for i in Catalog.all { for s in Bench.sizes(i) {
             let hits = Bench.cuts(Rig(Drafter.build(s)), (0...40).map { Double($0) / 40 }, least: Bench.give(s))
             XCTAssertTrue(hits.isEmpty, "\(i.id): panels \(hits[0].pair) by \(hits[0].deep) mm at \(hits[0].t) for \(s)")
+        } }
+    }
+
+    /// The way it is drawn, with folds that are a little off and card that is a little thicker, no sheet comes out through the one in front of it.
+    func testNothingShowsThrough() {
+        for i in Catalog.all { for s in Bench.sizes(i) {
+            let rig = Rig(Drafter.build(s))
+            for t in Set(i.steps.map(\.until) + [i.show]) {
+                let hits = Bench.peeps(rig, s.stock, at: t)
+                XCTAssertTrue(hits.isEmpty, "\(i.id): \(hits[0].pair) by \(hits[0].deep) mm at \(t) for \(s)")
+            }
         } }
     }
 
