@@ -4,12 +4,12 @@ on:
   workflow_dispatch:
     inputs:
       runner: { type: string, default: 'macos-26', description: 'macos-26 or, when none is free, macos-26-intel' }
-      only: { type: choice, options: [everything, opening], default: everything, description: 'opening: films and times only the start of the app' }
+      only: { type: choice, options: [everything, opening, steps], default: everything, description: 'opening: films and times only the start of the app; steps: films only the folding instructions' }
 concurrency: { group: "screens-${{ inputs.runner || 'macos-26' }}-${{ inputs.only }}", cancel-in-progress: true }
 permissions: { contents: write }
 jobs:
   tests:
-    if: inputs.only != 'opening'
+    if: inputs.only == 'everything' || inputs.only == ''
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -56,6 +56,11 @@ jobs:
             U=$(xcrun simctl create shots "$1" "$RT"); xcrun simctl boot $U; xcrun simctl bootstatus $U -b > /dev/null
             xcrun simctl status_bar $U override --time 9:41 --batteryState discharging --batteryLevel 100 --cellularMode active --cellularBars 4 --wifiBars 3
             xcrun simctl install $U $APP
+            if [ "${{ inputs.only }}" = steps ]; then
+              xcrun simctl launch $U $ID -screen along -style tuck -from 3 -owner YES < /dev/null > /dev/null; sleep $((6 * SLOW))
+              xcrun simctl io $U recordVideo --codec h264 --force shots/steps-$3.mp4 > /dev/null 2>&1 & V=$!
+              sleep 24; kill -INT $V; sleep 8; kill -9 $V 2> /dev/null; xcrun simctl shutdown $U; return
+            fi
             opening $3
             [ "${{ inputs.only }}" = opening ] && { xcrun simctl shutdown $U; return; }
             while IFS='|' read -r N A W; do
@@ -78,7 +83,7 @@ jobs:
       - name: Publish
         if: always()
         run: |
-          B=ci-screens; [ "${{ inputs.only }}" = opening ] && B=ci-opening-$(uname -m)
+          B=ci-screens; [ "${{ inputs.only }}" = opening ] && B=ci-opening-$(uname -m); [ "${{ inputs.only }}" = steps ] && B=ci-steps
           cd shots; git init -q -b $B; git config user.name screens-bot; git config user.email screens-bot@users.noreply.github.com
           echo "${GITHUB_SHA}" > sha.txt; git add -A; git commit -qm "Screens for ${GITHUB_SHA::7}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" $B
