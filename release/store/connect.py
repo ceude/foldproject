@@ -13,9 +13,12 @@ here = os.path.dirname(os.path.abspath(__file__))
 APP, PRODUCT = "com.ceude.foldsmith", "com.ceude.foldsmith.full"
 SITE, PRIVACY = "https://cudlabs.com/", "https://cudlabs.com/foldsmith/privacy/"
 LOCALES = os.environ.get("LOCALES", "en-US de-DE fr-FR es-ES tr ja ko").split()
-NOTE = ("No account is needed. Gift box, folding carton, envelope and tray print for free in any size. "
-        "The one-time purchase \"Full version\" unlocks the other 13 boxes and the SVG and DXF files: open any box without the word Free, then Print or cut. "
-        "Everything runs on the device, nothing is sent anywhere.")
+BUY = ("No account is needed. Gift box, folding carton, envelope and tray print for free in any size. "
+       "The one-time purchase \"Full version\" unlocks the other 13 boxes and the SVG and DXF files: open any box without the word Free, then Print or cut. "
+       "Everything runs on the device, nothing is sent anywhere.")
+# what App Review asks every new app (guideline 2.1), in the order of its questions
+NOTE = open(os.path.join(here, "review.txt"), encoding="utf-8").read().strip()
+assert len(NOTE) < 4000, len(NOTE)
 IAP = {"en-US": ("Full version", "All 17 boxes, SVG and DXF files"), "de-DE": ("Vollversion", "Alle 17 Boxen, SVG- und DXF-Dateien"),
        "fr-FR": ("Version complète", "Les 17 boîtes, fichiers SVG et DXF"), "es-ES": ("Versión completa", "Las 17 cajas, archivos SVG y DXF"),
        "tr": ("Tam sürüm", "17 kutunun tümü, SVG ve DXF dosyaları"), "ja": ("フルバージョン", "17種類すべての箱、SVGとDXFファイル"),
@@ -184,7 +187,7 @@ def fill(folder):
                 call("PATCH", "/v1/appScreenshotSets/%s/relationships/appScreenshots" % s, {"data": [{"type": "appScreenshots", "id": i} for i in ids]})
                 return "%d pictures" % len(ids)
             if folder: step("pictures %s %s" % (device, locale), pictures)
-    step("purchase, note", lambda: change("inAppPurchases", P, {"reviewNote": NOTE}, "/v2/inAppPurchases") and "")
+    step("purchase, note", lambda: change("inAppPurchases", P, {"reviewNote": BUY}, "/v2/inAppPurchases") and "")
     def shot():
         try: d = get("/v2/inAppPurchases/%s/appStoreReviewScreenshot" % P)["data"]
         except Refused: d = None

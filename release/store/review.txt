@@ -1,0 +1,26 @@
+1. SCREEN RECORDING
+A recording made on a physical iPhone is attached to our reply in App Store Connect. It starts with launching the app and shows choosing a box, setting its size, folding it step by step, printing a template and buying the full version. The app has no accounts, no login and no user-generated content.
+
+2. PURPOSE AND AUDIENCE
+Foldsmith makes templates for paper and cardboard boxes in exactly the size a person needs. It is for people who wrap gifts, craft, or sell handmade goods in small numbers and need packaging that fits. Ready-made templates come in fixed sizes and seldom fit. Here you enter the inside measurements and the material, see the box in 3D, and get a template at true size to print, cut and fold, or a file for a cutting machine.
+
+3. HOW TO USE IT
+No login, no sample files, no setup.
+- Home: tap a ready-made size under "What goes in?" or any box, for example Gift box.
+- Box page: set width, depth and height with the ruler. Tap Material or Color for card thickness and patterns. Drag the box to turn it, pinch to zoom, move the slider to fold it. "Template" shows the flat sheet.
+- The list button next to the slider opens the folding instructions.
+- "Print or cut": Printer makes a PDF at true size to print or share. Cutting machine makes an SVG or DXF file (full version).
+- Settings, at the top right of Home: millimeters or inches, paper size, restore purchase.
+Four boxes are free in any size: Gift box, Folding carton, Tray, Envelope. To see a locked box, open any box without the word Free, for example Shipping box.
+
+4. EXTERNAL SERVICES
+None for the core functions. All templates, 3D pictures and files are made on the device, and the app works offline. Purchases use Apple's In-App Purchase (StoreKit), printing uses the iOS print dialog. No analytics, no ads, no AI service, no server of our own, no data collected.
+
+5. REGIONAL DIFFERENCES
+The app works the same in all regions, with the same boxes and features. It is available in English, German, French, Spanish, Turkish, Japanese and Korean. Only the first setting for units and paper size follows the region of the device (inches and Letter, or millimeters and A4). Both can be changed in Settings.
+
+6. REGULATED INDUSTRY, THIRD-PARTY MATERIAL
+The app is not in a regulated industry. The box templates, patterns and pictures are our own work. The Funnel Display typeface is used under the SIL Open Font License. There is no other third-party material.
+
+7. IN-APP PURCHASE
+One non-consumable purchase, "Full version" (com.ceude.foldsmith.full). It unlocks the 13 other boxes with their templates and folding instructions, and the SVG and DXF files for all 17 boxes. It is paid once, there is no subscription. To find it: open a box without the word Free, tap "Print or cut", then "Unlock to use". "Restore purchase" is on the same page and in Settings.
