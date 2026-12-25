@@ -11,6 +11,11 @@ locked|-screen export -style mailer|5
 along|-screen along -style gift|5
 pay|-screen pay|5
 settings|-screen settings|4
+veiled|-screen studio -style mailer -flat YES|5
+open|-screen studio -style gift -flat YES|5
+play1|-screen along -style tuck -from 3 -owner YES|4
+play2|-screen along -style tuck -from 3 -owner YES|6
+play3|-screen along -style tuck -from 3 -owner YES|9
 tr|-AppleLanguages (tr) -AppleLocale tr_TR|6
 de|-screen studio -style mailer -AppleLanguages (de) -AppleLocale de_DE|5
 ja|-screen studio -style bag -AppleLanguages (ja) -AppleLocale ja_JP|5

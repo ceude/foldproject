@@ -16,6 +16,9 @@ struct FoldAlongView: View {
         // a later step for the pictures: -step 3
         let steps = bench.info.steps, n = UserDefaults.standard.integer(forKey: "step") - 1
         if steps.indices.contains(n) { _at = State(initialValue: n); _fold = State(initialValue: steps[n].until) }
+        // or one that keeps playing: -from 3
+        let k = UserDefaults.standard.integer(forKey: "from") - 1
+        if steps.indices.contains(k) { _at = State(initialValue: k) }
         #endif
     }
 

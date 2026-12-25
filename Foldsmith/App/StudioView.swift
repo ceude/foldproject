@@ -12,7 +12,12 @@ struct StudioView: View {
     @Environment(\.horizontalSizeClass) private var width
     enum Tab: Hashable, CaseIterable { case size, stock, look }
 
-    init(_ p: Project) { _bench = State(initialValue: Bench(p)) }
+    init(_ p: Project) {
+        _bench = State(initialValue: Bench(p))
+        #if DEBUG
+        if UserDefaults.standard.bool(forKey: "flat") { _flat = State(initialValue: true) }
+        #endif
+    }
 
     var body: some View {
         GeometryReader { g in
