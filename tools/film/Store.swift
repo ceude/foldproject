@@ -19,7 +19,7 @@ public enum Store {
     static let table: [(name: String, prop: Prop)] = Opening.scene(Opening.seconds + 1) + [
         ("mailer", far(BoxSpec(.mailer, 190, 130, 56, stock: .eflute), Art(.kraft), fold: 0.86, -300, 30, turn: 40)),
         ("popcorn", far(BoxSpec(.popcorn, 90, 90, 130), Art(.white, .stripes, .rose), -476, 120, turn: 36)),
-        ("hex", far(BoxSpec(.hex, 84, 0, 42, lid: 22, count: 6), Art(.lilac, .terrazzo, .cream), fold: 0.86, 262, -40, turn: 10)),
+        ("hex", far(BoxSpec(.hex, 84, 0, 42, lid: 22, count: 6), Art(.lilac, .terrazzo, .cream), fold: 0.83, 262, -40, turn: 10)),
         ("drawer", far(BoxSpec(.drawer, 110, 150, 42), Art(.navy, .stars, .cream), fold: 0.9, 470, 30, turn: -20)),
         ("cone", far(BoxSpec(.card, 66, 22, 92), Art(.sky, .gingham, .white), 372, 96, turn: 30)),
         ("tray", far(BoxSpec(.tray, 150, 110, 34), Art(.sage, .dots, .cream), -590, -20, turn: 38)),

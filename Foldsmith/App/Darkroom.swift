@@ -11,6 +11,8 @@ struct Order: Hashable, Sendable {
     /// What is covered on the right, besides.
     var right = 0.0
     var margin = 0.08
+    /// Gray tabs where the glue goes.
+    var guide = false
     /// The same boxes seen the same way, only in another size.
     func shows(_ o: Order) -> Bool { stands == o.stands && camera == o.camera && ground == o.ground }
 }
@@ -28,6 +30,7 @@ struct Order: Hashable, Sendable {
         let room = Box2(V2(o.side * k, o.top * k), V2(right, bottom))
         var p = Photo(o.stands, w: w, h: h, room: room, rig: Rigs.of, print: { _, s in Rigs.print(s.spec, s.art) })
         p.camera = o.camera; p.ground = o.ground; p.margin = o.margin; p.fine = fine
+        for i in p.props.indices { p.props[i].guide = o.guide }
         return p
     }
     static func quick(_ o: Order) -> Image {
@@ -75,13 +78,14 @@ struct BoxPhoto: View, Animatable {
     var ground = Ground.mat(cell: 10)
     var top = 0.0, side = 0.0, bottom = 0.0, right = 0.0
     var margin = 0.08
+    var guide = false
     @State private var ready: (order: Order, image: Image)?
     @Environment(\.displayScale) private var density
     var animatableData: Double { get { fold } set { fold = newValue } }
 
     var body: some View {
         GeometryReader { g in
-            let o = Order(stands: [Stand(project.spec, project.art, fold: fold)], camera: camera, ground: ground, size: g.size, top: top, side: side, bottom: bottom, right: right, margin: margin)
+            let o = Order(stands: [Stand(project.spec, project.art, fold: fold)], camera: camera, ground: ground, size: g.size, top: top, side: side, bottom: bottom, right: right, margin: margin, guide: guide)
             if g.size.width > 10, g.size.height > 10 {
                 picture(o).resizable().interpolation(.high).frame(width: g.size.width, height: g.size.height)
                     .task(id: o) {

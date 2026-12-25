@@ -24,7 +24,7 @@ public enum Opening {
     private static let low = BoxSpec(.gift, 170, 150, 74, lid: 30, stock: .board), top = Rig(Drafter.build(low)).finished.z + 0.6
     static let cast: [Actor] = [
         actor("large", Stand(low, Art(.rose), x: -38, y: 152, turn: 12), 1.12, 2.3, begin: 1),
-        actor("bag", Stand(BoxSpec(.bag, 104, 58, 176, stock: .paper), Art(.blush, .stripes, .white), x: 128, y: 88, turn: -12), 1.26, 2.42, begin: 0.55),
+        actor("bag", Stand(BoxSpec(.bag, 104, 58, 176, stock: .paper), Art(.blush, .stripes, .white), x: 128, y: 88, turn: -12), 1.26, 2.42, begin: 0.92),
         actor("pyramid", Stand(BoxSpec(.pyramid, 58, 0, 74, count: 4), Art(.navy, .stars, .cream), x: -106, y: -22, turn: 24), 1.4, 2.56, begin: 0.5),
         actor("pillow", Stand(BoxSpec(.pillow, 78, 27, 112), Art(.white, .dots, .rose), x: 118, y: -44, turn: 62), 1.52, 2.68, begin: 0.55),
         actor("round", Stand(BoxSpec(.round, 122, 0, 52, lid: 20), Art(.cream, .waves, .rose), x: -44, y: 152, z: top, turn: 30), 1.66, 2.84, begin: 1),
@@ -93,7 +93,7 @@ public enum Still {
     public static let paid: [Stand] = [
         Stand(BoxSpec(.mailer, 190, 130, 56, stock: .eflute), Art(.kraft), fold: 0.86, x: -36, y: 74, turn: 4),
         Stand(BoxSpec(.round, 92, 0, 62, lid: 24), Art(.sun, .waves, .white), x: 128, y: 8),
-        Stand(BoxSpec(.hex, 84, 0, 42, lid: 22, count: 6), Art(.lilac, .terrazzo, .cream), fold: 0.86, x: 62, y: -66, turn: 10),
+        Stand(BoxSpec(.hex, 84, 0, 42, lid: 22, count: 6), Art(.lilac, .terrazzo, .cream), fold: 0.83, x: 62, y: -66, turn: 10),
         Stand(BoxSpec(.drawer, 66, 92, 26), Art(.navy, .stars, .cream), x: -76, y: -72, turn: -38),
         Stand(BoxSpec(.slice, 84, 0, 48, count: 8), Art(.white, .gingham, .rose), x: -160, y: -26, turn: 30),
     ]

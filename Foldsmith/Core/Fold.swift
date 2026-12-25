@@ -16,7 +16,12 @@ public struct Rig: Sendable {
             for p in piece.panels where p.parent >= 0 { kids[p.parent].append(Line2(p.hinge.0, p.hinge.1)) }
             return piece.panels.enumerated().map { i, p in Self.ring(p, kids[i], soft: Set(piece.panels.indices.filter { piece.panels[$0].parent == i && piece.panels[$0].soft }.map { key(piece.panels[$0].hinge) }), joins: piece.joins.map { Line2($0.0, $0.1) }) }
         }
-        flat = Self.arrange(pieces.map(\.bounds), gap: 14, column: pieces.first?.name == "sleeve")
+        let take = pieces.map { p -> Box2 in let b = p.bounds, h = max(b.h, p.room), w = max(b.w, p.room); return Box2(b.center - V2(w / 2, h / 2), b.center + V2(w / 2, h / 2)) }
+        let lie = Self.arrange(take, gap: 14, column: pieces.first?.name == "sleeve")
+        // the first piece stays where it lies and the others come to it; what is put together from strips goes up next to them
+        var home = lie.first ?? V2(0, 0)
+        if let f = pieces.first, f.place.turnX != 0 { home = V2(zip(lie, take).map { $0.x - $1.w / 2 }.min()! - f.bounds.w / 2 - 24, 0) }
+        flat = lie.map { $0 - home }
     }
 
     static func ring(_ p: Panel, _ kids: [Line2], soft: Set<[Int]>, joins: [Line2]) -> Ring {
@@ -69,10 +74,10 @@ public struct Rig: Sendable {
         for (i, piece) in pieces.enumerated() where t < 1 {
             guard let host = piece.place.on else { continue }
             // glued on: it keeps its place on the other piece
-            let e = ease((t - piece.place.from) / max(0.0001, piece.place.to - piece.place.from)), end = moves(i, at: 1, hand)[0]
-            guard e > 0 else { continue }
+            guard t > piece.place.from else { continue }
+            let end = moves(i, at: 1, hand)[0]
             let there = out[host][0].after(moves(host, at: 1, hand)[0].back).after(end), c = V3(Poly.middle(piece.panels[0].poly).x, Poly.middle(piece.panels[0].poly).y, 0)
-            let from = V3(flat[i].x, flat[i].y, 0), to = there(c), by = (from - to) * (1 - e) + V3(0, 0, piece.place.lift * sin(.pi * e))
+            let from = V3(flat[i].x, flat[i].y, 0), to = there(c), (e, up) = piece.place.way(t, rise: to.z - from.z), by = (from - to) * (1 - e) + V3(0, 0, up)
             let fix = Move.shift(by).after(there).after(out[i][0].back)
             out[i] = out[i].map { fix.after($0) }
         }
@@ -97,11 +102,13 @@ public struct Rig: Sendable {
                 for v in p.poly { reach = max(reach, abs(u.cross(v - p.hinge.0))) }
                 off = hand * shift * 60 / reach
             }
-            let turn = Move.around(V3(d.x, d.y, 0), rad(p.angle + off) * k * side, at: V3(p.hinge.0.x, p.hinge.0.y, 0))
+            let held = p.held.by * sin(.pi * clamp((t - p.held.from) / max(0.0001, p.held.to - p.held.from), 0, 1))
+            let turn = Move.around(V3(d.x, d.y, 0), rad((p.angle + off) * k + held) * side, at: V3(p.hinge.0.x, p.hinge.0.y, 0))
             m.append(m[p.parent].after(turn))
         }
-        let raise = ease(t / 0.3), e = ease((t - piece.place.from) / max(0.0001, piece.place.to - piece.place.from))
+        let raise = ease(t / 0.3), end = piece.place.at, (e, up) = piece.place.way(t, rise: end.z)
         var pose = Move.around(V3(1, 0, 0), rad(piece.stand) * (piece.stood ? 1 : raise))
+        if piece.over.count == 2 { pose = Move.around(V3(0, 1, 0), .pi * (ease((t - piece.over[0].lowerBound) / (piece.over[0].upperBound - piece.over[0].lowerBound)) - ease((t - piece.over[1].lowerBound) / (piece.over[1].upperBound - piece.over[1].lowerBound)))).after(pose) }
         pose = Move.around(V3(1, 0, 0), rad(piece.place.turnX) * e).after(pose)
         pose = Move.around(V3(0, 0, 1), rad(piece.place.turnZ + (piece.place.turnX != 0 ? hand * 1.4 : 0)) * e).after(pose)
         m = m.map { pose.after($0) }
@@ -111,8 +118,8 @@ public struct Rig: Sendable {
             let q = m[j](V3(v.x, v.y, 0))
             lo = V3(min(lo.x, q.x), min(lo.y, q.y), min(lo.z, q.z)); hi = V3(max(hi.x, q.x), max(hi.y, q.y), max(hi.z, q.z))
         } }
-        let end = piece.place.at, start = flat[i]
-        let to = V3(mix(start.x, end.x, e), mix(start.y, end.y, e), end.z * e + piece.place.lift * sin(.pi * e))
+        let start = flat[i]
+        let to = V3(mix(start.x, end.x, e), mix(start.y, end.y, e), end.z * e + up)
         let by = V3(to.x - (lo.x + hi.x) / 2, to.y - (lo.y + hi.y) / 2, to.z - lo.z)
         return m.map { Move.shift(by).after($0) }
     }

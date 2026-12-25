@@ -34,6 +34,8 @@ public struct Prop: Sendable {
     public var through = false
     /// Only this piece of the box is there.
     public var only: Int?
+    /// Shows where the glue goes: those tabs are gray, as on the printed template.
+    public var guide = false
     public init(_ rig: Rig, _ art: Art, _ stock: Stock, fold: Double = 1, at: V3 = V3(0, 0, 0), turn: Double = 0, print: Print?) {
         self.rig = rig; self.art = art; self.stock = stock; self.fold = fold; self.at = at; self.turn = turn; self.print = print
     }
@@ -72,7 +74,7 @@ public struct Photo: Sendable {
         var b0: Int, b1: Int
         var lo: F2, step: F2, gw: Int, gh: Int, light: Int
         var prop: Int, print: (o: F2, w: Int, h: Int, at: Int, dots: Float)?
-        var flat: [V2], front: Bool
+        var flat: [V2], front: Bool, gray = false
     }
     enum Kind { case out, inn, edge, wave, arc }
     struct Face {
@@ -206,7 +208,7 @@ private final class Scene: @unchecked Sendable {
                 for (x, y) in piece.creases where Poly.contains(p.poly, (x + y) * 0.5) {
                     bends.append(Photo.Bend(a: x.f, u: (y - x).unit.f, len: Float((y - x).length), reach: 0.8, half: (n + mv.turn(V3((y - x).unit.left.x, (y - x).unit.left.y, 0)).f * 0.35).unit, soft: false, wear: 0.8))
                 }
-                s.b1 = bends.count
+                s.b1 = bends.count; s.gray = prop.guide && p.part == .glue
                 let mid3 = mv(V3(middles[j].x, middles[j].y, 0)).f + n * (s.z - t / 2)
                 s.front = n.dot(eye - mid3) > 0
                 let cell = shot.fine ? 2.2 : 3.6
@@ -571,6 +573,7 @@ private final class Scene: @unchecked Sendable {
                 let on = b < 0.24 || b > t - 0.24 || abs(b - m) < 0.17
                 albedo = l.pointee.core * (on ? 1 : 0.30)
             }
+            if s.pointee.gray, kind == .out || kind == .inn || kind == .arc && f.pointee.uy.x == 0 { albedo = albedo * 0.22 + F3(0.27, 0.27, 0.27) }
             if kind != .wave {
                 let k = l.pointee.kraft
                 albedo = albedo * (1 + g.z * (0.022 + 0.05 * k) + g.w * (0.015 + 0.17 * k))

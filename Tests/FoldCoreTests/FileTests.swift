@@ -37,8 +37,8 @@ final class FileTests: XCTestCase {
 
     func testMeasuresInFiles() {
         let p = Drafter.build(BoxSpec(.tray, 100, 60, 20)), b = p[0].bounds
-        XCTAssertEqual(b.w, 100.3 + 2 * 20.15, accuracy: 0.01)
-        XCTAssertTrue(Files.svg(p).contains("width=\"140.6mm\""), String(Files.svg(p).prefix(300)))
+        XCTAssertEqual(b.w, 100.9 + 2 * 20.15, accuracy: 0.01)
+        XCTAssertTrue(Files.svg(p).contains("width=\"141.2mm\""), String(Files.svg(p).prefix(300)))
         XCTAssertTrue(Files.dxf(p).contains("$INSUNITS\n70\n4"))
         XCTAssertFalse(Files.svg(p, perforate: true).contains("score"))
         XCTAssertEqual(Files.f(-0.00001), "0"); XCTAssertEqual(Files.f(12.5), "12.5"); XCTAssertEqual(Files.f(1234567), "1234567")

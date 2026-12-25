@@ -55,6 +55,8 @@ struct NetPicture: View {
     /// Leaves room for controls over the picture.
     var insets = EdgeInsets(top: 24, leading: 40, bottom: 24, trailing: 24)
     var perforate = false
+    /// Only a hint of the sheet, without a line or a measure to trace.
+    var veiled = false
     var body: some View {
         let me = self
         Canvas { g, size in me.draw(&g, size) }
@@ -66,9 +68,15 @@ struct NetPicture: View {
         guard let plot = Plot(t.size, in: size, insets) else { return }
         let step: CGFloat = unit == .inch ? 25.4 : 10
         grid(&g, size, plot, step * plot.k)
-        numbers(&g, t.size, plot, step * plot.k)
-
         let sheet = plot.outline(t.cuts.filter { (l: [V2]) -> Bool in l.count > 3 && l.first == l.last })
+        if veiled {
+            g.drawLayer { l in
+                l.addFilter(.blur(radius: 17)); l.opacity = 0.8
+                l.fill(sheet, with: .color(Color(rgb: paper.inside)), style: FillStyle(eoFill: true))
+            }
+            return
+        }
+        numbers(&g, t.size, plot, step * plot.k)
         g.drawLayer { l in
             l.addFilter(.blur(radius: 5)); l.opacity = 0.3; l.translateBy(x: 0, y: 3)
             l.fill(sheet, with: .color(Color.black), style: FillStyle(eoFill: true))
@@ -114,6 +122,8 @@ struct NetPicture: View {
 /// One page as it leaves the printer.
 struct PagePicture: View {
     var page: Page
+    /// Out of focus: how many pages there will be can be seen, what is on them can't.
+    var veiled = false
     var body: some View {
         let me = self, shape = CGFloat(page.size.x / page.size.y)
         Canvas { g, size in me.draw(&g, size) }
@@ -122,6 +132,13 @@ struct PagePicture: View {
     }
     private func draw(_ g: inout GraphicsContext, _ size: CGSize) {
         let plot = Plot(scale: size.width / CGFloat(page.size.x)), a = plot.at(page.frame.min), b = plot.at(page.frame.max)
+        if veiled {
+            g.drawLayer { l in
+                l.addFilter(.blur(radius: 7)); l.opacity = 0.5
+                for case .cut(let s) in page.marks { l.stroke(plot.line(s, closed: false), with: .color(Theme.soft), lineWidth: 7) }
+            }
+            return
+        }
         var clipped = g
         clipped.clip(to: Path(CGRect(x: a.x, y: a.y, width: b.x - a.x, height: b.y - a.y)))
         for m in page.marks {

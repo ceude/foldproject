@@ -51,7 +51,7 @@ struct ExportView: View {
         return VStack(alignment: .leading, spacing: 0) {
             ScrollView(.horizontal) {
                 HStack(alignment: .center, spacing: 14) {
-                    ForEach(plan.pages.indices, id: \.self) { i in PagePicture(page: plan.pages[i]).frame(height: 208).shadow(color: .black.opacity(0.28), radius: 6, y: 3) }
+                    ForEach(plan.pages.indices, id: \.self) { i in PagePicture(page: plan.pages[i], veiled: !shop.can(bench.spec.style)).frame(height: 208).shadow(color: .black.opacity(0.28), radius: 6, y: 3) }
                 }
                 .padding(.horizontal, Theme.side).padding(.vertical, 22)
             }
@@ -85,7 +85,7 @@ struct ExportView: View {
         let size = bench.flat, first = Files.mats(bench.rig.pieces).first
         let mat: String = loc(first.map { "mat." + $0.rawValue } ?? "mat.none")
         return VStack(alignment: .leading, spacing: 0) {
-            NetPicture(pieces: bench.rig.pieces, paper: bench.art.paper, unit: library.unit, perforate: perforate).frame(height: 252).background(Theme.mat, ignoresSafeAreaEdges: []).clipped()
+            NetPicture(pieces: bench.rig.pieces, paper: bench.art.paper, unit: library.unit, perforate: perforate, veiled: !shop.can(bench.spec.style)).frame(height: 252).background(Theme.mat, ignoresSafeAreaEdges: []).clipped()
             VStack(alignment: .leading, spacing: 16) {
                 Choice(items: formats, value: $format)
                 Text(loc(format == .svg ? "export.svg.note" : "export.dxf.note")).font(.subheadline).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true)

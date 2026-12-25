@@ -37,7 +37,7 @@ struct FoldAlongView: View {
                         .padding(.horizontal, Theme.side).padding(.top, 8)
                     }
                     .background {
-                        BoxPhoto(project: bench.project, fold: fold, camera: camera, top: bar, side: 6, bottom: 44, margin: 0.05)
+                        BoxPhoto(project: bench.project, fold: fold, camera: camera, top: bar, side: 6, bottom: 44, margin: 0.05, guide: true)
                             .padding(.bottom, -30).ignoresSafeArea(edges: .top)
                     }
                 VStack(spacing: 0) {
@@ -56,6 +56,7 @@ struct FoldAlongView: View {
             }
         }
         .background { Theme.mat.ignoresSafeArea() }
+        .task(id: at) { await show() }
         .onAppear { Device.awake(true) }
         .onDisappear { Device.awake(false) }
     }
@@ -68,7 +69,23 @@ struct FoldAlongView: View {
     private func go(_ k: Int) {
         Haptic.tick()
         at = min(bench.info.steps.count - 1, max(0, at + k))
-        let to = bench.info.steps[at].until
-        if still { fold = to } else { withAnimation(.easeInOut(duration: 1.6)) { fold = to } }
+        if Preview.on { fold = bench.info.steps[at].until }
+    }
+    /// Shows the step over and over until the next one is wanted: both hands are busy.
+    private func show() async {
+        let steps = bench.info.steps, to = steps[at].until, from = at > 0 ? steps[at - 1].until : to
+        #if DEBUG
+        if UserDefaults.standard.integer(forKey: "step") > 0 { return }
+        #endif
+        guard !Preview.on else { return }
+        guard !still else { fold = to; return }
+        let long = max(1.5, (to - from) * 7)
+        func move(_ v: Double, _ s: Double, rest: Double) async -> Bool {
+            withAnimation(.easeInOut(duration: s)) { fold = v }
+            return (try? await Task.sleep(for: .seconds(s + rest))) != nil
+        }
+        if abs(fold - from) > 0.001 { guard await move(from, 0.6, rest: 0.2) else { return } }
+        guard to > from else { return }
+        while await move(to, long, rest: 2.2), await move(from, 0.7, rest: 0.6) {}
     }
 }

@@ -1,3 +1,4 @@
+import Film
 import XCTest
 @testable import FoldCore
 
@@ -122,11 +123,11 @@ final class BoxTests: XCTestCase {
     func testGlueTabsLand() {
         for id in StyleID.allCases where id != .round { for s in specs(id) {
             let rig = Rig(Drafter.build(s)), m = rig.moves(at: 1)
-            for (i, piece) in rig.pieces.enumerated() { for (j, p) in piece.panels.enumerated() where p.part == .glue {
+            for (i, piece) in rig.pieces.enumerated() { for (j, p) in piece.panels.enumerated() where p.part == .glue || id == .pyramid && p.part == .tuck {
                 // the side flaps of an envelope are only partly under the lower flap
                 let spots = id == .envelope ? samples(p.poly) : [Poly.middle(p.poly)]
                 let lands = spots.contains { c in piece.panels.indices.contains { k in
-                    guard k != j, k != p.parent, piece.panels[k].part != .glue else { return false }
+                    guard k != j, k != p.parent, piece.panels[k].part != .glue, id != .pyramid || piece.panels[k].part != .tuck else { return false }
                     let q = m[i][j](V3(c.x, c.y, 0)), mk = m[i][k], d = q - mk.o, z = d.dot(mk.ez), v = V2(d.dot(mk.ex), d.dot(mk.ey))
                     return abs(z) < 1.5 + s.stock.mm && Poly.contains(piece.panels[k].poly, v)
                 } }
@@ -140,10 +141,10 @@ final class BoxTests: XCTestCase {
         var worst: [StyleID: (Double, String)] = [:]
         for id in StyleID.allCases where id != .round && id != .envelope { for s in specs(id, 40) + edges(id) {
             let rig = Rig(Drafter.build(s)), m = rig.moves(at: 1)
-            for (i, piece) in rig.pieces.enumerated() { for (j, p) in piece.panels.enumerated() where p.part == .glue {
+            for (i, piece) in rig.pieces.enumerated() { for (j, p) in piece.panels.enumerated() where p.part == .glue || id == .pyramid && p.part == .tuck {
                 // how far the worst corner is from the nearest face it could be glued to
                 let out = p.poly.map { c in
-                    piece.panels.indices.filter { $0 != j && piece.panels[$0].part != .glue }.map { k in
+                    piece.panels.indices.filter { $0 != j && piece.panels[$0].part != .glue && (id != .pyramid || piece.panels[$0].part != .tuck) }.map { k in
                         let q = m[i][j](V3(c.x, c.y, 0)), mk = m[i][k], d = q - mk.o, z = d.dot(mk.ez), v = V2(d.dot(mk.ex), d.dot(mk.ey))
                         return abs(z) < 1.5 + s.stock.mm ? away(v, piece.panels[k].poly) : 999
                     }.min() ?? 999
@@ -160,13 +161,29 @@ final class BoxTests: XCTestCase {
             let rig = Rig(Drafter.build(s)), n = id == .drawer ? 1 : 0, m = rig.moves(at: 1)[n], piece = rig.pieces[n]
             let root = m[0], b = Box2(piece.panels[0].poly)!, stands = piece.stand > 0
             // the block in the frame of the first panel: it rests on it, or stands in front of it
-            let c = b.center, half = V3(s.w / 2 - 0.3, (stands ? s.h : s.d) / 2 - 0.3, 0), high = (stands ? s.d : s.h) - 0.6, t = s.stock.mm
+            // a glued bottom has more layers than the top, and the front of the shipping box has the flap of the lid behind it
+            let c = b.center + V2(0, id == .card ? s.stock.mm * 0.5 : id == .bag ? s.stock.mm * 1.25 : id == .mailer ? s.stock.mm * 0.5 + 0.15 : 0), half = V3(s.w / 2 - 0.3, (stands ? s.h : s.d) / 2 - 0.3, 0), high = (stands ? s.d : s.h) - 0.6, t = s.stock.mm
             for (j, p) in piece.panels.enumerated() { for v in samples(p.poly) + p.poly {
                 let q = m[j](V3(v.x, v.y, 0)) - root.o, x = q.dot(root.ex) - c.x, y = q.dot(root.ey) - c.y, z = q.dot(root.ez)
-                let hit = abs(x) < half.x && abs(y) < half.y && z > (stands ? 1 : t / 2) && z < high // a hem is one more layer
+                // card has a thickness: half of it on the inside, and a whole one more for every layer that lies in front
+                // the shipping box has its flaps where they belong already
+                let g = t / 2 + (id == .mailer ? 0 : abs(p.layer).rounded(.down) * t) - 0.05
+                let hit = abs(x) < half.x + g && abs(y) < half.y + g && z > (stands ? 1 : t / 2) && z < high + g
                 XCTAssertFalse(hit, "\(id): panel \(j) is in the way at \(x) \(y) \(z) for \(s)"); if hit { return }
             } }
         } }
+    }
+
+    /// What has not been paid for never lies flat, and the free boxes hide nothing.
+    func testPaidTemplatesStayFolded() {
+        for i in Catalog.all {
+            XCTAssertLessThanOrEqual(i.peek, i.show, "\(i.id)")
+            XCTAssertEqual(i.peek == 0, i.free, "\(i.id)")
+            guard !i.free else { continue }
+            let rig = Rig(Drafter.build(i.start)), m = rig.moves(at: i.peek), all = m.flatMap { $0 }
+            let up = all.filter { abs($0.ez.z) < 0.8 }.count
+            XCTAssertGreaterThan(up, all.count / 5, "\(i.id) lies flat at \(i.peek)")
+        }
     }
 
     /// The lid goes over the base with room to spare, but not much.
@@ -178,8 +195,13 @@ final class BoxTests: XCTestCase {
                 let r = q.panels[0].poly; return 2 * abs(Poly.middle(r).x * 0 + Box2(r)!.min.y - (id == .hex ? 0 : Box2(r)!.center.y))
             }
             let base = across(p[0]), lid = across(p.first { $0.name == (id == .round ? "rim" : "lid") }!)
-            let play = (lid - t) - (base + t)
+            // front to back in a square lid; everywhere in a hexagon and a ring, where the tabs take their room as well
+            let play = (lid - t) - (base + t) - (id == .hex ? 2 * t : id == .round ? t : 0)
             XCTAssertGreaterThan(play, 0.3, "\(id) \(s)"); XCTAssertLessThan(play, 5, "\(id) \(s)")
+            guard id == .gift || id == .explosion else { continue }
+            // left to right the glue tabs of the lid lie between it and the base
+            let side = Box2(p[p.count - 1].panels[0].poly)!.w - 3 * t - (Box2(p[0].panels[0].poly)!.w + t)
+            XCTAssertGreaterThan(side, 0.3, "\(id) \(s)"); XCTAssertLessThan(side, 5, "\(id) \(s)")
         } }
     }
 
@@ -211,6 +233,33 @@ final class BoxTests: XCTestCase {
     func testFinishedSize() {
         let s = BoxSpec(.tuck, 70, 45, 110), f = Rig(Drafter.build(s)).finished
         XCTAssertEqual(f.x, 70.3, accuracy: 0.6); XCTAssertEqual(f.y, 45.3, accuracy: 0.6); XCTAssertEqual(f.z, 110.45, accuracy: 0.6)
+    }
+
+    /// Card never goes through card: not while a box is being folded, not when the lid comes, at any size and in any material.
+    func testCardNeverGoesThroughCard() {
+        for i in Catalog.all { for s in Bench.sizes(i) {
+            let hits = Bench.cuts(Rig(Drafter.build(s)), (0...40).map { Double($0) / 40 }, least: Bench.give(s))
+            XCTAssertTrue(hits.isEmpty, "\(i.id): panels \(hits[0].pair) by \(hits[0].deep) mm at \(hits[0].t) for \(s)")
+        } }
+    }
+
+    /// At the end of a step nothing hangs in mid-air: what was begun is finished, except where the next step closes it.
+    func testStepsEndAtRest() {
+        // walls that only close all together, a sheet that is still being rolled
+        let open: [StyleID: Set<String>] = [.hex: ["walls"], .pyramid: ["walls"], .cone: ["rollup"], .pillow: ["bend"]]
+        for i in Catalog.all { for piece in Drafter.build(i.start) { for s in i.steps.dropFirst().dropLast() where open[i.id]?.contains(s.key) != true {
+            for (j, p) in piece.panels.enumerated() where p.parent >= 0 { XCTAssertFalse(p.from < s.until - 0.02 && p.to > s.until + 0.02, "\(i.id) \(piece.name) panel \(j) is half folded after \(s.key)") }
+            for r in piece.over { XCTAssertFalse(r.lowerBound < s.until - 0.02 && r.upperBound > s.until + 0.02, "\(i.id) is half turned over after \(s.key)") }
+            if piece.place.lift > 0 { XCTAssertFalse(piece.place.from < s.until - 0.02 && piece.place.to > s.until + 0.02, "\(i.id) \(piece.name) is in the air after \(s.key)") }
+        } } }
+    }
+
+    /// Whoever is told to do something sees it move.
+    func testEveryStepShowsSomething() {
+        for i in Catalog.all { let rig = Rig(Drafter.build(i.start)); for (a, b) in zip(i.steps, i.steps.dropFirst()) {
+            let x = rig.panels(at: a.until).flatMap { $0 }.flatMap { $0 }, y = rig.panels(at: b.until).flatMap { $0 }.flatMap { $0 }
+            XCTAssertGreaterThan(zip(x, y).map { ($0 - $1).length }.max()!, 5, "\(i.id): nothing happens in \(b.key)")
+        } }
     }
 
     /// Each step in the instructions comes after the one before and the last one finishes the box.

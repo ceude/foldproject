@@ -9,6 +9,9 @@ import Film
 //   plates <folder> [name...]                                   every box alone on nothing but its shadow, the group of the offer and the first picture of the opening
 //   store  <folder> [scale] [header|search]                     the pictures for the App Store page and the search results
 //   touch                                                       how close the boxes in the opening come to each other
+//   steps  <folder> [style...]                                  what the instructions show at the end of every step, and halfway to it
+//   bench  - [n] [style...]                                     folds every box in n moments and says where card goes through card
+//   dump   <folder> [n]                                         every box as numbers, flat and at n moments of the folding, for the bench test
 //   fits   <folder> [style...]                                  every ready-made and every extreme size, finished
 //   icon   <folder> [size]                                      the icon of the app
 //   files  <folder> style...                                    the PDF, SVG and DXF files
@@ -27,6 +30,12 @@ func save(_ r: Raster, _ name: String) { // a plain bitmap
 func ground(_ s: String) -> Ground { s == "clear" ? .clear : UInt32(s, radix: 16).map { .sheet(RGB($0)) } ?? .mat(cell: 10) }
 func prop(_ id: StyleID, _ fold: Double) -> Prop { let i = Catalog.info(id), r = Rig(Drafter.build(i.start)), art = shop[id] ?? Art(.kraft); return Prop(r, art, i.start.stock, fold: fold, print: Print(r, art)) }
 
+final class Locked<T>: @unchecked Sendable {
+    private let lock = NSLock(); private(set) var value: T
+    init(_ v: T) { value = v }
+    func set<K, V>(_ k: K, _ v: V) where T == [K: V] { lock.lock(); value[k] = v; lock.unlock() }
+}
+
 switch what {
 case "sheet":
     let n = 300
@@ -38,6 +47,48 @@ case "sheet":
             for y in 0..<n { row.px.replaceSubrange((y * n * 6 + k * n) * 4..<(y * n * 6 + k * n + n) * 4, with: r.px[y * n * 4..<(y + 1) * n * 4]) }
         }
         save(row, i.id.rawValue)
+    }
+case "steps":
+    let n = 420
+    for i in Catalog.all where a.count < 3 || a.contains(i.id.rawValue) {
+        var at: [Double] = [0]
+        for s in i.steps.dropFirst() { at += [(at.last! + s.until) / 2, s.until] }
+        var row = Raster(w: n * at.count, h: n, px: [UInt8](repeating: 255, count: n * n * at.count * 4))
+        for (k, t) in at.enumerated() {
+            var q = prop(i.id, t); q.guide = true
+            var p = Photo([q], w: n, h: n); p.camera = Camera(yaw: i.yaw, pitch: 38); p.ground = .mat(cell: 10)
+            let r = p.take()
+            for y in 0..<n { row.px.replaceSubrange((y * n * at.count + k * n) * 4..<(y * n * at.count + k * n + n) * 4, with: r.px[y * n * 4..<(y + 1) * n * 4]) }
+        }
+        save(row, "steps-\(i.id.rawValue)")
+    }
+case "bench":
+    let n = Int(arg(2, 100)), pick = Catalog.all.filter { a.count < 4 || a.contains($0.id.rawValue) || a.contains("all") }, every = a.contains("all")
+    let jobs: [(StyleInfo, BoxSpec)] = pick.flatMap { i in (every ? Bench.sizes(i) : [i.start]).map { (i, $0) } }
+    let found = Locked<[Int: String]>([:])
+    DispatchQueue.concurrentPerform(iterations: jobs.count) { k in
+        let (i, s) = jobs[k], hits = Bench.cuts(Rig(Drafter.build(s)), (0...n).map { Double($0) / Double(n) }, least: Bench.give(s))
+        guard !hits.isEmpty || !every else { return }
+        let text = hits.prefix(every ? 2 : 14).map { String(format: "   %@  %.1f mm at %.2f", $0.pair, $0.deep, $0.t) }.joined(separator: every ? "" : "\n")
+        found.set(k, "\(i.id): \(hits.count) " + (every ? "\(s.w)x\(s.d)x\(s.h) lid \(s.lid) n \(s.count),\(s.count2) \(s.stock)" : "\n") + text)
+    }
+    print(jobs.count, "boxes"); for k in jobs.indices { if let t = found.value[k] { print(t) } }
+case "dump":
+    let n = Int(arg(2, 40))
+    func pt(_ v: V2) -> [Double] { [v.x, v.y] }
+    func pt(_ v: V3) -> [Double] { [v.x, v.y, v.z] }
+    for i in Catalog.all {
+        let boxes: [[String: Any]] = Bench.sizes(i).map { s in
+            let rig = Rig(Drafter.build(s))
+            let pieces: [[String: Any]] = rig.pieces.map { p in
+                let l = p.lines()
+                let panels: [[String: Any]] = p.panels.map { q in ["poly": q.poly.map(pt), "holes": q.holes.map { $0.map(pt) }, "parent": q.parent, "hinge": [pt(q.hinge.0), pt(q.hinge.1)], "angle": q.angle, "from": q.from, "to": q.to, "part": q.part.rawValue, "layer": q.layer, "soft": q.soft] }
+                return ["name": p.name, "panels": panels, "cuts": l.cuts.map { $0.map(pt) }, "folds": l.folds.map { $0.map(pt) }, "from": p.place.from, "to": p.place.to, "joins": p.joins.map { [pt($0.0), pt($0.1)] }]
+            }
+            let frames: [Any] = (0...n).map { k in rig.panels(at: Double(k) / Double(n)).map { $0.map { $0.map(pt) } } }
+            return ["style": i.id.rawValue, "spec": ["w": s.w, "d": s.d, "h": s.h, "lid": s.lid, "count": s.count, "count2": s.count2, "stock": s.stock.rawValue, "t": s.stock.mm], "steps": i.steps.map { [$0.key, $0.until] as [Any] }, "pieces": pieces, "frames": frames]
+        }
+        try! JSONSerialization.data(withJSONObject: boxes).write(to: URL(fileURLWithPath: "\(dir)/\(i.id.rawValue).json"))
     }
 case "photo":
     let id = StyleID(rawValue: a[2])!, info = Catalog.info(id), n = Int(arg(3, 900))
@@ -140,5 +191,5 @@ case "speed":
         func shot(_ k: Double, _ fine: Bool) -> (Int) -> Void { { n in var r = q; r.fold = Double(n) / 5; var p = Photo([r], w: Int(393 * k), h: Int(437 * k), room: Box2(V2(0, 90 * k), V2(393 * k, 340 * k))); p.ground = .mat(cell: 10); p.fine = fine; _ = p.take() } }
         print(i.id, String(format: "draft %.1f, pattern %.1f, moving at 1 %.1f, at 1.5 %.1f, still at 3 %.0f ms", draft, ink, ms(5, shot(1, false)), ms(5, shot(1.5, false)), ms(2, shot(3, true))))
     }
-default: print("sheet, photo, fits, icon, film, plates, touch, files or speed")
+default: print("sheet, steps, dump, photo, fits, icon, film, plates, touch, files or speed")
 }

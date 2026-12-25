@@ -39,6 +39,9 @@ let words = try! JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURL
     s.take(pre + "studio", HomeView(), press: [loc("style.gift")])
     s.take(pre + "studio-round", HomeView(), press: [loc("style.round"), loc("tab.look")])
     s.take(pre + "studio-flat", HomeView(), press: [loc("style.mailer"), loc("tab.stock"), loc("studio.flat")])
+    s.take(pre + "studio-net", HomeView(), press: [loc("style.gift"), loc("studio.flat")])
+    s.take(pre + "studio-unfold", HomeView(), press: [loc("style.mailer"), loc("studio.unfold")])
+    s.take(pre + "cut-locked", HomeView(), press: [loc("style.mailer"), loc("studio.export"), loc("export.cut")])
     s.take(pre + "studio-card", HomeView(), press: [loc("fit.poker")])
     s.take(pre + "print", HomeView(), press: [loc("style.gift"), loc("studio.export")])
     s.take(pre + "print-colour", HomeView(), press: [loc("style.gift"), loc("studio.export"), "toggle"])
@@ -49,11 +52,15 @@ let words = try! JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURL
     s.take(pre + "cut", HomeView(), press: [loc("style.tuck"), loc("studio.export"), loc("export.cut")])
     s.take(pre + "along2", HomeView(), press: [loc("style.mailer"), loc("along.title"), loc("along.next"), loc("along.next")])
     s.take(pre + "along", HomeView(), press: [loc("style.gift"), loc("along.title"), loc("along.next"), loc("along.next")])
+    // the longest texts of the instructions
+    s.take(pre + "along-tuck", HomeView(), press: [loc("style.tuck"), loc("along.title"), loc("along.next"), loc("along.next")])
+    s.take(pre + "along-wrap", HomeView(), press: [loc("style.bag"), loc("along.title"), loc("along.next"), loc("along.next")])
+    s.take(pre + "along-round", HomeView(), press: [loc("style.round"), loc("along.title"), loc("along.next")])
     s.library.boxes = [Project(spec: Fits.all[0].spec, art: Art(.navy, .stars, .sun)), Project(spec: Catalog.info(.round).start, art: Art(.rose, .dots, .white)), Catalog.fresh(.pyramid)]
     s.take(pre + "home-mine", HomeView())
     if lang == "en" {
         s.library.unit = .inch; s.take("inch", HomeView(), press: [loc("style.gift")]); s.take("counts", HomeView(), press: [loc("style.divider"), loc("dim.cols")]); s.library.unit = .mm
-        s.phone = .se; s.take("se-home", HomeView()); s.take("se-studio", HomeView(), press: [loc("style.gift")]); s.take("se-print", HomeView(), press: [loc("style.gift"), loc("studio.export")]); s.shop.unlocked = false; s.take("se-pay", HomeView(), press: [loc("style.mailer"), loc("studio.export"), loc("export.unlock")]); s.shop.unlocked = true
+        s.phone = .se; s.take("se-home", HomeView()); s.take("se-studio", HomeView(), press: [loc("style.gift")]); s.take("se-along", HomeView(), press: [loc("style.tuck"), loc("along.title"), loc("along.next"), loc("along.next")]); s.take("se-print", HomeView(), press: [loc("style.gift"), loc("studio.export")]); s.shop.unlocked = false; s.take("se-pay", HomeView(), press: [loc("style.mailer"), loc("studio.export"), loc("export.unlock")]); s.shop.unlocked = true
         s.phone = .pad; s.take("pad-home", HomeView()); s.scroll = 900; s.take("pad-home2", HomeView()); s.scroll = 0; s.take("pad-studio", HomeView(), press: [loc("style.hex"), loc("tab.look")]); s.take("pad-print", HomeView(), press: [loc("style.gift"), loc("studio.export")])
     }
 }

@@ -16,6 +16,8 @@ public struct Panel: Sendable {
     public var layer: Double = 0
     /// A bend rather than a crease: not scored, not drawn.
     public var soft = false
+    /// Held in further than it stays, in degrees, while the panel it hangs on closes between `from` and `to`: fingers do that, or the flap would catch on the wall.
+    public var held: (by: Double, from: Double, to: Double) = (0, 0, 1)
 }
 
 /// Where a finished piece ends up next to the others.
@@ -25,10 +27,20 @@ public struct Place: Sendable {
     public var from: Double = 0.6, to: Double = 1
     /// How far it is lifted on the way.
     public var lift: Double = 0
+    /// The last part of the way, 0 to 1, goes straight down from `lift` above the place.
+    public var drop: Double = 0
     /// The piece it is glued to. From then on it goes where that one goes.
     public var on: Int?
-    public init(at: V3 = V3(0, 0, 0), turnX: Double = 0, turnZ: Double = 0, from: Double = 0.6, to: Double = 1, lift: Double = 0, on: Int? = nil) {
-        self.at = at; self.turnX = turnX; self.turnZ = turnZ; self.from = from; self.to = to; self.lift = lift; self.on = on
+    public init(at: V3 = V3(0, 0, 0), turnX: Double = 0, turnZ: Double = 0, from: Double = 0.6, to: Double = 1, lift: Double = 0, drop: Double = 0, on: Int? = nil) {
+        self.at = at; self.turnX = turnX; self.turnZ = turnZ; self.from = from; self.to = to; self.lift = lift; self.drop = drop; self.on = on
+    }
+    /// How far along it is at `t`, and how high above the line from where it lay to where it goes.
+    func way(_ t: Double, rise: Double) -> (along: Double, up: Double) {
+        let p = clamp((t - from) / max(0.0001, to - from), 0, 1)
+        guard drop > 0 else { let e = ease(p); return (e, lift * sin(.pi * e)) }
+        // up, across, and down when it is over its place
+        let k = p / (1 - drop), e = ease((k - 0.3) / 0.7), high = rise + lift
+        return (e, high * ease(k / 0.45) - rise * e - lift * ease((p - 1 + drop) / drop))
     }
 }
 
@@ -43,6 +55,10 @@ public struct Piece: Sendable {
     public var stand: Double = 0
     /// Lies the way it will stand from the beginning.
     public var stood = false
+    /// Stands on its head from the first to the second moment, so that the bottom can be closed: turned over within `over[0]`, back within `over[1]`.
+    public var over: [ClosedRange<Double>] = []
+    /// The least room it needs on the table once it is no longer flat.
+    public var room: Double = 0
     public var place = Place()
     public var count = 1
 

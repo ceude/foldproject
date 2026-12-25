@@ -6917,43 +6917,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die untere Klappe hochfalten und an die Seitenklappen kleben."
+            "value" : "Kleber auf die beiden grauen Seitenklappen geben, die untere Klappe hochfalten und andrücken."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fold up the lower flap and glue it to the side flaps."
+            "value" : "Put glue on the two gray side flaps, fold the lower flap up and press it onto them."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sube la solapa inferior y pégala a las laterales."
+            "value" : "Pon pegamento en las dos solapas grises, sube la solapa inferior y presiónala encima."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Relevez le rabat du bas et collez-le sur les côtés."
+            "value" : "Encollez les deux rabats gris, repliez le rabat du bas et pressez-le dessus."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "下のフラップを折り上げ、左右に貼ります。"
+            "value" : "左右のグレーのフラップにのりを付け、下のフラップを折り上げて貼ります。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "아래 날개를 접어 올려 양옆에 붙이세요."
+            "value" : "양옆 회색 날개에 풀을 바르고 아래 날개를 접어 올려 눌러 붙이세요."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alt kapağı yukarı katla ve yan kulaklara yapıştır."
+            "value" : "İki gri yan kulağa yapıştırıcı sür, alt kapağı yukarı katlayıp üzerlerine bastır."
           }
         }
       }
@@ -6964,43 +6964,90 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die Bodenklappen einschlagen und kleben, die größte zuletzt."
+            "value" : "Auf den Kopf stellen. Die Klappen nacheinander einschlagen und verkleben, die größte zuletzt."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fold in the bottom flaps and glue them, the largest last."
+            "value" : "Turn it upside down. Fold the flaps in one after another and glue them, the largest last."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dobla las solapas de la base y pégalas, la más grande al final."
+            "value" : "Dale la vuelta. Dobla las solapas una tras otra y pégalas, la más grande al final."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Repliez les rabats du fond et collez-les, le plus grand en dernier."
+            "value" : "Retournez l'ensemble. Repliez les rabats l'un après l'autre et collez-les, le plus grand en dernier."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "底のフラップを折って貼ります。いちばん大きいものを最後に。"
+            "value" : "逆さにします。フラップを順に折って貼り、いちばん大きいものを最後にします。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "바닥 날개를 접어 붙이세요. 가장 큰 것은 마지막에."
+            "value" : "뒤집어 세우세요. 날개를 차례로 접어 붙이고, 가장 큰 날개는 마지막에 붙이세요."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Taban kapaklarını katlayıp yapıştır, en büyüğü en son."
+            "value" : "Baş aşağı çevir. Kapakları sırayla katlayıp yapıştır, en büyüğü en son."
+          }
+        }
+      }
+    },
+    "step.bottomslice" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf den Kopf stellen. Kleber außen auf die zwei grauen Klappen geben, nach innen klappen und den Boden schließen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn it upside down. Put glue on the outside of the two gray flaps, turn them in and close the bottom."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dale la vuelta. Pon pegamento por fuera de las dos solapas grises, mételas y cierra la base."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retournez la boîte. Encollez l'extérieur des deux rabats gris, rentrez-les et fermez le fond."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "逆さにします。グレーのフラップ2枚の外側にのりを付け、内側に入れて底を閉じます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "뒤집어 세우세요. 회색 날개 두 개의 바깥쪽에 풀을 바르고 안으로 넣어 바닥을 닫으세요."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Baş aşağı çevir. İki gri kapağın dış yüzüne yapıştırıcı sür, içeri katlayıp tabanı kapat."
           }
         }
       }
@@ -7011,43 +7058,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boden schließen: erst die kleinen Klappen, dann die lange einstecken."
+            "value" : "Auf den Kopf stellen. Kleine Klappen einschlagen, die große schließen und einstecken. Für Schweres mit Klebeband sichern."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Close the bottom: small flaps first, then tuck in the long one."
+            "value" : "Turn it upside down. Fold the small flaps in, then close the large one and tuck it in. Tape it for heavy things."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cierra la base: primero las solapas pequeñas, luego mete la larga."
+            "value" : "Dale la vuelta. Dobla las solapas pequeñas, cierra la grande y métela. Si va a llevar peso, pon cinta."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fermez le fond : les petits rabats, puis rentrez le grand."
+            "value" : "Retournez la boîte. Rabattez les petits rabats, fermez le grand et rentrez-le. Ajoutez de l'adhésif si le contenu est lourd."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "底を閉じます。小さいフラップを先に、長いほうを差し込みます。"
+            "value" : "逆さにします。小さいフラップを折り、大きいフラップを閉じて差し込みます。重い物を入れるならテープで留めます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "바닥을 닫으세요. 작은 날개 먼저, 긴 날개는 끼워 넣습니다."
+            "value" : "뒤집어 세우세요. 작은 날개를 접고 큰 날개를 닫아 끼우세요. 무거운 물건이라면 테이프로 붙이세요."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tabanı kapat: önce küçük kapaklar, sonra uzun olanı içeri sok."
+            "value" : "Baş aşağı çevir. Küçük kapakları katla, büyüğü kapatıp içeri sok. Ağır bir şey koyacaksan bantla."
           }
         }
       }
@@ -7152,43 +7199,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die runden Scheiben auf die Zähne kleben."
+            "value" : "Kleber auf die Zähne geben und die runden Scheiben von oben darauf drücken."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Glue the round discs onto the teeth."
+            "value" : "Put glue on the teeth and press the round discs onto them from above."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pega los discos sobre los dientes."
+            "value" : "Pon pegamento en los dientes y presiona encima los discos, desde arriba."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Collez les disques sur les dents."
+            "value" : "Encollez les dents et pressez les disques dessus, par le haut."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "丸い板を歯に貼ります。"
+            "value" : "歯にのりを付け、丸い板を上から押し付けます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "둥근 판을 톱니 위에 붙이세요."
+            "value" : "톱니에 풀을 바르고 둥근 판을 위에서 눌러 붙이세요."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Yuvarlak parçaları dişlerin üzerine yapıştır."
+            "value" : "Dişlere yapıştırıcı sür, yuvarlak parçaları yukarıdan üzerlerine bastır."
           }
         }
       }
@@ -7293,90 +7340,90 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die lange Lasche innen ankleben."
+            "value" : "Kleber außen auf die lange graue Lasche geben und die andere Kante darauf drücken."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Glue the long tab on the inside."
+            "value" : "Put glue on the outside of the long gray tab and press the other edge onto it."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pega la pestaña larga por dentro."
+            "value" : "Pon pegamento por fuera de la pestaña larga gris y presiona encima el otro borde."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Collez la longue languette à l'intérieur."
+            "value" : "Encollez l'extérieur de la longue languette grise et pressez l'autre bord dessus."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "長いのりしろを内側に貼ります。"
+            "value" : "長いグレーののりしろの外側にのりを付け、反対側の端を重ねて押さえます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "긴 풀칠면을 안쪽에 붙이세요."
+            "value" : "긴 회색 풀칠면의 바깥쪽에 풀을 바르고 반대쪽 가장자리를 눌러 붙이세요."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Uzun kulağı içeriden yapıştır."
+            "value" : "Uzun gri kulağın dış yüzüne yapıştırıcı sür, diğer kenarı üstüne bastır."
           }
         }
       }
     },
-    "step.gluetab" : {
+    "step.handles" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die Lasche innen ankleben."
+            "value" : "Wieder umdrehen. Als Henkel eine Kordel durch die Löcher ziehen und innen verknoten."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Glue the tab on the inside."
+            "value" : "Turn it back up. Pull a cord through the holes for handles and knot it on the inside."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pega la pestaña por dentro."
+            "value" : "Ponla de pie. Pasa un cordón por los agujeros para las asas y anúdalo por dentro."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Collez la languette à l'intérieur."
+            "value" : "Remettez-le à l'endroit. Passez un cordon dans les trous pour les anses et nouez-le à l'intérieur."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "のりしろを内側に貼ります。"
+            "value" : "元に戻します。穴にひもを通して持ち手にし、内側で結びます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "풀칠면을 안쪽에 붙이세요."
+            "value" : "다시 바로 세우세요. 구멍에 끈을 꿰어 손잡이를 만들고 안쪽에서 묶으세요."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kulağı içeriden yapıştır."
+            "value" : "Düz çevir. Sap için deliklerden ip geçir ve içeriden düğümle."
           }
         }
       }
@@ -7481,43 +7528,90 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Den Deckel genauso bauen und aufsetzen."
+            "value" : "Den Deckel aufsetzen."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Make the lid the same way and put it on."
+            "value" : "Put the lid on."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Haz la tapa igual y colócala."
+            "value" : "Coloca la tapa."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Faites le couvercle de la même façon et posez-le."
+            "value" : "Posez le couvercle."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ふたも同じように作ってかぶせます。"
+            "value" : "ふたをかぶせます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "뚜껑도 같은 방법으로 만들어 덮으세요."
+            "value" : "뚜껑을 덮으세요."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kapağı da aynı şekilde yap ve üzerine geçir."
+            "value" : "Kapağı üzerine geçir."
+          }
+        }
+      }
+    },
+    "step.lidmake" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Wände des Deckels hochklappen und mit den grauen Laschen verkleben."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fold up the walls of the lid and glue them with the gray tabs."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Levanta las paredes de la tapa y pégalas con las pestañas grises."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Relevez les parois du couvercle et collez-les avec les languettes grises."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ふたの側面を立て、グレーののりしろで貼り合わせます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "뚜껑의 벽을 세우고 회색 풀칠면으로 붙이세요."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kapağın duvarlarını kaldır, gri kulaklarla yapıştır."
           }
         }
       }
@@ -7575,43 +7669,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ein Band durch die Löcher ziehen und oben zubinden."
+            "value" : "Füllen, die kleinen Laschen bleiben innen. Ein Band durch die Löcher ziehen und oben zubinden."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pull a ribbon through the holes and tie it at the top."
+            "value" : "Fill it and keep the small tabs inside. Pull a ribbon through the holes and tie it at the top."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pasa una cinta por los agujeros y átala arriba."
+            "value" : "Llénala y deja las pestañas pequeñas por dentro. Pasa una cinta por los agujeros y átala arriba."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Passez un ruban dans les trous et nouez-le en haut."
+            "value" : "Remplissez, en gardant les petites languettes à l'intérieur. Passez un ruban dans les trous et nouez-le en haut."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "穴にリボンを通し、上で結びます。"
+            "value" : "中身を入れ、小さい折り返しは内側に入れておきます。穴にリボンを通し、上で結びます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "구멍에 리본을 꿰어 위에서 묶으세요."
+            "value" : "내용물을 넣고 작은 날개는 안쪽에 두세요. 구멍에 리본을 꿰어 위에서 묶으세요."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deliklerden kurdele geçir ve tepede bağla."
+            "value" : "İçini doldur, küçük kulaklar içeride kalsın. Deliklerden kurdele geçir ve tepede bağla."
           }
         }
       }
@@ -7622,43 +7716,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die langen Streifen zu Ringen rollen und die Enden kleben."
+            "value" : "Die zwei langen Streifen zu Ringen rollen, Zähne nach unten. Das graue Ende hinter das andere kleben."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Roll the long strips into rings and glue the ends."
+            "value" : "Roll the two long strips into rings, teeth at the bottom. Glue the gray end behind the other end."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Enrolla las tiras largas en aros y pega los extremos."
+            "value" : "Enrolla las dos tiras largas en aros, con los dientes abajo. Pega el extremo gris detrás del otro."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Roulez les longues bandes en anneaux et collez les bouts."
+            "value" : "Roulez les deux longues bandes en anneaux, dents vers le bas. Collez le bout gris derrière l'autre bout."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "長い帯を輪にして、端を貼ります。"
+            "value" : "長い帯2本を、歯を下にして輪にします。グレーの端をもう一方の端の裏に貼ります。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "긴 띠를 고리로 말아 끝을 붙이세요."
+            "value" : "긴 띠 두 개를 톱니가 아래로 가게 고리로 마세요. 회색 끝을 다른 쪽 끝 안쪽에 붙이세요."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Uzun şeritleri halka yap ve uçlarını yapıştır."
+            "value" : "İki uzun şeridi, dişler altta kalacak şekilde halka yap. Gri ucu diğer ucun arkasına yapıştır."
           }
         }
       }
@@ -7706,6 +7800,53 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Yan duvarları kulakların üzerine kıvır, dilleri yuvalara bastır. Yapıştırıcı gerekmez."
+          }
+        }
+      }
+    },
+    "step.rollup" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den Bogen rollen, bis sich die beiden geraden Kanten fast treffen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roll the sheet until the two straight edges almost meet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enrolla la hoja hasta que los dos bordes rectos casi se toquen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roulez la feuille jusqu'à ce que les deux bords droits se touchent presque."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2本のまっすぐな端がほぼ合うまで、紙を丸めます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "곧은 두 가장자리가 거의 만날 때까지 종이를 둥글게 마세요."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kâğıdı, iki düz kenarı neredeyse buluşana kadar yuvarla."
           }
         }
       }
@@ -7810,43 +7951,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die Hülle falten und die Lasche ankleben."
+            "value" : "Die Hülle herumfalten, Kleber außen auf die graue Lasche geben und die Oberseite darauf drücken."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fold the sleeve around and glue its tab."
+            "value" : "Fold the sleeve around, put glue on the outside of its gray tab and press the top onto it."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dobla la funda y pega su pestaña."
+            "value" : "Dobla la funda, pon pegamento por fuera de su pestaña gris y presiona encima la cara superior."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pliez le fourreau et collez sa languette."
+            "value" : "Pliez le fourreau, encollez l'extérieur de sa languette grise et pressez-y la face du dessus."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "スリーブを折って、のりしろを貼ります。"
+            "value" : "スリーブを折り、グレーののりしろの外側にのりを付け、上の面を重ねて押さえます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "겉싸개를 둘러 접고 풀칠면을 붙이세요."
+            "value" : "겉싸개를 둘러 접고, 회색 풀칠면의 바깥쪽에 풀을 바른 뒤 윗면을 눌러 붙이세요."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kılıfı çevirerek katla ve kulağını yapıştır."
+            "value" : "Kılıfı çevirerek katla, gri kulağın dış yüzüne yapıştırıcı sür, üst yüzü üstüne bastır."
           }
         }
       }
@@ -7904,43 +8045,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die Streifen an den Schlitzen ineinanderstecken."
+            "value" : "Die Streifen mit den Schlitzen oben aufstellen, die anderen von oben hineinstecken."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Push the strips into each other at the slots."
+            "value" : "Stand up the strips with their slots at the top, then push the other ones down onto them."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Encaja las tiras por las ranuras."
+            "value" : "Pon de pie las tiras con las ranuras arriba y encaja las otras desde arriba."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Emboîtez les bandes par les fentes."
+            "value" : "Dressez les bandes à fentes vers le haut, puis emboîtez les autres par-dessus."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "切り込みどうしを組み合わせます。"
+            "value" : "切り込みが上にある帯を立て、残りの帯を上から差し込みます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "홈끼리 맞물려 끼우세요."
+            "value" : "홈이 위에 있는 띠를 세우고 나머지 띠를 위에서 끼우세요."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Şeritleri yarıklarından birbirine geçir."
+            "value" : "Yarıkları üstte olan şeritleri dik tut, diğerlerini yukarıdan geçir."
           }
         }
       }
@@ -7951,43 +8092,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die grauen Laschen an die Nachbarwände kleben."
+            "value" : "Kleber außen auf die grauen Laschen geben und die Nachbarwand darauf drücken."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Glue the gray tabs to the walls next to them."
+            "value" : "Put glue on the outside of the gray tabs and press the next wall onto them."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pega las pestañas grises a las paredes de al lado."
+            "value" : "Pon pegamento por fuera de las pestañas grises y presiona encima la pared de al lado."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Collez les languettes grises sur les parois voisines."
+            "value" : "Encollez l'extérieur des languettes grises et pressez la paroi voisine dessus."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "グレーののりしろを隣の側面に貼ります。"
+            "value" : "グレーののりしろの外側にのりを付け、隣の側面を重ねて押さえます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "회색 풀칠면을 옆 벽에 붙이세요."
+            "value" : "회색 풀칠면의 바깥쪽에 풀을 바르고 옆 벽을 그 위에 눌러 붙이세요."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gri kulakları yanlarındaki duvarlara yapıştır."
+            "value" : "Gri kulakların dış yüzüne yapıştırıcı sür, yandaki duvarı üstüne bastır."
           }
         }
       }
@@ -8045,43 +8186,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Füllen und oben genauso schließen."
+            "value" : "Wieder umdrehen und füllen. Kleine Klappen einschlagen, oben schließen und einstecken."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fill it, then close the top the same way."
+            "value" : "Turn it back up and fill it. Fold the small flaps in, close the top and tuck it in."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Llénala y cierra la parte de arriba igual."
+            "value" : "Ponla de pie y llénala. Dobla las solapas pequeñas, cierra la tapa y métela."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Remplissez, puis fermez le haut de la même façon."
+            "value" : "Remettez-la à l'endroit et remplissez-la. Rabattez les petits rabats, fermez le dessus et rentrez-le."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "中身を入れ、上も同じように閉じます。"
+            "value" : "元に戻して中身を入れます。小さいフラップを折り、上を閉じて差し込みます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "내용물을 넣고 위도 같은 방법으로 닫으세요."
+            "value" : "다시 바로 세우고 내용물을 넣으세요. 작은 날개를 접고 윗면을 닫아 끼우세요."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "İçini doldur, üstünü de aynı şekilde kapat."
+            "value" : "Düz çevir ve içini doldur. Küçük kapakları katla, üstünü kapatıp içeri sok."
           }
         }
       }
@@ -8092,43 +8233,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alle Wände hochklappen."
+            "value" : "Alle Wände hochklappen, die kleinen Laschen nach innen."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fold every wall up."
+            "value" : "Fold every wall up, with the small tabs turned in."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Levanta todas las paredes."
+            "value" : "Levanta todas las paredes, con las pestañas pequeñas hacia dentro."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Relevez toutes les parois."
+            "value" : "Relevez toutes les parois, petites languettes vers l'intérieur."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "側面をすべて立てます。"
+            "value" : "側面をすべて立て、小さい折り返しを内側に折ります。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "모든 벽을 세워 접으세요."
+            "value" : "모든 벽을 세우고 작은 날개는 안으로 접으세요."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bütün duvarları yukarı katla."
+            "value" : "Bütün duvarları yukarı katla, küçük kulakları içeri çevir."
           }
         }
       }
@@ -8139,43 +8280,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die Wände herumfalten und die lange Lasche innen ankleben."
+            "value" : "Die Wände herumfalten, Kleber außen auf die lange graue Lasche geben und die letzte Wand darauf drücken."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fold the walls around and glue the long tab on the inside."
+            "value" : "Fold the walls around, put glue on the outside of the long gray tab and press the last wall onto it."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dobla las paredes alrededor y pega la pestaña larga por dentro."
+            "value" : "Dobla las paredes alrededor, pon pegamento por fuera de la pestaña larga gris y presiona encima la última pared."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pliez les parois en tour et collez la longue languette à l'intérieur."
+            "value" : "Pliez les parois en tour, encollez l'extérieur de la longue languette grise et pressez la dernière paroi dessus."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "側面をぐるりと折り、長いのりしろを内側に貼ります。"
+            "value" : "側面をぐるりと折り、長いグレーののりしろの外側にのりを付け、最後の面を重ねて押さえます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "벽을 둘러 접고 긴 풀칠면을 안쪽에 붙이세요."
+            "value" : "벽을 둘러 접고, 긴 회색 풀칠면의 바깥쪽에 풀을 바른 뒤 마지막 벽을 눌러 붙이세요."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Duvarları çevirerek katla, uzun kulağı içeriden yapıştır."
+            "value" : "Duvarları çevirerek katla, uzun gri kulağın dış yüzüne yapıştırıcı sür, son duvarı üstüne bastır."
           }
         }
       }
@@ -9069,6 +9210,53 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Saklandı. Kaldırmak için dokun"
+          }
+        }
+      }
+    },
+    "studio.locked" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Vorlage mit allen Linien gibt es in der Vollversion."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The template with all its lines comes with the full version."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La plantilla con todas sus líneas viene con la versión completa."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le patron avec toutes ses lignes est dans la version complète."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべての線が入った型紙は完全版で使えます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모든 선이 담긴 도안은 전체 버전에서 열립니다."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bütün çizgileriyle şablon, tam sürümle açılır."
           }
         }
       }

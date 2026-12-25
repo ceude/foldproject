@@ -6,7 +6,9 @@ struct StudioView: View {
     @State private var tab = Tab.size
     @State private var export = false
     @State private var along = false
+    @State private var pay = false
     @Environment(Library.self) private var library
+    @Environment(Shop.self) private var shop
     @Environment(\.horizontalSizeClass) private var width
     enum Tab: Hashable, CaseIterable { case size, stock, look }
 
@@ -41,7 +43,10 @@ struct StudioView: View {
         }
         .sheet(isPresented: $export) { ExportView(bench: bench) }
         .fullScreenCover(isPresented: $along) { FoldAlongView(bench: bench) }
+        .sheet(isPresented: $pay) { PaywallView() }
     }
+    /// Not paid for yet: the box can be turned and folded, but its template is not laid open.
+    private var locked: Bool { !shop.can(bench.spec.style) }
 
     private func keep(_ on: Bool) {
         Haptic.done()
@@ -54,12 +59,13 @@ struct StudioView: View {
     private func stage(_ bar: CGFloat, under: CGFloat = 0) -> some View {
         VStack(spacing: 0) {
             ZStack {
-                if flat { Color.clear }
-                else { Turntable(bench: bench) }
+                if flat { if locked { offer } else { Color.clear } }
+                else { Turntable(bench: bench, near: locked) }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             HStack(spacing: 10) {
-                if flat { Legend(); Spacer(minLength: 0) } else { FoldBar(bench: bench, start: { along = true }) }
+                if flat { if !locked { Legend() }; Spacer(minLength: 0) }
+                else { FoldBar(bench: bench, least: locked ? bench.info.peek : 0, start: { if locked { pay = true } else { along = true } }) }
                 Button { Haptic.tick(); withAnimation(.easeInOut(duration: 0.25)) { flat.toggle() } } label: {
                     Text(loc(flat ? "studio.box" : "studio.flat")).font(.funnel(16, .subheadline)).foregroundStyle(.white).lineLimit(1)
                         .padding(.horizontal, 15).frame(minHeight: 44).background(Theme.matDeep, in: RoundedRectangle(cornerRadius: 22))
@@ -73,6 +79,13 @@ struct StudioView: View {
             if flat { template(bar) } else { photo(Double(bar), Double(under)) }
         }
     }
+    private var offer: some View {
+        VStack(spacing: 14) {
+            Text(loc("studio.locked")).font(.funnel(20, .headline)).foregroundStyle(Theme.ink).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+            Button { pay = true } label: { Label(loc("export.unlock"), systemImage: "lock.fill") }.buttonStyle(Solid())
+        }
+        .padding(18).frame(maxWidth: 310).background(Color.white, in: RoundedRectangle(cornerRadius: 22)).padding(.horizontal, 24)
+    }
     private func photo(_ bar: Double, _ under: Double) -> some View {
         let cell: Double = library.unit == .inch ? 25.4 : 10, side: Double = under > 0 ? 44 : 4, low: Double = under > 0 ? 0 : 60
         return BoxPhoto(project: bench.project, fold: bench.fold, camera: bench.camera, ground: Ground.mat(cell: cell), top: bar + 6, side: side, bottom: 72 + low, right: under, margin: 0.03)
@@ -80,7 +93,7 @@ struct StudioView: View {
     }
     private func template(_ bar: CGFloat) -> some View {
         let room = EdgeInsets(top: bar + 22, leading: 36, bottom: 134, trailing: 24)
-        return NetPicture(pieces: bench.rig.pieces, paper: bench.art.paper, unit: library.unit, insets: room)
+        return NetPicture(pieces: bench.rig.pieces, paper: bench.art.paper, unit: library.unit, insets: room, veiled: locked)
             .background(Theme.mat, ignoresSafeAreaEdges: []).padding(.bottom, -60).ignoresSafeArea(edges: .top)
     }
     private func title(_ t: Tab) -> String {
@@ -143,11 +156,11 @@ private struct Flaps<T: Hashable>: View {
 
 extension Camera {
     /// Half a degree for every point the finger moves.
-    func turned(_ by: CGSize, zoom z: Double) -> Camera {
+    func turned(_ by: CGSize, zoom z: Double, top: Double = 84) -> Camera {
         var c = self
         let x = Double(by.width), y = Double(by.height)
         c.yaw = yaw - x * 0.5
-        c.pitch = clamp(pitch + y * 0.35, 8, 84)
+        c.pitch = clamp(pitch + y * 0.35, 8, top)
         c.zoom = z
         return c
     }
@@ -156,6 +169,8 @@ extension Camera {
 /// The box, turned with one finger and brought closer with two.
 struct Turntable: View {
     var bench: Bench
+    /// Neither straight from above nor very close.
+    var near = false
     @State private var from: Camera?
     var body: some View {
         Color.clear.contentShape(Rectangle())
@@ -167,18 +182,20 @@ struct Turntable: View {
     private func turn(_ by: CGSize) {
         let c: Camera = from ?? bench.camera
         from = c
-        bench.camera = c.turned(by, zoom: bench.camera.zoom)
+        bench.camera = c.turned(by, zoom: bench.camera.zoom, top: near ? 50 : 84)
     }
     private func zoom(_ k: Double) {
         let c: Camera = from ?? bench.camera
         from = c
-        bench.camera.zoom = clamp(c.zoom * k, 0.7, 5)
+        bench.camera.zoom = clamp(c.zoom * k, 0.7, near ? 2.4 : 5)
     }
 }
 
 /// Folds and unfolds the box. The marks are the steps of the instructions.
 struct FoldBar: View {
     var bench: Bench
+    /// It can't be opened further than this.
+    var least = 0.0
     var start: () -> Void
     @Environment(\.accessibilityReduceMotion) private var still
     var body: some View {
@@ -186,17 +203,19 @@ struct FoldBar: View {
             Button { play() } label: {
                 Image(systemName: "play.fill").font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.mat).frame(width: 44, height: 44).background(.white, in: Circle())
             }
-            .buttonStyle(Press()).accessibilityLabel(loc(bench.fold > 0.5 ? "studio.unfold" : "studio.fold"))
-            FoldTrack(value: bench.fold, marks: bench.info.steps.map(\.until)) { bench.fold = $0 }
+            .buttonStyle(Press()).accessibilityLabel(loc(open ? "studio.fold" : "studio.unfold"))
+            FoldTrack(value: part(bench.fold), marks: bench.info.steps.map(\.until).filter { $0 >= least }.map(part)) { bench.fold = least + $0 * (1 - least) }
             Button { start() } label: {
                 Image(systemName: "list.number").font(.system(size: 18, weight: .medium)).foregroundStyle(.white).frame(width: 44, height: 44).background(Theme.matDeep, in: Circle())
             }
             .buttonStyle(Press()).accessibilityLabel(loc("along.title"))
         }
     }
+    private func part(_ f: Double) -> Double { (f - least) / (1 - least) }
+    private var open: Bool { part(bench.fold) <= 0.5 }
     private func play() {
         Haptic.tick()
-        let to: Double = bench.fold > 0.5 ? 0 : 1
+        let to: Double = open ? 1 : least
         if still { bench.fold = to } else { withAnimation(.easeInOut(duration: 2.6)) { bench.fold = to } }
     }
 }

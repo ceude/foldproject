@@ -6,13 +6,12 @@ public enum Drafter {
         let t = s.stock.mm
         switch s.style {
         case .tray:
-            return [tray("box", s.w + t, s.d + t, s.h + t / 2, t, 0.05, 0.95)]
+            return [tray("box", s.w + 3 * t, s.d + t, s.h + t / 2, t, 0.05, 0.95)]
         case .gift:
-            var base = tray("base", s.w + t, s.d + t, s.h + t / 2, t, 0.05, 0.6)
-            let gap = clearance(t)
-            var top = tray("lid", s.w + 3 * t + gap, s.d + 3 * t + gap, min(s.lid, s.h + t) + t / 2, t, 0.05, 0.6)
-            base.place = Place(from: 0.5, to: 0.8)
-            top.place = Place(at: V3(0, 0, s.h + 1.5 * t - min(s.lid, s.h + t) + 0.4), turnX: 180, from: 0.56, to: 1, lift: s.h * 0.55 + 30)
+            // the glue tabs lie inside the side walls: one more layer on the left and on the right, of the base and of the lid
+            let base = tray("base", s.w + 3 * t, s.d + t, s.h + t / 2, t, 0.05, 0.6), gap = clearance(t)
+            var top = tray("lid", s.w + 7 * t + gap, s.d + 3 * t + gap, min(s.lid, s.h + t) + t / 2, t, 0.05, 0.6)
+            top.place = Place(at: V3(0, 0, s.h + 1.5 * t - min(s.lid, s.h + t) + 0.4), turnX: 180, from: 0.61, to: 1, lift: min(s.lid, s.h + t) + 8, drop: 0.32)
             return [base, top]
         case .tuck: return [carton(s, bottomGlue: false)]
         case .card: return [carton(s, bottomGlue: true)]
@@ -23,12 +22,11 @@ public enum Drafter {
         case .envelope: return [envelope(s)]
         case .hex:
             let gap = clearance(t), k = 1 / cos(.pi / Double(max(3, s.count)))
-            var base = ngon("base", s.count, across: s.w + t, s.h + t / 2, t, 0.05, 0.6)
+            let base = ngon("base", s.count, across: s.w + 3 * t, s.h + t / 2, t, 0.05, 0.6)
             let lidH = min(s.lid, s.h + t)
-            var top = ngon("lid", s.count, across: s.w + 3 * t + gap * min(k, 1.4), lidH + t / 2, t, 0.05, 0.6)
-            base.place = Place(from: 0.5, to: 0.8)
+            var top = ngon("lid", s.count, across: s.w + 7 * t + gap * min(k, 1.4), lidH + t / 2, t, 0.05, 0.6)
             // an odd polygon looks the other way once it is turned over
-            top.place = Place(at: V3(0, 0, s.h + 1.5 * t - lidH + 0.4), turnX: 180, turnZ: s.count % 2 == 1 ? 180 : 0, from: 0.56, to: 1, lift: s.h * 0.55 + 30)
+            top.place = Place(at: V3(0, 0, s.h + 1.5 * t - lidH + 0.4), turnX: 180, turnZ: s.count % 2 == 1 ? 180 : 0, from: 0.61, to: 1, lift: lidH + 8, drop: 0.32)
             return [base, top]
         case .pyramid: return [pyramid(s)]
         case .slice: return [slice(s)]
@@ -58,6 +56,8 @@ public enum Drafter {
         return [V2(i, 0), V2(l - i, 0), V2(l - i - high * k, high), V2(i + high * 0.4, high)]
     }
     static func tabWidth(_ a: Double, _ b: Double) -> Double { clamp(min(a, b) * 0.4, 5, 15) }
+    /// How much further in a flap of this length has to be held for its edge to pass the wall opposite, on a lid of this depth.
+    static func hold(_ flap: Double, _ lid: Double) -> Double { asin(min(0.95, flap / 2 / lid)) * 180 / .pi * 1.15 }
     /// A flap with round corners, to slip in.
     static func tongue(_ l: Double, _ h: Double, _ i: Double) -> [V2] {
         let r = min(h * 0.8, (l - 2 * i) * 0.25)
@@ -75,7 +75,7 @@ public enum Drafter {
             var shape = rect(w, h)
             if notch > 0, s == 0 { shape = [V2(0, 0), V2(w, 0), V2(w, h)] + Poly.arc(V2(w / 2, h), notch, 0, -.pi, steps: 16) + [V2(0, h)] }
             let wall = p.add(r, side: s, shape, fold: 90, at(0.05, a, b), at(0.45, a, b))
-            for e in [1, shape.count - 1] { p.add(wall, side: e, tab(h, tw, 0.4 + t / 2, slant: 0.5), fold: 90, at(0.25, a, b), at(0.55, a, b), .glue, layer: 1) }
+            for e in [1, shape.count - 1] { p.add(wall, side: e, tab(h, tw, 0.4 + t / 2, slant: 0.5), fold: 90, at(0.2, a, b), at(0.44, a, b), .glue, layer: 1) }
         }
         for s in [1, 3] { p.add(r, side: s, rect(d, h, t * 0.5), fold: 90, at(0.55, a, b), at(1, a, b)) }
         return p
@@ -84,25 +84,28 @@ public enum Drafter {
     /// Four walls in a row, closed at both ends. The wall at the back stays put, so the lid hangs on it.
     static func carton(_ s: BoxSpec, bottomGlue: Bool) -> Piece {
         var p = Piece("box")
-        let t = s.stock.mm, w = s.w + t, d = s.d + t, h = s.h + 1.5 * t
+        // the glue tab is one more layer behind the front, the small flaps one more at either end
+        let t = s.stock.mm, w = s.w + t, d = s.d + 2 * t, h = s.h + (bottomGlue ? 4 : 3) * t
         let back = p.root([V2(-w / 2, 0), V2(w / 2, 0), V2(w / 2, h), V2(-w / 2, h)])
-        let right = p.add(back, side: 1, rect(h, d), fold: 90, 0.05, 0.26)
+        let right = p.add(back, side: 1, rect(h, d), fold: 90, 0.12, 0.27)
         // the front: x runs down from the top edge, y across
         var front = rect(h, w)
         if s.notch { let r = clamp(w * 0.14, 5, 11); front = [V2(0, 0), V2(h, 0), V2(h, w)] + [V2(0, w)] + Poly.arc(V2(0, w / 2), r, .pi / 2, -.pi / 2, steps: 16) }
-        let f = p.add(right, side: 2, front, fold: 90, 0.14, 0.36, holes: window(s.window, h, w).map { [$0] } ?? [])
-        let left = p.add(back, side: 3, rect(h, d - 0.3), fold: 90, 0.24, 0.42)
-        p.add(left, side: 2, tab(h, min(tabWidth(w, d * 2), w * 0.4), 0.8 + t, slant: 0.6), fold: 90, 0.2, 0.38, .glue, layer: 1)
-        let i = 0.3 + t * 0.6, dust = min(d * 0.85, w * 0.45, h * 0.45), tuck = min(clamp(d * 0.35, 9, 20), h * 0.4)
+        let f = p.add(right, side: 2, front, fold: 90, 0.2, 0.36, holes: window(s.window, h, w).map { [$0] } ?? [])
+        // the side with the tab goes first, so that the front can be pressed onto it
+        let left = p.add(back, side: 3, rect(h, d - 0.3), fold: 90, 0.05, 0.2)
+        p.add(left, side: 2, tab(h, min(tabWidth(w, d * 2), w * 0.4), 0.8 + t, slant: 0.6), fold: 90, 0.04, 0.16, .glue, layer: 1)
+        let i = 0.3 + t * 0.6, dust = min(d * 0.85, w * 0.45, h * 0.45), tuck = min(clamp(d * 0.35, 9, 20), h * 0.4, max(5, d * 1.2))
         func close(top: Bool, _ a: Double, _ b: Double) {
             p.add(right, side: top ? 3 : 1, tab(d, dust, i, slant: 0.18), fold: 90, a, at(0.35, a, b), .flap, layer: 1)
             p.add(left, side: top ? 1 : 3, tab(d - 0.3, dust, i, slant: 0.18), fold: 90, a, at(0.35, a, b), .flap, layer: 1)
             let lid = p.add(back, side: top ? 2 : 0, rect(w, d, i), fold: 90, at(0.3, a, b), b)
-            p.add(lid, side: 2, tongue(w - 2 * i, tuck, 0.5), fold: 90, at(0.2, a, b), at(0.75, a, b), .tuck, layer: 1.2)
+            let q = p.add(lid, side: 2, tongue(w - 2 * i, tuck, 0.5), fold: 90, at(0.2, a, b), at(0.75, a, b), .tuck, layer: 1.2)
+            p.panels[q].held = (hold(tuck, d), at(0.45, a, b), b)
         }
-        if bottomGlue { glued(&p, back: back, right: right, front: f, left: left, w, d, dust, i, 0.42, 0.68) } else { close(top: false, 0.42, 0.66) }
-        close(top: true, 0.68, 1)
-        p.stand = 90
+        if bottomGlue { glued(&p, back: back, right: right, front: f, left: left, w, d, dust, i, 0.45, 0.66) } else { close(top: false, 0.45, 0.66) }
+        close(top: true, 0.76, 1)
+        p.stand = 90; p.over = [0.37...0.45, 0.67...0.76]
         return p
     }
 
@@ -132,16 +135,15 @@ public enum Drafter {
 
     static func drawer(_ s: BoxSpec) -> [Piece] {
         let t = s.stock.mm, gap = clearance(t)
-        var inner = tray("tray", s.w + t, s.d + t, s.h + t / 2, t, 0.05, 0.5, notch: s.notch ? clamp(s.w * 0.1, 4, min(9, s.h * 0.5)) : 0)
+        var inner = tray("tray", s.w + 3 * t, s.d + t, s.h + t / 2, t, 0.05, 0.5, notch: s.notch ? clamp(s.w * 0.1, 4, min(9, s.h * 0.5)) : 0)
         var p = Piece("sleeve")
-        let w = s.w + 3 * t + gap, h = s.h + 2.5 * t + gap, l = s.d + 2 * t
+        let w = s.w + 5 * t + gap, h = s.h + 3 * t + gap, l = s.d + 2 * t
         let bottom = p.root(center(w, l))
-        let right = p.add(bottom, side: 1, rect(l, h), fold: 90, 0.4, 0.55)
-        p.add(right, side: 2, rect(l, w), fold: 90, 0.48, 0.66)
-        let left = p.add(bottom, side: 3, rect(l, h - 0.3), fold: 90, 0.56, 0.72)
-        p.add(left, side: 2, tab(l, tabWidth(w, l), 1.5), fold: 90, 0.5, 0.68, .glue, layer: 1)
-        p.place = Place(from: 0.74, to: 1)
-        inner.place = Place(at: V3(0, -s.d * 0.42, t + 0.3), from: 0.74, to: 1)
+        let left = p.add(bottom, side: 3, rect(l, h - 0.3), fold: 90, 0.52, 0.6)
+        p.add(left, side: 2, tab(l, tabWidth(w, l), 1.5), fold: 90, 0.51, 0.58, .glue, layer: 1)
+        let right = p.add(bottom, side: 1, rect(l, h), fold: 90, 0.56, 0.66)
+        p.add(right, side: 2, rect(l, w), fold: 90, 0.61, 0.73)
+        inner.place = Place(at: V3(0, -s.d * 0.42, t + 0.3), from: 0.75, to: 1)
         return [p, inner]
     }
 
@@ -199,7 +201,7 @@ public enum Drafter {
     static func mailer(_ s: BoxSpec) -> Piece {
         var p = Piece("box")
         // inside the rolled walls go the side flaps of the lid, behind the front wall its front flap
-        let t = s.stock.mm, r = max(1, 3 * t + 0.4), w = s.w + 2 * (r + t + 0.6), d = s.d + 2 * t + 0.6, h = s.h + 1.5 * t
+        let t = s.stock.mm, r = max(1, 3 * t + 0.4), w = s.w + 2 * (r + t + 0.6), d = s.d + 2 * t + 1, h = s.h + 1.5 * t
         let lock = min(26, d * 0.2), slot = t + 0.6
         var base = Panel(poly: center(w, d))
         for x in [-1.0, 1.0] { for y in [-0.25, 0.25] {
@@ -221,31 +223,38 @@ public enum Drafter {
             p.add(ridge, side: 2, shape, fold: 90, 0.54, 0.7)
         }
         let inset = r + t * 0.5 + 0.5
-        let lid = p.add(back, side: 2, rect(w, d - t - 0.3, inset), fold: 90, 0.74, 1), lw = w - 2 * inset
-        for e in [1, 3] { p.add(lid, side: e, tab(d - t - 0.3, min(h * 0.8, h - t - 1), t + 1, slant: 0.12), fold: 90, 0.7, 0.84, .flap) }
-        p.add(lid, side: 2, tongue(lw, max(6, h - 2 * t - 1), 1), fold: 90, 0.72, 0.9, .tuck, layer: 1.5)
+        let lid = p.add(back, side: 2, rect(w, d - t - 0.3, inset), fold: 90, 0.76, 1), lw = w - 2 * inset
+        // as the lid comes down, the far end of its side flaps swings along a circle around the hinge: what is cut along it passes the front wall
+        let far = d - t - 0.3, reach = far - 1.2, deep = min(h * 0.8, h - t - 1, reach * 0.8), ease = min(deep * 0.12, far * 0.35)
+        let wing = [V2(t + 1, 0), V2(reach, 0)] + (1...8).map { let v = deep * Double($0) / 8; return V2((reach * reach - v * v).squareRoot(), v) } + [V2(t + 1 + ease, deep)]
+        for e in [1, 3] {
+            let q = p.add(lid, side: e, e == 3 ? wing : wing.reversed().map { V2(far - $0.x, $0.y) }, fold: 90, 0.7, 0.78, .flap)
+            p.panels[q].held = (min(9, asin(min(1, 9 / deep)) * 180 / .pi), 0.74, 0.96)
+        }
+        let lip = max(6, min(h - 2 * t - 1, far * 1.1)), front2 = p.add(lid, side: 2, tongue(lw, lip, 1 + lip * 0.06), fold: 90, 0.72, 0.88, .tuck, layer: 1.5)
+        p.panels[front2].held = (hold(lip, far), 0.75, 1)
         return p
     }
 
     static func bag(_ s: BoxSpec) -> Piece {
         var p = Piece("box")
-        let t = s.stock.mm, w = s.w + t, d = s.d + t, h = s.h, hem = clamp(h * 0.16, 14, 40), i = 0.4 + t
+        let t = s.stock.mm, w = s.w + 3 * t, d = s.d + 4 * t, h = s.h + 3 * t, hem = clamp(h * 0.16, 14, 40), i = 0.4 + t
         let e = hem * 0.5, hx = w * 0.2, r = 2.5
         func hole(_ x: Double, _ y: Double) -> [V2] { Poly.arc(V2(x, y), r, 0, 2 * .pi, steps: 20).dropLast() }
         var backPanel = Panel(poly: [V2(-w / 2, 0), V2(w / 2, 0), V2(w / 2, h), V2(-w / 2, h)])
         backPanel.holes = [hole(-hx, h - e), hole(hx, h - e)]
         p.panels = [backPanel]
-        let right = p.add(0, side: 1, rect(h, d), fold: 90, 0.18, 0.34)
-        let front = p.add(right, side: 2, rect(h, w), fold: 90, 0.26, 0.46, holes: [hole(e, w / 2 - hx), hole(e, w / 2 + hx)])
-        let left = p.add(0, side: 3, rect(h, d - 0.4), fold: 90, 0.36, 0.55)
-        let g = p.add(left, side: 2, tab(h, min(tabWidth(w, d * 2), 16), 1, slant: 0.5), fold: 90, 0.32, 0.5, .glue, layer: 1)
-        _ = g
+        let right = p.add(0, side: 1, rect(h, d), fold: 90, 0.24, 0.36)
+        let front = p.add(right, side: 2, rect(h, w), fold: 90, 0.3, 0.44, holes: [hole(e, w / 2 - hx), hole(e, w / 2 + hx)])
+        let left = p.add(0, side: 3, rect(h, d - 0.4), fold: 90, 0.17, 0.3)
+        p.add(left, side: 2, tab(h, min(tabWidth(w, d * 2), 16), 1, slant: 0.5), fold: 90, 0.16, 0.26, .glue, layer: 1)
         let holes = [hole(w / 2 - hx, e), hole(w / 2 + hx, e)]
         p.add(0, side: 2, rect(w, hem, i), fold: 179.6, 0.02, 0.16, .flap, layer: -1, holes: holes)
         p.add(right, side: 3, rect(d, hem, i), fold: 179.6, 0.02, 0.16, .flap, layer: -1)
         p.add(front, side: 3, rect(w, hem, i), fold: 179.6, 0.02, 0.16, .flap, layer: -1, holes: holes)
         p.add(left, side: 1, rect(d - 0.4, hem, i), fold: 179.6, 0.02, 0.16, .flap, layer: -1)
-        glued(&p, back: 0, right: right, front: front, left: left, w, d, min(d * 0.85, w * 0.45), i, 0.6, 1)
+        glued(&p, back: 0, right: right, front: front, left: left, w, d, min(d * 0.85, w * 0.45), i, 0.53, 0.77)
+        p.over = [0.45...0.53, 0.79...0.9]
         // side folds, so the bag lies flat
         for x in [w / 2 + d / 2, -w / 2 - d / 2 + 0.2] {
             p.creases.append((V2(x, h), V2(x, d / 2)))
@@ -290,22 +299,24 @@ public enum Drafter {
         let up = atan2(s.h, inr), a = 2 * Double.pi / Double(n)
         let n1 = V3(sin(up), 0, cos(up)), n2 = V3(sin(up) * cos(a), sin(up) * sin(a), cos(up))
         let turn = acos(clamp(n1.dot(n2), -1, 1)) * 180 / .pi
-        let edge = (slant * slant + l * l / 4).squareRoot(), hole = min(2.5, l * 0.03)
+        let edge = (slant * slant + l * l / 4).squareRoot(), hole = clamp(l * 0.03, 1.2, 2.5), tip = min(slant * 0.45, max(10, hole * 5))
         // the face next door, on which the tab is glued: its angles at the top and at the base
         let top = 2 * atan2(l / 2, slant), base = atan2(slant, l / 2)
         for i in 0..<n {
-            let c = V2(l / 2, slant - max(10, hole * 5) * slant / max(slant, 1))
-            let holes = slant > 45 ? [Array(Poly.arc(c, hole, 0, 2 * .pi, steps: 20).dropLast())] : []
+            let c = V2(l / 2, slant - tip)
+            let holes = [Array(Poly.arc(c, hole, 0, 2 * .pi, steps: 20).dropLast())]
             let wall = p.add(r, side: i, [V2(0, 0), V2(l, 0), V2(l / 2, slant)], fold: 180 - up * 180 / .pi, 0.08, 0.95, holes: holes)
             // the tab stops short of the holes for the ribbon
-            let stop = min(edge * 0.2, 18), corner = 360 - (180 - 360 / Double(n)) - 2 * atan2(slant, l / 2) * 180 / .pi
+            let stop = max(min(edge * 0.2, 18), min(edge * 0.55, tip + hole + 1.5)), corner = 360 - (180 - 360 / Double(n)) - 2 * atan2(slant, l / 2) * 180 / .pi
             let room: Double = 1 / tan(rad(clamp(corner - 4, 15, 60))), low: Double = max(room, 1.08 / tan(base))
             let high: Double = top < 1.4 ? max(1, 1.12 / tan(top)) : 1
             // it gets narrower where it would look out on the other side
             let most: Double = (edge - 2 - stop) * 0.9 / (low + high), usual: Double = min(tabWidth(edge, l), 12)
             let tw: Double = min(usual, most), from: Double = max(stop, high * 0.6)
             let shape: [V2] = [V2(from, 0), V2(edge - 2, 0), V2(edge - 2 - tw * low, tw), V2(from + tw * high, tw)]
-            p.add(wall, side: 1, shape, fold: turn, 0.05, 0.6, .glue, layer: 1)
+            // not glued: the ribbon holds it, so it can be filled and opened again
+            p.add(wall, side: 1, shape, fold: turn, 0.05, 0.6, .tuck, layer: 1)
+            p.panels[p.panels.count - 1].held = (16, 0.2, 0.95)
         }
         return p
     }
@@ -314,21 +325,22 @@ public enum Drafter {
         var p = Piece("box")
         let t = s.stock.mm, n = Double(max(5, s.count)), a = Double.pi / n, r = s.w + t, c = 2 * r * sin(a), h = s.h + 1.5 * t, i = 0.4 + t * 0.5
         let back = p.root([V2(-c / 2, 0), V2(c / 2, 0), V2(c / 2, h), V2(-c / 2, h)]), ext = 90 + a * 180 / .pi
-        let right = p.add(back, side: 1, rect(h, r), fold: ext, 0.05, 0.32)
-        p.add(back, side: 3, rect(h, r - 0.3), fold: ext, 0.18, 0.45)
-        p.add(right, side: 2, tab(h, min(tabWidth(h, r), 12), 0.8 + t, slant: 0.5), fold: 180 - 2 * a * 180 / .pi, 0.12, 0.4, .glue, layer: 1)
+        let right = p.add(back, side: 1, rect(h, r), fold: ext, 0.05, 0.26)
+        p.add(back, side: 3, rect(h, r - 0.3), fold: ext, 0.16, 0.36)
+        p.add(right, side: 2, tab(h, min(tabWidth(h, r), 12), 0.8 + t, slant: 0.5), fold: 180 - 2 * a * 180 / .pi, 0.05, 0.2, .glue, layer: 1)
         let tip = r * cos(a)
         for top in [false, true] {
-            let x = top ? 0.7 : 0.45, y = top ? 1.0 : 0.7
+            let x = top ? 0.76 : 0.45, y = top ? 1.0 : 0.66
             let lid = p.add(back, side: top ? 2 : 0, [V2(i, 0), V2(c - i, 0), V2(c / 2, tip - 2 * i)], fold: 90, at(0.3, x, y), y)
             let l = p.side(lid, 1), f = min(h * 0.4, 14)
             for e in [1, 2] {
                 // the point of the slice is too narrow for a flap
                 let q = l * 0.42, shape = e == 1 ? [V2(q, 0), V2(l - 1, 0), V2(l - 1 - f * 0.4, f), V2(q + f, f)] : [V2(1, 0), V2(l - q, 0), V2(l - q - f, f), V2(1 + f * 0.4, f)]
-                p.add(lid, side: e, shape, fold: 90, x, at(0.6, x, y), top ? .tuck : .glue, layer: 1.2)
+                let q2 = p.add(lid, side: e, shape, fold: 90, x, at(0.6, x, y), top ? .tuck : .glue, layer: 1.2)
+                p.panels[q2].held = (22, at(0.4, x, y), y)
             }
         }
-        p.stand = 90
+        p.stand = 90; p.over = [0.37...0.45, 0.67...0.76]
         return p
     }
 
@@ -388,16 +400,17 @@ public enum Drafter {
     static func round(_ s: BoxSpec) -> [Piece] {
         let t = s.stock.mm, gap = clearance(t), lidH = min(s.lid, s.h), teeth = clamp(s.w * 0.09, 5, 10)
         func disc(_ name: String, _ d: Double) -> Piece { var p = Piece(name); p.root(Poly.arc(V2(0, 0), d / 2, 0, 2 * .pi, steps: 72).dropLast()); return p }
-        let lidIn = s.w + 2 * t + gap
-        var wall = cone("wall", s.w, s.w, s.h, t, 0.05, 0.42, teeth: teeth, teethFrom: 0.42, teethTo: 0.56)
-        var bottom = disc("bottom", s.w - 0.6)
-        var rim = cone("rim", lidIn, lidIn, lidH, t, 0.05, 0.42, teeth: teeth, teethFrom: 0.42, teethTo: 0.56)
-        var top = disc("top", lidIn - 0.6)
-        wall.place = Place(from: 0.3, to: 0.7)
-        bottom.place = Place(at: V3(0, 0, 0.8 + t), from: 0.56, to: 0.76, lift: s.h * 1.1)
+        // where the strips overlap there is one more layer inside
+        let lidIn = s.w + 3 * t + gap
+        var wall = cone("wall", s.w, s.w, s.h, t, 0.05, 0.36, teeth: teeth, teethFrom: 0.38, teethTo: 0.48)
+        var bottom = disc("bottom", s.w - 0.6 - t)
+        var rim = cone("rim", lidIn, lidIn, lidH, t, 0.05, 0.36, teeth: teeth, teethFrom: 0.38, teethTo: 0.48)
+        var top = disc("top", lidIn - 0.6 - t)
+        wall.room = s.w + 2 * teeth; rim.room = lidIn + 2 * teeth
+        bottom.place = Place(at: V3(0, 0, 0.8 + t), from: 0.5, to: 0.7, lift: s.h + 8, drop: 0.45)
         // the rim is glued upside down and turned over with its disc
-        rim.place = Place(at: V3(0, 0, s.h + t + 0.8 - lidH), turnX: 180, from: 0.76, to: 1, lift: s.h + 46)
-        top.place = Place(at: V3(0, 0, s.h + t + 1.4), turnX: 180, from: 0.56, to: 0.75, lift: s.lid + 24, on: 2)
+        rim.place = Place(at: V3(0, 0, s.h + t + 0.8 - lidH), turnX: 180, from: 0.72, to: 1, lift: lidH + 8, drop: 0.32)
+        top.place = Place(at: V3(0, 0, s.h + t + 1.4), turnX: 180, from: 0.5, to: 0.7, lift: lidH + 8, drop: 0.45, on: 2)
         return [wall, bottom, rim, top]
     }
 
@@ -409,25 +422,25 @@ public enum Drafter {
             for e in 0..<4 { p.add(r, side: e, rect(w, h, 0.3 + t * 0.5), fold: 90, a, b) }
             return p
         }
-        var outer = cross("outer", s.w + t, s.h, 0.46, 0.72), inner = cross("inner", i, s.h - 4, 0.24, 0.45)
-        var lid = tray("lid", s.w + 3 * t + gap, s.w + 3 * t + gap, lidH + t / 2, t, 0.05, 0.62)
-        outer.place = Place(from: 0.05, to: 0.4)
-        inner.place = Place(at: V3(0, 0, t + 0.5), from: 0.05, to: 0.3, lift: 25)
-        lid.place = Place(at: V3(0, 0, s.h + 1.5 * t - lidH + 0.4), turnX: 180, from: 0.68, to: 1, lift: s.h * 0.45 + 30)
+        let outer = cross("outer", s.w + t, s.h, 0.6, 0.74)
+        var inner = cross("inner", i, s.h - 4, 0.43, 0.56)
+        var lid = tray("lid", s.w + 5 * t + gap, s.w + 3 * t + gap, lidH + t / 2, t, 0.01, 0.24)
+        inner.place = Place(at: V3(0, 0, t + 0.5), from: 0.26, to: 0.42, lift: 25, drop: 0.35)
+        lid.place = Place(at: V3(0, 0, s.h + 1.5 * t - lidH + 0.4), turnX: 180, from: 0.77, to: 1, lift: lidH + 8, drop: 0.32)
         return [outer, inner, lid]
     }
 
     static func popcorn(_ s: BoxSpec) -> Piece {
         var p = Piece("box")
-        let t = s.stock.mm, w = s.w + t, d = s.d + t, f = s.lid, slant = (s.h * s.h + f * f).squareRoot(), up = atan2(s.h, f)
+        let t = s.stock.mm, w = s.w + 3 * t, d = s.d + t, f = s.lid, slant = (s.h * s.h + f * f).squareRoot(), up = atan2(s.h, f)
         let r = p.root(center(w, d)), turn = acos(clamp(cos(up) * cos(up), -1, 1)) * 180 / .pi
         let edge = (slant * slant + f * f).squareRoot(), tw = tabWidth(edge, min(w, d))
         func wall(_ l: Double) -> [V2] { [V2(0, 0), V2(l, 0), V2(l + f, slant), V2(-f, slant)] }
         for e in [0, 2] {
             let x = p.add(r, side: e, wall(w), fold: up * 180 / .pi, 0.05, 0.55)
             let wedge = 90 - 2 * atan2(f, slant) * 180 / .pi, shape = wedgeTab(edge, tw, wedge: wedge, 1 + t)
-            p.add(x, side: 1, shape, fold: turn, 0.3, 0.6, .glue, layer: 1)
-            p.add(x, side: 3, shape.reversed().map { V2(edge - $0.x, $0.y) }, fold: turn, 0.3, 0.6, .glue, layer: 1)
+            p.add(x, side: 1, shape, fold: turn, 0.25, 0.5, .glue, layer: 1)
+            p.add(x, side: 3, shape.reversed().map { V2(edge - $0.x, $0.y) }, fold: turn, 0.25, 0.5, .glue, layer: 1)
         }
         for e in [1, 3] { p.add(r, side: e, wall(d), fold: up * 180 / .pi, 0.55, 1) }
         return p
@@ -449,12 +462,12 @@ public enum Drafter {
         var out: [Piece] = []
         for i in 1..<rows {
             var p = strip("long", w, cols, top: true)
-            p.place = Place(at: V3(0, d * (Double(i) / Double(rows) - 0.5), 0), turnX: 90, from: 0.1 + 0.05 * Double(i - 1), to: 0.45 + 0.05 * Double(i - 1), lift: 0)
+            p.place = Place(at: V3(0, d * (Double(i) / Double(rows) - 0.5), 0), turnX: 90, from: 0.02 + 0.46 * Double(i - 1) / Double(rows - 1), to: 0.02 + 0.46 * Double(i) / Double(rows - 1), lift: h + 8, drop: 0.35)
             out.append(p)
         }
         for i in 1..<cols {
             var p = strip("short", d, rows, top: false)
-            p.place = Place(at: V3(w * (Double(i) / Double(cols) - 0.5), 0, 0), turnX: 90, turnZ: 90, from: 0.5 + 0.05 * Double(i - 1), to: 0.65 + 0.05 * Double(i - 1), lift: h * 1.2)
+            p.place = Place(at: V3(w * (Double(i) / Double(cols) - 0.5), 0, 0), turnX: 90, turnZ: 90, from: 0.5 + 0.5 * Double(i - 1) / Double(cols - 1), to: 0.5 + 0.5 * Double(i) / Double(cols - 1), lift: h + 8, drop: 0.45)
             out.append(p)
         }
         return out
