@@ -1,0 +1,17 @@
+/Applications/Xcode_26.6.0.app exit 0
+** BUILD SUCCEEDED **
+com.apple.CoreSimulator.SimRuntime.iOS-26-5 com.apple.CoreSimulator.SimDeviceType.iPhone-16-Pro-Max
+  0.00   launch
+ 16.14   app starts
+ 17.45   pictures unpacked
+ 21.56   page there, speed: 1.0
+ 23.35   film ready
+ 23.57   film rolls
+ 26.70   film over
+  0.00   launch
+ 77.26   app starts
+ 78.20   pictures unpacked
+ 79.50   page there, speed: 1.5
+ 80.76   film ready
+ 81.00   film rolls
+ 83.09   film over
