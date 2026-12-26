@@ -206,6 +206,8 @@ def fill(folder):
                 call("PATCH", "/v1/appScreenshotSets/%s/relationships/appScreenshots" % s, {"data": [{"type": "appScreenshots", "id": i} for i in ids]})
                 return "%d pictures" % len(ids)
             if folder: step("pictures %s %s" % (device, locale), pictures)
+    # what is in the store already stays as it is, or Apple would have to look at the purchase again
+    if iap["attributes"]["state"] == "APPROVED": print("ok    purchase: in the store, not touched"); return
     step("purchase, note", lambda: change("inAppPurchases", P, {"reviewNote": BUY}, "/v2/inAppPurchases") and "")
     def shot():
         try: d = get("/v2/inAppPurchases/%s/appStoreReviewScreenshot" % P)["data"]
