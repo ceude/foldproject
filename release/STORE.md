@@ -3,7 +3,7 @@
 7 dilin metinleri `release/store/` klasöründe, dil başına bir dosya (ad, alt başlık, anahtar kelimeler, tanıtım, açıklama). Değiştirmek için `python3 release/store/make.py`; Apple'ın karakter sınırlarını da denetler.
 
 **Kategori:** Grafik ve Tasarım; ikinci kategori: Yaşam Tarzı
-**IAP:** Full version / All 17 boxes, SVG and DXF files
+**IAP:** Full version / All boxes, SVG and DXF files
 
 ## Fiyatlar (com.ceude.foldsmith.full)
 Temel ülke: Almanya, 8,99 €. Aşağıdakiler elle girilir, kalan ülkeler Apple'ın otomatik çevirisinde kalır. Bagsmith'teki oranlarla hesaplandı; Apple'ın listesinde tam bu basamak yoksa en yakını seçilir.

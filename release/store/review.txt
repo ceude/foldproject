@@ -23,4 +23,4 @@ The app works the same in all regions, with the same boxes and features. It is a
 The app is not in a regulated industry. The box templates, patterns and pictures are our own work. The Funnel Display typeface is used under the SIL Open Font License. There is no other third-party material.
 
 7. IN-APP PURCHASE
-One non-consumable purchase, "Full version" (com.ceude.foldsmith.full). It unlocks the 13 other boxes with their templates and folding instructions, and the SVG and DXF files for all 17 boxes. It is paid once, there is no subscription. To find it: open a box without the word Free, tap "Print or cut", then "Unlock to use". "Restore purchase" is on the same page and in Settings.
+One non-consumable purchase, "Full version" (com.ceude.foldsmith.full). It unlocks the 54 other boxes with their templates and folding instructions, and the SVG and DXF files for all 58 boxes. It is paid once, there is no subscription. To find it: open a box without the word Free, tap "Print or cut", then "Unlock to use". "Restore purchase" is on the same page and in Settings.

@@ -124,7 +124,7 @@ extension Catalog {
         case .locktray: Art(.white, .terrazzo, .navy)
         case .dispenser: Art(.blush, .waves, .white)
         case .slipcase: Art(.navy, .terrazzo, .cream)
-        case .takeout: Art(.white, .waves, .navy)
+        case .takeout: Art(.white, .dots, .navy)
         case .burger: Art(.kraft)
         case .fries: Art(.rose, .stripes, .white)
         case .cakebox: Art(.blush, .gingham, .white)

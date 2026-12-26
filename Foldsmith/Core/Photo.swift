@@ -507,7 +507,9 @@ private final class Scene: @unchecked Sendable {
                 sky = (r[0] * (1 - a) + r[1] * a) * (1 - b) + (r[gw] * (1 - a) + r[gw + 1] * a) * b
             }
             let sun = lit(F3(p.x, p.y, 0.1), seed)
-            let e = (power * lamp.z * sun + ambient * sky) / flatLight
+            var e = (power * lamp.z * sun + ambient * sky) / flatLight
+            // between walls of paper it never gets quite dark, they pass the light on
+            let deep = max(0, 1 - e / 0.35); e += 0.13 * deep * deep
             // the faint shade that reaches far would show where the picture ends
             if clearSky { let dark = 1 - pow(e, 0.6); return F4(0, 0, 0, dark * dark / (dark + 0.05)) }
             var c = sheetColor

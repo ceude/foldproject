@@ -14,15 +14,15 @@ APP, PRODUCT = "com.ceude.foldsmith", "com.ceude.foldsmith.full"
 SITE, PRIVACY = "https://cudlabs.com/", "https://cudlabs.com/foldsmith/privacy/"
 LOCALES = os.environ.get("LOCALES", "en-US de-DE fr-FR es-ES tr ja ko").split()
 BUY = ("No account is needed. Gift box, folding carton, envelope and tray print for free in any size. "
-       "The one-time purchase \"Full version\" unlocks the other 13 boxes and the SVG and DXF files: open any box without the word Free, then Print or cut. "
+       "The one-time purchase \"Full version\" unlocks the other 54 boxes and the SVG and DXF files: open any box without the word Free, then Print or cut. "
        "Everything runs on the device, nothing is sent anywhere.")
 # what App Review asks every new app (guideline 2.1), in the order of its questions
 NOTE = open(os.path.join(here, "review.txt"), encoding="utf-8").read().strip()
 assert len(NOTE) < 4000, len(NOTE)
-IAP = {"en-US": ("Full version", "All 17 boxes, SVG and DXF files"), "de-DE": ("Vollversion", "Alle 17 Boxen, SVG- und DXF-Dateien"),
-       "fr-FR": ("Version complète", "Les 17 boîtes, fichiers SVG et DXF"), "es-ES": ("Versión completa", "Las 17 cajas, archivos SVG y DXF"),
-       "tr": ("Tam sürüm", "17 kutunun tümü, SVG ve DXF dosyaları"), "ja": ("フルバージョン", "17種類すべての箱、SVGとDXFファイル"),
-       "ko": ("정식 버전", "상자 17종 전체, SVG 및 DXF 파일")}
+IAP = {"en-US": ("Full version", "All boxes, SVG and DXF files"), "de-DE": ("Vollversion", "Alle Boxen, SVG- und DXF-Dateien"),
+       "fr-FR": ("Version complète", "Toutes les boîtes, fichiers SVG et DXF"), "es-ES": ("Versión completa", "Todas las cajas, archivos SVG y DXF"),
+       "tr": ("Tam sürüm", "Bütün kutular, SVG ve DXF dosyaları"), "ja": ("フルバージョン", "すべての箱、SVGとDXFファイル"),
+       "ko": ("정식 버전", "모든 상자, SVG 및 DXF 파일")}
 
 def b64(b): return base64.urlsafe_b64encode(b).rstrip(b"=")
 _token = [0, ""]
@@ -66,7 +66,7 @@ def step(name, f):
 
 def texts(locale):
     t = open(os.path.join(here, locale + ".txt"), encoding="utf-8").read()
-    parts = re.split(r"^(NAME|SUBTITLE|KEYWORDS|PROMOTIONAL TEXT|DESCRIPTION)\n", t, flags=re.M)
+    parts = re.split(r"^(NAME|SUBTITLE|KEYWORDS|PROMOTIONAL TEXT|DESCRIPTION|WHAT'S NEW)\n", t, flags=re.M)
     return {parts[i]: parts[i + 1].strip() for i in range(1, len(parts), 2)}
 def upload(kind, file, **links):
     """Reserve, send, commit, as Apple wants it for every picture."""
@@ -86,8 +86,15 @@ def unreleased(things, what):
     for t in things:
         if (t["attributes"].get("appStoreState") or state(t)) not in LIVE and state(t) not in LIVE: return t
     if sys.argv[1:2] == ["check"]: return things[0]
-    sys.exit("No %s that can be changed: make a new version in App Store Connect first." % what)
-version = unreleased(every("/v1/apps/%s/appStoreVersions?filter[platform]=IOS" % A), "version"); V = version["id"]
+    if what == "version":
+        # the number that the project has now; Apple copies texts and pictures of the last version into it
+        number = re.search(r"MARKETING_VERSION = ([\d.]+);", open(os.path.join(here, "../../Foldsmith.xcodeproj/project.pbxproj")).read())[1]
+        assert number not in [t["attributes"]["versionString"] for t in things], "version %s is in the store already" % number
+        print("new version", number); return make("appStoreVersions", {"platform": "IOS", "versionString": number, "releaseType": "AFTER_APPROVAL"}, app=ref("apps", A))
+    sys.exit("No %s that can be changed." % what)
+versions = list(every("/v1/apps/%s/appStoreVersions?filter[platform]=IOS" % A)); version = unreleased(versions, "version"); V = version["id"]
+# the very first version of an app has no news
+first = all(v["id"] == V for v in versions)
 info = unreleased(every("/v1/apps/%s/appInfos" % A), "app information"); I = info["id"]
 iap = next(p for p in every("/v1/apps/%s/inAppPurchasesV2" % A) if p["attributes"]["productId"] == PRODUCT); P = iap["id"]
 def builds(): return [b for b in every("/v1/builds?filter[app]=%s&sort=-uploadedDate&limit=20" % A) if b["attributes"]["processingState"] == "VALID" and not b["attributes"]["expired"]]
@@ -108,7 +115,7 @@ def check():
         for s in sets:
             got = every("/v1/appScreenshotSets/%s/appScreenshots" % s["id"])
             shots[s["attributes"]["screenshotDisplayType"]] = "%d (%s)" % (len(got), ",".join(sorted({(g["attributes"].get("assetDeliveryState") or {}).get("state", "?") for g in got})))
-        print("  page", x["locale"], {k: len(x[k] or "") for k in ("description", "keywords", "promotionalText")}, "support:", x["supportUrl"], shots, {k: [p["attributes"].get("state") for p in placed(l["id"], k)] for k in ART})
+        print("  page", x["locale"], {k: len(x[k] or "") for k in ("description", "keywords", "promotionalText", "whatsNew")}, "support:", x["supportUrl"], shots, {k: [p["attributes"].get("state") for p in placed(l["id"], k)] for k in ART})
     for l in every("/v1/appInfos/%s/appInfoLocalizations" % I): x = l["attributes"]; print("  name", x["locale"], x["name"], "|", x["subtitle"], "|", x["privacyPolicyUrl"])
     for c in ("primaryCategory", "secondaryCategory"):
         try: d = get("/v1/appInfos/%s/%s" % (I, c))["data"]
@@ -132,7 +139,7 @@ def check():
 
 def fill(folder):
     pictures_here = sorted(os.listdir(folder)) if folder else []
-    step("version", lambda: change("appStoreVersions", V, {"copyright": version["attributes"]["copyright"] or "2026 cud.labs", "releaseType": "AFTER_APPROVAL"}) and "")
+    step("version", lambda: change("appStoreVersions", V, {"copyright": version["attributes"].get("copyright") or "2026 cud.labs", "releaseType": "AFTER_APPROVAL"}) and "")
     def rights(): change("apps", A, {"contentRightsDeclaration": "DOES_NOT_USE_THIRD_PARTY_CONTENT"})
     step("third-party content", rights)
     def categories():
@@ -184,7 +191,7 @@ def fill(folder):
         # a new name makes Apple add the page of this language by itself
         pages = {l["attributes"]["locale"]: l["id"] for l in every("/v1/appStoreVersions/%s/appStoreVersionLocalizations" % V)}
         def page():
-            x = {"description": t["DESCRIPTION"], "keywords": t["KEYWORDS"], "promotionalText": t["PROMOTIONAL TEXT"], "supportUrl": SITE, "marketingUrl": SITE}
+            x = {"description": t["DESCRIPTION"], "keywords": t["KEYWORDS"], "promotionalText": t["PROMOTIONAL TEXT"], "supportUrl": SITE, "marketingUrl": SITE, **({} if first else {"whatsNew": t["WHAT'S NEW"]})}
             if locale in pages: change("appStoreVersionLocalizations", pages[locale], x)
             else: pages[locale] = make("appStoreVersionLocalizations", {"locale": locale, **x}, appStoreVersion=ref("appStoreVersions", V))["id"]
         step("texts " + locale, page)

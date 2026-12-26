@@ -270,7 +270,9 @@ struct ShelfView: View {
     /// How many stand in two rows next to the large one. Four are shown two by two.
     static func beside(_ n: Int, _ w: CGFloat) -> Int {
         let most: Int = w > 900 ? 8 : wide(w) ? 6 : 2
-        return n == 4 && !wide(w) ? 0 : min(most, n - 1)
+        if n == 4 && !wide(w) { return 0 }
+        // one or two are not left alone in a row of their own
+        return wide(w) && n - 1 - most < 3 ? n - 1 : min(most, n - 1)
     }
     /// The rows below, as even as they can be, the longer ones first.
     static func rows(_ n: Int, _ w: CGFloat) -> [Int] {
@@ -321,11 +323,12 @@ struct ShelfView: View {
     }
     private func row(_ all: [StyleID], _ rows: [Int], _ r: Int, _ start: Int) -> some View {
         let from: Int = start + rows[..<r].reduce(0, +), these: [StyleID] = Array(all[from..<(from + rows[r])])
-        let cell: CGFloat = width / CGFloat(rows[r]), two = rows[r] == 2 && !Self.wide(width)
+        let wide = Self.wide(width), cell: CGFloat = width / CGFloat(wide ? max(5, rows[0]) : rows[r]), two = rows[r] == 2 && !wide
         let room = CGSize(width: min(cell * 0.78, 190), height: two ? 128 : 100), tall: CGFloat = Self.tallest(these, room)
         return HStack(alignment: .top, spacing: 0) {
             ForEach(these, id: \.self) { i in box(i, CGSize(width: room.width, height: tall), two ? .middle : .small, cell, side: i == these.first) }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
     private func box(_ i: StyleID, _ room: CGSize, _ size: ShelfBox.Size, _ cell: CGFloat, side: Bool) -> some View {
         Button { pick(i) } label: { ShelfBox(style: i, room: room, size: size, side: side) }.buttonStyle(Press()).frame(width: cell)
