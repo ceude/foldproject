@@ -146,7 +146,7 @@ private struct Sliders: Shape {
 /// "What goes in?" is how most people think of a box, so it comes before the shapes.
 struct FitRow: View {
     var pick: (Fit) -> Void
-    static let first = ["poker", "soap", "candle", "jewellery", "macarons", "tshirt", "book", "mug", "babyshoes", "a6", "wine", "giftcard", "cupcake", "sleeved60"]
+    static let first = ["poker", "soap", "candle", "jewellery", "macarons", "tshirt", "book", "cake20", "mug", "earrings", "shoes", "a6", "wine", "giftcard", "cookies", "teabags", "babyshoes", "cupcake", "seeds", "records", "sleeved60"]
     private static let fits: [Fit] = first.compactMap { (n: String) -> Fit? in Fits.all.first { $0.name == n } }
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
