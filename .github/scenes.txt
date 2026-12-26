@@ -1,8 +1,16 @@
 home||6
 home2|-down 760|5
-home3|-down 1500|5
-home4|-down 2300|5
-home5|-down 3050|5
+home3|-down 1300|5
+home4|-down 1900|5
+home5|-down 2600|5
+shelf-gift|-shelf gift -down 604|5
+shelf-gift2|-shelf gift -down 1300|5
+shelf-shop|-shelf shop -down 1110|5
+shelf-food|-shelf food -down 1600|5
+shelf-party|-shelf party -down 2100|5
+insert|-screen studio -style insert|5
+milk|-screen along -style milk -step 4 -owner YES|6
+lantern|-screen along -style lantern -step 3 -owner YES -AppleLanguages (fr) -AppleLocale fr_FR|6
 studio|-screen studio -style gift|5
 divider|-screen studio -style divider|5
 card|-screen studio -style card|5
@@ -20,5 +28,5 @@ tr|-AppleLanguages (tr) -AppleLocale tr_TR|6
 de|-screen studio -style mailer -AppleLanguages (de) -AppleLocale de_DE|5
 ja|-screen studio -style bag -AppleLanguages (ja) -AppleLocale ja_JP|5
 owner|-screen export -style bag -owner YES|5
-tour|-screen tour|45
+tour|-screen tour|75
 pull|-screen pull|7

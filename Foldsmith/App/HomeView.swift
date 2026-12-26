@@ -332,6 +332,8 @@ struct ShelfView: View {
     }
     private func box(_ i: StyleID, _ room: CGSize, _ size: ShelfBox.Size, _ cell: CGFloat, side: Bool) -> some View {
         Button { pick(i) } label: { ShelfBox(style: i, room: room, size: size, side: side) }.buttonStyle(Press()).frame(width: cell)
+            // as high as it needs to be: a name is never made smaller to save a line
+            .fixedSize(horizontal: false, vertical: true)
     }
     private static func tallest(_ these: [StyleID], _ room: CGSize) -> CGFloat {
         these.map { (i: StyleID) -> CGFloat in let p = Plate.of(i.rawValue); return p.high * p.fit(room) }.max() ?? room.height
