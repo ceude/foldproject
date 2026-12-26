@@ -7,18 +7,27 @@ public enum Bench {
         public var a: (piece: Int, panel: Int), b: (piece: Int, panel: Int), t: Double, deep: Double, low = 0.0, high = 0.0
         public var pair: String { "\(a.piece).\(a.panel) / \(b.piece).\(b.panel)" }
     }
-    /// The size it starts with, in every material, all ready-made sizes, and the smallest and the largest of every measure.
+    /// The size it starts with, in every material, all ready-made sizes, the smallest and the largest of every measure, one by one and all together, and a handful in between.
     public static func sizes(_ i: StyleInfo) -> [BoxSpec] {
         var all: [BoxSpec] = [i.start] + Fits.of(i.id).map { var s = i.start; s.w = $0.w; s.h = $0.h; if $0.d > 0 { s.d = $0.d }; return s }
         for m in Stock.allCases where m != i.start.stock { var s = i.start; s.stock = m; all.append(s) }
         for d in i.dims { for low in [true, false] { var s = i.start; s[d.field] = low ? d.range.lowerBound : d.range.upperBound; all.append(s) } }
+        for low in [true, false] { var s = i.start; for d in i.dims { s[d.field] = low ? d.range.lowerBound : d.range.upperBound }; all.append(s) }
+        // always the same ones, spread evenly over the ranges
+        for k in 1...16 {
+            var s = i.start
+            for (n, d) in i.dims.enumerated() { let u = (Double(k) * [0.7549, 0.5698, 0.4302, 0.3247, 0.2451][n % 5]).truncatingRemainder(dividingBy: 1); s[d.field] = mix(d.range.lowerBound, d.range.upperBound, u * u).rounded() }
+            s.stock = Stock.allCases[k % Stock.allCases.count]
+            all.append(s)
+        }
         return all.map(Limits.fix)
     }
     /// What card gives way without anybody noticing: it is squeezed and bends.
     public static func give(_ s: BoxSpec) -> Double { 1.2 + s.stock.mm * 0.8 }
     private struct Flat {
-        var p: [V3], n: V3, u: V3, v: V3, o: V3, q: [V2], lo: V3, hi: V3
-        init(_ p: [V3]) {
+        var p: [V3], n: V3, u: V3, v: V3, o: V3, q: [V2], holes: [[V2]] = [], lo: V3, hi: V3
+        /// `flat` is the panel on the template, to find its holes in space.
+        init(_ p: [V3], _ flat: Panel? = nil) {
             self.p = p; o = p[0]
             var n = V3(0, 0, 0)
             for i in p.indices { n = n + (p[i] - o).cross(p[(i + 1) % p.count] - o) }
@@ -30,11 +39,15 @@ public enum Bench {
             q = p.map { V2(($0 - c).dot(a), ($0 - c).dot(b)) }
             lo = p.reduce(p[0]) { V3(min($0.x, $1.x), min($0.y, $1.y), min($0.z, $1.z)) }
             hi = p.reduce(p[0]) { V3(max($0.x, $1.x), max($0.y, $1.y), max($0.z, $1.z)) }
+            if let f = flat, !f.holes.isEmpty {
+                let a = f.poly[0], k = f.poly.indices.max { (f.poly[$0] - a).length < (f.poly[$1] - a).length }!, ex = (f.poly[k] - a).unit, x3 = (p[k] - p[0]).unit, y3 = self.n.cross(x3)
+                holes = f.holes.map { $0.map { h in let w = h - a, s = p[0] + x3 * w.dot(ex) + y3 * w.dot(ex.left); return V2((s - self.o).dot(self.u), (s - self.o).dot(self.v)) } }
+            }
         }
         /// How far a point of the plane is from the outline, inside only.
         func inside(_ x: V3) -> Double {
             let w = V2((x - o).dot(u), (x - o).dot(v))
-            guard Poly.contains(q, w) else { return 0 }
+            guard Poly.contains(q, w), !holes.contains(where: { Poly.contains($0, w) }) else { return 0 }
             return q.indices.map { i in
                 let a = q[i], d = q[(i + 1) % q.count] - a, k = clamp((w - a).dot(d) / max(1e-9, d.dot(d)), 0, 1)
                 return (w - (a + d * k)).length
@@ -57,7 +70,7 @@ public enum Bench {
     public static func cuts(_ rig: Rig, _ times: [Double], least: Double) -> [Hit] {
         var worst: [String: Hit] = [:]
         for t in times {
-            let all = rig.panels(at: t).enumerated().flatMap { i, piece in piece.enumerated().map { (i, $0, Flat($1)) } }
+            let all = rig.panels(at: t).enumerated().flatMap { i, piece in piece.enumerated().map { (i, $0, Flat($1, rig.pieces[i].panels[$0])) } }
             for x in all.indices { for y in (x + 1)..<max(x + 1, all.count) {
                 let a = all[x], b = all[y]
                 if a.2.lo.x > b.2.hi.x || b.2.lo.x > a.2.hi.x || a.2.lo.y > b.2.hi.y || b.2.lo.y > a.2.hi.y || a.2.lo.z > b.2.hi.z || b.2.lo.z > a.2.hi.z { continue }
@@ -84,6 +97,7 @@ public enum Bench {
         for x in all.indices { for y in (x + 1)..<max(x + 1, all.count) {
             let a = all[x], b = all[y], turn = a.f.n.dot(b.f.n)
             guard abs(turn) > 0.97 else { continue }
+            if a.i == b.i { let p = rig.pieces[a.i].panels; if p[a.j].parent == b.j && p[a.j].soft || p[b.j].parent == a.j && p[b.j].soft { continue } } // one bend
             if a.f.lo.x > b.f.hi.x + 2 || b.f.lo.x > a.f.hi.x + 2 || a.f.lo.y > b.f.hi.y + 2 || b.f.lo.y > a.f.hi.y + 2 || a.f.lo.z > b.f.hi.z + 2 || b.f.lo.z > a.f.hi.z + 2 { continue }
             // where the middle of `a` lies over `b`, all over the place they share
             var low = Double.infinity, high = -Double.infinity, n = 0

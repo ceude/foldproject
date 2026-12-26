@@ -20,6 +20,8 @@ public struct Panel: Sendable {
     public var soft = false
     /// Held in further than it stays, in degrees, while the panel it hangs on closes between `from` and `to`: fingers do that, or the flap would catch on the wall.
     public var held: (by: Double, from: Double, to: Double) = (0, 0, 1)
+    /// Folds that push each other along, such as the top of a milk carton: the angle at every moment, worked out beforehand. Takes the place of `angle`, `from` and `to`.
+    public var track: [(t: Double, angle: Double)] = []
 }
 
 /// Where a finished piece ends up next to the others.
@@ -55,6 +57,8 @@ public struct Piece: Sendable {
     public var joins: [(V2, V2)] = []
     /// Stands the piece up while it folds: degrees around its lower edge.
     public var stand: Double = 0
+    /// How far it turns on the table while it stands up, in degrees.
+    public var spin: Double = 0
     /// Lies the way it will stand from the beginning.
     public var stood = false
     /// Stands on its head from the first to the second moment, so that the bottom can be closed: turned over within `over[0]`, back within `over[1]`.

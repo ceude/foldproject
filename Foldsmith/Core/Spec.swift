@@ -2,6 +2,12 @@ import Foundation
 
 public enum StyleID: String, CaseIterable, Codable, Sendable {
     case tray, gift, tuck, card, drawer, pillow, mailer, bag, envelope, hex, pyramid, slice, round, explosion, cone, popcorn, divider
+    case heart, oval, star, flower, petal, book, hinged, shoulder, coffin, cutcorner, chest, gem, tetra
+    case sleeve, hangtab, shipper, bookwrap, display, prism, locktray, dispenser, slipcase
+    case takeout, burger, fries, cakebox, sandwich, cup, milk, carry
+    case cracker, house, lantern, basket
+    case pointed, pocket, matchbook, folder
+    case insert, file, frame
 }
 
 public enum Window: String, CaseIterable, Codable, Sendable { case none, round, square, heart }
@@ -31,8 +37,8 @@ public struct BoxSpec: Codable, Hashable, Sendable {
     public var stock: Stock = .card
     public var notch = false
     public var window: Window = .none
-    public init(_ style: StyleID, _ w: Double, _ d: Double, _ h: Double, lid: Double = 0, count: Int = 6, count2: Int = 3, stock: Stock = .card, notch: Bool = false) {
-        self.style = style; self.w = w; self.d = d; self.h = h; self.lid = lid; self.count = count; self.count2 = count2; self.stock = stock; self.notch = notch
+    public init(_ style: StyleID, _ w: Double, _ d: Double, _ h: Double, lid: Double = 0, count: Int = 6, count2: Int = 3, stock: Stock = .card, notch: Bool = false, window: Window = .none) {
+        self.style = style; self.w = w; self.d = d; self.h = h; self.lid = lid; self.count = count; self.count2 = count2; self.stock = stock; self.notch = notch; self.window = window
     }
     public subscript(_ k: Dim) -> Double {
         get { switch k { case .w: w; case .d: d; case .h: h; case .lid: lid; case .count: Double(count); case .count2: Double(count2) } }
@@ -51,7 +57,7 @@ public struct Step: Hashable, Sendable {
     public init(_ key: String, _ until: Double) { self.key = key; self.until = until }
 }
 
-public enum Shelf: String, CaseIterable, Sendable { case gift, shop, party, paper }
+public enum Shelf: String, CaseIterable, Sendable { case gift, shop, food, party, paper, home }
 
 public struct StyleInfo: Sendable {
     public var id: StyleID
@@ -68,6 +74,9 @@ public struct StyleInfo: Sendable {
     public var yaw: Double = 32
     /// How far it stays folded as long as it is not paid for. A flat template can be traced from a picture of the screen, a half folded one can't.
     public var peek: Double = 0
+    /// The thickest material it can be made of. Corrugated card does not go round a small curve.
+    public var most: Stock = .bflute
+    public var stocks: [Stock] { Stock.allCases.filter { $0.mm <= most.mm } }
 }
 
 public enum Catalog {
@@ -83,15 +92,54 @@ public enum Catalog {
         StyleInfo(id: .bag, free: false, shelf: .gift, start: BoxSpec(.bag, 120, 60, 150, stock: .paper),
                   dims: [(.w, "w", 40...350), (.d, "d", 20...180), (.h, "h", 50...400)],
                   steps: [Step("cut", 0), Step("hem", 0.16), Step("wrap", 0.45), Step("bottomglue", 0.78), Step("handles", 1)], yaw: 34, peek: 0.3),
+        StyleInfo(id: .hinged, free: false, shelf: .gift, start: BoxSpec(.hinged, 110, 80, 50, lid: 18),
+                  dims: [(.w, "w", 30...300), (.d, "d", 30...300), (.h, "h", 15...200), (.lid, "lid", 8...100)], windows: true,
+                  steps: [Step("cut", 0), Step("traywalls", 0.43), Step("hingelid", 0.73), Step("lidclose", 1)], show: 0.86, peek: 0.36),
+        StyleInfo(id: .book, free: false, shelf: .gift, start: BoxSpec(.book, 110, 150, 30),
+                  dims: [(.w, "w", 40...250), (.d, "d", 40...300), (.h, "h", 10...100)],
+                  steps: [Step("cut", 0), Step("traywalls", 0.45), Step("bookglue", 0.71), Step("bookclose", 1)], show: 0.87, yaw: 30, peek: 0.4),
         StyleInfo(id: .hex, free: false, shelf: .gift, start: BoxSpec(.hex, 100, 0, 45, lid: 24, count: 6),
                   dims: [(.w, "across", 30...300), (.h, "h", 10...200), (.lid, "lid", 8...200), (.count, "sides", 3...12)],
                   steps: [Step("cut", 0), Step("walls", 0.34), Step("tabs", 0.6), Step("lid", 1)], show: 0.83, peek: 0.28),
         StyleInfo(id: .round, free: false, shelf: .gift, start: BoxSpec(.round, 90, 0, 60, lid: 24),
                   dims: [(.w, "diameter", 30...250), (.h, "h", 12...250), (.lid, "lid", 10...200)],
                   steps: [Step("cut", 0), Step("roll", 0.37), Step("teeth", 0.49), Step("discs", 0.71), Step("lid", 1)], show: 0.87, peek: 0.22),
+        StyleInfo(id: .heart, free: false, shelf: .gift, start: BoxSpec(.heart, 90, 0, 50, lid: 22),
+                  dims: [(.w, "w", 45...250), (.h, "h", 12...200), (.lid, "lid", 10...150)],
+                  steps: [Step("cut", 0), Step("shape", 0.37), Step("teeth", 0.49), Step("discs", 0.71), Step("lid", 1)], show: 0.87, yaw: 18, peek: 0.24, most: .eflute),
+        StyleInfo(id: .star, free: false, shelf: .gift, start: BoxSpec(.star, 130, 0, 45, lid: 22, count: 5),
+                  dims: [(.w, "diameter", 70...300), (.h, "h", 12...200), (.lid, "lid", 10...150), (.count, "points", 5...8)],
+                  steps: [Step("cut", 0), Step("shape", 0.37), Step("teeth", 0.49), Step("discs", 0.71), Step("lid", 1)], show: 0.87, yaw: 12, peek: 0.24, most: .eflute),
+        StyleInfo(id: .flower, free: false, shelf: .gift, start: BoxSpec(.flower, 110, 0, 50, lid: 22, count: 6),
+                  dims: [(.w, "diameter", 60...250), (.h, "h", 12...200), (.lid, "lid", 10...150), (.count, "petals", 4...8)],
+                  steps: [Step("cut", 0), Step("shape", 0.37), Step("teeth", 0.49), Step("discs", 0.71), Step("lid", 1)], show: 0.87, yaw: 12, peek: 0.24, most: .eflute),
+        StyleInfo(id: .oval, free: false, shelf: .gift, start: BoxSpec(.oval, 120, 80, 50, lid: 22),
+                  dims: [(.w, "w", 40...300), (.d, "d", 30...250), (.h, "h", 12...200), (.lid, "lid", 10...150)],
+                  steps: [Step("cut", 0), Step("roll", 0.37), Step("teeth", 0.49), Step("discs", 0.71), Step("lid", 1)], show: 0.87, peek: 0.24, most: .eflute),
+        StyleInfo(id: .petal, free: false, shelf: .gift, start: BoxSpec(.petal, 85, 0, 70),
+                  dims: [(.w, "w", 35...200), (.h, "h", 20...250)],
+                  steps: [Step("cut", 0), Step("wrap", 0.36), Step("bottomglue", 0.66), Step("petals", 1)], show: 0.93, peek: 0.28, most: .eflute),
         StyleInfo(id: .pillow, free: false, shelf: .gift, start: BoxSpec(.pillow, 80, 28, 130),
                   dims: [(.w, "w", 30...250), (.h, "len", 40...350), (.d, "thick", 8...100)],
                   steps: [Step("cut", 0), Step("bend", 0.55), Step("glueside", 0.68), Step("ends", 1)], yaw: 40, peek: 0.3),
+        StyleInfo(id: .shoulder, free: false, shelf: .gift, start: BoxSpec(.shoulder, 90, 90, 60, lid: 28),
+                  dims: [(.w, "w", 30...250), (.d, "d", 30...250), (.h, "h", 26...200), (.lid, "lid", 10...150)],
+                  steps: [Step("cut", 0), Step("allwalls", 0.43), Step("collar", 0.71), Step("lid", 1)], show: 0.86, peek: 0.3),
+        StyleInfo(id: .chest, free: false, shelf: .gift, start: BoxSpec(.chest, 110, 75, 45, lid: 32),
+                  dims: [(.w, "w", 45...250), (.d, "d", 40...200), (.h, "h", 20...150), (.lid, "vault", 15...100)],
+                  steps: [Step("cut", 0), Step("traywalls", 0.39), Step("vault", 0.72), Step("lidclose", 1)], show: 0.87, peek: 0.34, most: .eflute),
+        StyleInfo(id: .gem, free: false, shelf: .gift, start: BoxSpec(.gem, 42, 0, 45, lid: 45, count: 6),
+                  dims: [(.w, "edge", 25...150), (.h, "upper", 15...200), (.lid, "lower", 20...200), (.count, "sides", 4...8)],
+                  steps: [Step("cut", 0), Step("lowerhalf", 0.44), Step("gemclose", 1)], show: 0.9, yaw: 195, peek: 0.4, most: .eflute),
+        StyleInfo(id: .cutcorner, free: false, shelf: .gift, start: BoxSpec(.cutcorner, 110, 80, 40, lid: 22),
+                  dims: [(.w, "w", 40...300), (.d, "d", 40...300), (.h, "h", 10...200), (.lid, "lid", 8...200)],
+                  steps: [Step("cut", 0), Step("walls", 0.34), Step("tabs", 0.6), Step("lid", 1)], show: 0.83, peek: 0.28),
+        StyleInfo(id: .coffin, free: false, shelf: .gift, start: BoxSpec(.coffin, 85, 160, 35, lid: 20),
+                  dims: [(.w, "w", 40...200), (.d, "len", 60...350), (.h, "h", 10...120), (.lid, "lid", 8...120)],
+                  steps: [Step("cut", 0), Step("walls", 0.34), Step("tabs", 0.6), Step("lid", 1)], show: 0.83, yaw: 38, peek: 0.28),
+        StyleInfo(id: .tetra, free: false, shelf: .gift, start: BoxSpec(.tetra, 80, 0, 95),
+                  dims: [(.w, "edge2", 30...250), (.h, "face", 30...350)],
+                  steps: [Step("cut", 0), Step("three", 0.52), Step("lastface", 1)], show: 0.86, yaw: -30, peek: 0.4, most: .eflute),
         StyleInfo(id: .mailer, free: false, shelf: .shop, start: BoxSpec(.mailer, 200, 140, 50, stock: .eflute),
                   dims: [(.w, "w", 60...400), (.d, "d", 50...350), (.h, "h", 15...150)],
                   steps: [Step("cut", 0), Step("frontback", 0.36), Step("rollsides", 0.7), Step("closelid", 1)], show: 0.86, yaw: 30, peek: 0.45),
@@ -101,30 +149,114 @@ public enum Catalog {
         StyleInfo(id: .tray, free: true, shelf: .shop, start: BoxSpec(.tray, 130, 90, 35),
                   dims: [(.w, "w", 15...400), (.d, "d", 15...400), (.h, "h", 5...250)],
                   steps: [Step("cut", 0), Step("frontback", 0.45), Step("tabs", 1)]),
-        StyleInfo(id: .divider, free: false, shelf: .shop, start: BoxSpec(.divider, 180, 120, 50, count: 4, count2: 3, stock: .board),
-                  dims: [(.w, "w", 40...400), (.d, "d", 40...400), (.h, "h", 10...200), (.count, "cols", 2...8), (.count2, "rows", 2...8)],
-                  steps: [Step("cut", 0), Step("slot", 1)], yaw: 34, peek: 0.5),
-        StyleInfo(id: .popcorn, free: false, shelf: .party, start: BoxSpec(.popcorn, 60, 60, 110, lid: 18),
+        StyleInfo(id: .sleeve, free: false, shelf: .shop, start: BoxSpec(.sleeve, 90, 60, 25),
+                  dims: [(.w, "w", 10...350), (.d, "len", 10...350), (.h, "h", 4...200)],
+                  steps: [Step("cut", 0), Step("band", 1)], show: 1, yaw: 34, peek: 0.5),
+        StyleInfo(id: .hangtab, free: false, shelf: .shop, start: BoxSpec(.hangtab, 60, 25, 90),
+                  dims: [(.w, "w", 25...200), (.d, "d", 8...120), (.h, "h", 20...300)], windows: true,
+                  steps: [Step("cut", 0), Step("wrapback", 0.37), Step("bottomtuck", 0.66), Step("toptuck", 1)], show: 0.88, yaw: 28, peek: 0.28, most: .eflute),
+        StyleInfo(id: .shipper, free: false, shelf: .shop, start: BoxSpec(.shipper, 200, 150, 110, stock: .eflute),
+                  dims: [(.w, "w", 50...500), (.d, "d", 40...400), (.h, "h", 30...400)],
+                  steps: [Step("cut", 0), Step("wrap", 0.36), Step("bottomtape", 0.66), Step("toptape", 1)], show: 0.86, peek: 0.28),
+        StyleInfo(id: .bookwrap, free: false, shelf: .shop, start: BoxSpec(.bookwrap, 150, 210, 25, stock: .kraft),
+                  dims: [(.w, "w", 60...350), (.d, "len", 60...400), (.h, "thick", 3...100)],
+                  steps: [Step("cut", 0), Step("wrapends", 0.47), Step("wrapsides", 1)], show: 0.8, yaw: 34, peek: 0.45),
+        StyleInfo(id: .display, free: false, shelf: .shop, start: BoxSpec(.display, 170, 100, 110, lid: 40),
+                  dims: [(.w, "w", 50...400), (.d, "d", 40...300), (.h, "backh", 30...350), (.lid, "fronth", 12...200)],
+                  steps: [Step("cut", 0), Step("frontback", 0.47), Step("tabs", 1)], peek: 0.6),
+        StyleInfo(id: .locktray, free: false, shelf: .shop, start: BoxSpec(.locktray, 150, 110, 35),
+                  dims: [(.w, "w", 50...350), (.d, "d", 50...300), (.h, "h", 15...120)],
+                  steps: [Step("cut", 0), Step("frontback", 0.36), Step("rollsides", 1)], peek: 0.45),
+        StyleInfo(id: .dispenser, free: false, shelf: .shop, start: BoxSpec(.dispenser, 75, 70, 150),
+                  dims: [(.w, "w", 40...200), (.d, "d", 25...200), (.h, "h", 70...350)],
+                  steps: [Step("cut", 0), Step("wrap", 0.36), Step("bottomglue", 0.66), Step("toptuck", 1)], show: 1, peek: 0.28, most: .eflute),
+        StyleInfo(id: .prism, free: false, shelf: .shop, start: BoxSpec(.prism, 45, 0, 160, count: 3),
+                  dims: [(.w, "side", 18...150), (.h, "len", 30...350), (.count, "sides", 3...8)],
+                  steps: [Step("cut", 0), Step("wrap", 0.36), Step("bottomflaps", 0.66), Step("toptuck", 1)], show: 0.88, peek: 0.28, most: .eflute),
+        StyleInfo(id: .slipcase, free: false, shelf: .shop, start: BoxSpec(.slipcase, 30, 110, 150),
+                  dims: [(.w, "thick", 8...150), (.d, "d", 40...250), (.h, "h", 40...320)],
+                  steps: [Step("cut", 0), Step("casesides", 0.42), Step("caseends", 1)], yaw: 48, peek: 0.3),
+        StyleInfo(id: .takeout, free: false, shelf: .food, start: BoxSpec(.takeout, 75, 62, 80, lid: 9),
+                  dims: [(.w, "basew", 45...160), (.d, "based", 35...160), (.h, "h", 40...200), (.lid, "flare1", 3...25)],
+                  steps: [Step("cut", 0), Step("pinch", 0.42), Step("corners", 0.62), Step("pailclose", 1)], show: 0.79, peek: 0.3, most: .eflute),
+        StyleInfo(id: .cakebox, free: false, shelf: .food, start: BoxSpec(.cakebox, 130, 130, 70, window: .square),
+                  dims: [(.w, "w", 50...350), (.d, "d", 50...350), (.h, "h", 25...200)], windows: true,
+                  steps: [Step("cut", 0), Step("traywalls", 0.61), Step("closelid", 1)], show: 0.88, yaw: 30, peek: 0.45),
+        StyleInfo(id: .popcorn, free: false, shelf: .food, start: BoxSpec(.popcorn, 60, 60, 110, lid: 18),
                   dims: [(.w, "basew", 15...250), (.d, "based", 15...250), (.h, "h", 15...300), (.lid, "flare", 0...80)],
                   steps: [Step("cut", 0), Step("frontback", 0.55), Step("tabs", 1)], peek: 0.65),
-        StyleInfo(id: .card, free: false, shelf: .party, start: BoxSpec(.card, 64, 20, 90, notch: true),
-                  dims: [(.w, "cardw", 30...200), (.h, "cardh", 30...250), (.d, "deck", 4...120)], windows: true, notches: true,
-                  steps: [Step("cut", 0), Step("wrap", 0.36), Step("bottomglue", 0.66), Step("toptuck", 1)], show: 0.865, yaw: 28, peek: 0.28),
-        StyleInfo(id: .cone, free: false, shelf: .party, start: BoxSpec(.cone, 120, 0, 170),
-                  dims: [(.w, "bottomd", 0...350), (.d, "topd", 0...350), (.h, "h", 20...350)],
-                  steps: [Step("cut", 0), Step("rollup", 0.66), Step("glueside", 1)], peek: 0.35),
-        StyleInfo(id: .slice, free: false, shelf: .party, start: BoxSpec(.slice, 110, 0, 60, count: 10),
+        StyleInfo(id: .cup, free: false, shelf: .food, start: BoxSpec(.cup, 62, 92, 95),
+                  dims: [(.w, "bottomd", 30...200), (.d, "topd", 30...250), (.h, "h", 25...250)],
+                  steps: [Step("cut", 0), Step("cuproll", 0.48), Step("teeth", 0.66), Step("cupbottom", 1)], peek: 0.3, most: .eflute),
+        StyleInfo(id: .fries, free: false, shelf: .food, start: BoxSpec(.fries, 62, 30, 115, lid: 12),
+                  dims: [(.w, "basew", 25...150), (.d, "based", 12...100), (.h, "h", 40...250), (.lid, "flare1", 0...40)],
+                  steps: [Step("cut", 0), Step("frontback", 0.47), Step("tabs", 1)], peek: 0.6, most: .eflute),
+        StyleInfo(id: .burger, free: false, shelf: .food, start: BoxSpec(.burger, 115, 115, 80),
+                  dims: [(.w, "w", 50...250), (.d, "d", 50...250), (.h, "h", 30...160)],
+                  steps: [Step("cut", 0), Step("traywalls", 0.43), Step("lidmake", 0.73), Step("shellclose", 1)], show: 0.86, peek: 0.34, most: .eflute),
+        StyleInfo(id: .milk, free: false, shelf: .food, start: BoxSpec(.milk, 68, 68, 85),
+                  dims: [(.w, "w", 30...150), (.d, "d", 25...150), (.h, "walls", 25...250)],
+                  steps: [Step("cut", 0), Step("wrap", 0.36), Step("bottomglue", 0.66), Step("ridge", 1)], show: 1, peek: 0.28, most: .eflute),
+        StyleInfo(id: .carry, free: false, shelf: .food, start: BoxSpec(.carry, 150, 95, 85),
+                  dims: [(.w, "w", 60...300), (.d, "d", 40...200), (.h, "walls", 30...200)],
+                  steps: [Step("cut", 0), Step("wrap", 0.36), Step("bottomglue", 0.66), Step("handles2", 1)], show: 1, peek: 0.28, most: .eflute),
+        StyleInfo(id: .slice, free: false, shelf: .food, start: BoxSpec(.slice, 110, 0, 60, count: 10),
                   dims: [(.w, "radius", 40...250), (.h, "h", 15...150), (.count, "slices", 5...16)],
                   steps: [Step("cut", 0), Step("wrap", 0.36), Step("bottomslice", 0.66), Step("toptuck", 1)], yaw: 120, peek: 0.28),
-        StyleInfo(id: .pyramid, free: false, shelf: .party, start: BoxSpec(.pyramid, 70, 0, 95, count: 4),
-                  dims: [(.w, "edge", 20...250), (.h, "h", 15...300), (.count, "sides", 3...8)],
-                  steps: [Step("cut", 0), Step("walls", 0.7), Step("ribbon", 1)], show: 0.9, peek: 0.4),
+        StyleInfo(id: .sandwich, free: false, shelf: .food, start: BoxSpec(.sandwich, 70, 120, 120, window: .square),
+                  dims: [(.w, "w", 25...150), (.d, "d", 40...200), (.h, "h", 40...200)], windows: true,
+                  steps: [Step("cut", 0), Step("backwall", 0.35), Step("wedgesides", 0.61), Step("slantclose", 1)], show: 0.9, yaw: 36, peek: 0.5, most: .eflute),
         StyleInfo(id: .explosion, free: false, shelf: .party, start: BoxSpec(.explosion, 100, 0, 100, lid: 28),
                   dims: [(.w, "edge", 40...250), (.h, "h", 30...250), (.lid, "lid", 10...100)],
                   steps: [Step("cut", 0), Step("lidmake", 0.25), Step("inner", 0.57), Step("outer", 0.75), Step("lid", 1)], show: 0.66, yaw: 30, peek: 0.6),
+        StyleInfo(id: .house, free: false, shelf: .party, start: BoxSpec(.house, 90, 75, 60, lid: 42, window: .heart),
+                  dims: [(.w, "w", 35...250), (.d, "d", 30...250), (.h, "walls", 25...200), (.lid, "roof", 15...150)], windows: true,
+                  steps: [Step("cut", 0), Step("frontback", 0.25), Step("housewalls", 0.45), Step("roofglue", 0.67), Step("roofclose", 1)], yaw: 30, peek: 0.4, most: .eflute),
+        StyleInfo(id: .lantern, free: false, shelf: .party, start: BoxSpec(.lantern, 85, 0, 115, lid: 42),
+                  dims: [(.w, "w", 45...200), (.h, "walls", 50...300), (.lid, "roof", 15...150)],
+                  steps: [Step("cut", 0), Step("wrap", 0.45), Step("footrim", 0.57), Step("roofpoint", 1)], peek: 0.36, most: .eflute),
+        StyleInfo(id: .basket, free: false, shelf: .party, start: BoxSpec(.basket, 120, 90, 55, lid: 95),
+                  dims: [(.w, "w", 50...300), (.d, "d", 40...250), (.h, "h", 25...150), (.lid, "handleh", 30...250)],
+                  steps: [Step("cut", 0), Step("traywalls", 0.62), Step("handle", 1)], peek: 0.45, most: .eflute),
+        StyleInfo(id: .cracker, free: false, shelf: .party, start: BoxSpec(.cracker, 45, 0, 120),
+                  dims: [(.w, "across", 20...120), (.h, "len", 40...250)],
+                  steps: [Step("cut", 0), Step("tube", 0.6), Step("ribbonends", 1)], yaw: 30, peek: 0.3, most: .eflute),
+        StyleInfo(id: .pyramid, free: false, shelf: .party, start: BoxSpec(.pyramid, 70, 0, 95, count: 4),
+                  dims: [(.w, "edge", 20...250), (.h, "h", 15...300), (.count, "sides", 3...8)],
+                  steps: [Step("cut", 0), Step("walls", 0.7), Step("ribbon", 1)], show: 0.9, peek: 0.4),
+        StyleInfo(id: .cone, free: false, shelf: .party, start: BoxSpec(.cone, 120, 0, 170),
+                  dims: [(.w, "bottomd", 0...350), (.d, "topd", 0...350), (.h, "h", 20...350)],
+                  steps: [Step("cut", 0), Step("rollup", 0.66), Step("glueside", 1)], peek: 0.35),
+        StyleInfo(id: .card, free: false, shelf: .party, start: BoxSpec(.card, 64, 20, 90, notch: true),
+                  dims: [(.w, "cardw", 30...200), (.h, "cardh", 30...250), (.d, "deck", 4...120)], windows: true, notches: true,
+                  steps: [Step("cut", 0), Step("wrap", 0.36), Step("bottomglue", 0.66), Step("toptuck", 1)], show: 0.865, yaw: 28, peek: 0.28),
         StyleInfo(id: .envelope, free: true, shelf: .paper, start: BoxSpec(.envelope, 148, 0, 105, stock: .paper),
                   dims: [(.w, "cardw", 50...330), (.h, "cardh", 40...330)],
                   steps: [Step("cut", 0), Step("sideflaps", 0.4), Step("bottomflap", 0.7), Step("seal", 1)], show: 0.86, yaw: 24),
+        StyleInfo(id: .pointed, free: false, shelf: .paper, start: BoxSpec(.pointed, 130, 0, 130, stock: .paper),
+                  dims: [(.w, "cardw", 50...300), (.h, "cardh", 50...300)],
+                  steps: [Step("cut", 0), Step("sideflaps", 0.43), Step("lowerpoint", 0.71), Step("seal", 1)], show: 0.88, yaw: 24, peek: 0.235, most: .board),
+        StyleInfo(id: .pocket, free: false, shelf: .paper, start: BoxSpec(.pocket, 80, 0, 115, stock: .paper),
+                  dims: [(.w, "cardw", 30...250), (.h, "cardh", 40...350)],
+                  steps: [Step("cut", 0), Step("pocketfold", 0.44), Step("backseam", 0.73), Step("sealtop", 1)], show: 0.9, yaw: 24, peek: 0.31, most: .board),
+        StyleInfo(id: .matchbook, free: false, shelf: .paper, start: BoxSpec(.matchbook, 52, 6, 62),
+                  dims: [(.w, "w", 20...150), (.d, "thick", 1...30), (.h, "h", 30...200)],
+                  steps: [Step("cut", 0), Step("foot", 0.46), Step("covertuck", 1)], show: 0.86, yaw: 30, peek: 0.3, most: .board),
+        StyleInfo(id: .folder, free: false, shelf: .paper, start: BoxSpec(.folder, 105, 0, 148),
+                  dims: [(.w, "cardw", 50...250), (.h, "cardh", 50...350)],
+                  steps: [Step("cut", 0), Step("foldertabs", 0.23), Step("pockets", 0.48), Step("foldhalf", 1)], show: 0.84, yaw: 24, peek: 0.38, most: .board),
+        StyleInfo(id: .divider, free: false, shelf: .home, start: BoxSpec(.divider, 180, 120, 50, count: 4, count2: 3, stock: .board),
+                  dims: [(.w, "w", 40...400), (.d, "d", 40...400), (.h, "h", 10...200), (.count, "cols", 2...8), (.count2, "rows", 2...8)],
+                  steps: [Step("cut", 0), Step("slot", 1)], yaw: 34, peek: 0.5),
+        StyleInfo(id: .insert, free: false, shelf: .home, start: BoxSpec(.insert, 170, 170, 45, lid: 52, count: 2, count2: 2),
+                  dims: [(.w, "w", 40...400), (.d, "d", 40...400), (.h, "h", 10...150), (.lid, "hole", 6...120), (.count, "cols", 1...8), (.count2, "rows", 1...8)],
+                  steps: [Step("cut", 0), Step("frontback", 0.33), Step("tabs", 0.64), Step("turnover", 1)], peek: 0.4),
+        StyleInfo(id: .file, free: false, shelf: .home, start: BoxSpec(.file, 70, 130, 180, lid: 70, stock: .kraft),
+                  dims: [(.w, "w", 25...200), (.d, "d", 60...280), (.h, "backh", 60...350), (.lid, "fronth", 20...250)],
+                  steps: [Step("cut", 0), Step("wrapopen", 0.43), Step("bottomglue", 1)], yaw: 40, peek: 0.3),
+        StyleInfo(id: .frame, free: false, shelf: .home, start: BoxSpec(.frame, 150, 150, 30, lid: 16),
+                  dims: [(.w, "w", 50...350), (.d, "d", 50...350), (.h, "deep", 10...100), (.lid, "border", 5...60)],
+                  steps: [Step("cut", 0), Step("allwalls", 0.47), Step("frameback", 0.76), Step("turnframe", 1)], peek: 0.3),
     ]
 }
 
@@ -161,12 +293,35 @@ public enum Limits {
     public static func fix(_ s: BoxSpec) -> BoxSpec {
         var s = s
         for f in Catalog.info(s.style).dims { s[f.field] = clamp(s[f.field].isFinite ? s[f.field] : f.range.lowerBound, f.range.lowerBound, f.range.upperBound) }
+        if s.stock.mm > Catalog.info(s.style).most.mm { s.stock = Catalog.info(s.style).most }
         switch s.style {
         case .pillow: s.d = min(s.d, s.w * 0.6, s.h * 0.75)
         case .cone: if max(s.w, s.d) < 20 { s.w = 20 }; if abs(s.w - s.d) < 0.5 { s.d = s.w }
         case .popcorn: s.lid = min(s.lid, s.h * 0.6)
-        case .pyramid: s.h = max(s.h, s.w * 0.25)
-        case .gift, .hex, .round, .explosion: s.lid = min(s.lid, s.h)
+        case .pyramid: s.h = max(s.h, s.w * 0.25, s.w * 0.28 / tan(.pi / Double(max(3, s.count))))
+        case .mailer, .locktray: s.h = min(s.h, s.w * 0.8) // the walls are rolled in, there has to be room for that
+        case .oval: s.lid = min(s.lid, s.h); s.w = max(s.w, s.d * 0.45); s.d = max(s.d, s.w * 0.45)
+        case .gift, .hex, .round, .explosion, .star, .flower, .coffin, .cutcorner, .hinged, .heart: s.lid = min(s.lid, s.h)
+        case .shoulder: s.lid = min(s.lid, s.h - 14)
+        case .chest: s.lid = min(max(s.lid, s.d * 0.2), s.d * 0.7); s.h = max(s.h, 20)
+        case .gem: s.lid = max(s.lid, s.w * 0.6); s.h = max(s.h, s.w * 0.45, s.w * 0.25 / tan(.pi / Double(s.count)))
+        case .tetra: s.h = clamp(s.h, s.w * 0.7, s.w * 1.8)
+        case .display, .file: s.lid = min(s.lid, s.h * 0.8)
+        case .insert:
+            // at least 4 mm of card around every hole
+            s.count = min(s.count, max(1, Int(s.w / 14))); s.count2 = min(s.count2, max(1, Int(s.d / 14)))
+            s.lid = min(s.lid, (s.w - 8) / Double(s.count) - 4, (s.d - 8) / Double(s.count2) - 4)
+        case .takeout: s.d = min(s.d, s.w); s.lid = min(s.lid, s.h * 0.25)
+        case .milk, .carry: s.d = min(s.d, s.w)
+        case .cup: s.d = clamp(s.d, s.w, s.w * 2.2) // the bottom goes in from above
+        case .fries: s.lid = min(s.lid, s.h * 0.3, s.w * 0.5)
+        case .sandwich: s.d = clamp(s.d, s.h * 0.5, s.h * 2)
+        case .house: s.lid = clamp(s.lid, s.w * 0.2, s.w)
+        case .lantern: s.lid = clamp(s.lid, s.w * 0.25, s.w * 1.2)
+        case .basket: s.lid = max(s.lid, s.w * 0.3)
+        case .matchbook: s.d = min(s.d, s.h * 0.4)
+        case .frame: s.lid = min(s.lid, min(s.w, s.d) * 0.3)
+        case .bookwrap: s.h = min(s.h, s.d * 0.35, s.w * 0.6)
         case .card: s.d = min(s.d, max(s.w, 20))
         default: break
         }

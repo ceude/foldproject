@@ -180,8 +180,10 @@ struct Card: Sendable {
         switch s {
         case .gift: Card(paper: RGB(0xEAB4A8), ink: RGB(0x4A1C1C), at: 22)
         case .shop: Card(paper: RGB(0xA9BFA6), ink: RGB(0x1C3324), at: 70)
-        case .party: Card(paper: RGB(0xF2BF3F), ink: RGB(0x43300A), at: 120)
-        case .paper: Card(paper: RGB(0x93BFDC), ink: RGB(0x12304A), at: 182)
+        case .food: Card(paper: RGB(0xF19878), ink: RGB(0x4A1A0C), at: 120)
+        case .party: Card(paper: RGB(0xF2BF3F), ink: RGB(0x43300A), at: 170)
+        case .paper: Card(paper: RGB(0x93BFDC), ink: RGB(0x12304A), at: 50)
+        case .home: Card(paper: RGB(0xC4B4E4), ink: RGB(0x2A1D4C), at: 100)
         }
     }
 }

@@ -18,8 +18,7 @@ import Film
 //   files  <folder> style...                                    the PDF, SVG and DXF files
 //   speed                                                       how long everything takes
 let a = Array(CommandLine.arguments.dropFirst()), what = a.first ?? "", dir = a.count > 1 ? a[1] : "."
-let shop: [StyleID: Art] = [.gift: Art(.blush, .dots, .white), .drawer: Art(.navy, .stars, .cream), .pillow: Art(.white, .stripes, .rose), .bag: Art(.mint, .hearts, .white), .hex: Art(.lilac, .terrazzo, .cream), .round: Art(.sun, .waves, .white),
-    .tuck: Art(.cream, .terrazzo, .sage), .tray: Art(.sage, .dots, .cream), .card: Art(.sky, .gingham, .white), .pyramid: Art(.rose, .stars, .white), .slice: Art(.white, .gingham, .rose), .explosion: Art(.black, .hearts, .rose), .popcorn: Art(.white, .stripes, .rose), .cone: Art(.sun, .dots, .rose)]
+let shop = Dictionary(uniqueKeysWithValues: StyleID.allCases.map { ($0, Catalog.art($0)) })
 func arg(_ i: Int, _ d: Double) -> Double { a.count > i ? Double(a[i]) ?? d : d }
 func save(_ r: Raster, _ name: String) { // a plain bitmap
     var d = Data("BM".utf8)

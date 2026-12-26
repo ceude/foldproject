@@ -35,6 +35,49 @@ public enum Drafter {
         case .cone: return [cone("box", s.w, s.d, s.h, t, 0.05, 0.85)]
         case .popcorn: return [popcorn(s)]
         case .divider: return divider(s)
+        case .heart: return outlined(s, seam: 15) { heart(s.w, $0) }
+        case .oval: return outlined(s, seam: 9) { oval(s.w, s.d, $0) }
+        case .star: return outlined(s, seam: 1) { star(s.w, s.count, $0) }
+        case .flower: return outlined(s, seam: 11) { flower(s.w, s.count, $0) }
+        case .coffin: return covered(s, coffin(s.w, s.d))
+        case .cutcorner: return covered(s, cutcorner(s.w, s.d))
+        case .petal: return [petal(s)]
+        case .book: return book(s)
+        case .hinged: return [hinged(s)]
+        case .shoulder: return shoulder(s)
+        case .chest: return [chest(s)]
+        case .gem: return [gem(s)]
+        case .tetra: return [tetra(s)]
+        case .sleeve:
+            let gap = clearance(t) * 0.5
+            return [sleeve(s.w + 2 * t + gap, s.h + 2 * t + gap, s.d, 0.05, 1)]
+        case .hangtab: return [hangtab(s)]
+        case .shipper: return [shipper(s)]
+        case .bookwrap: return [bookwrap(s)]
+        case .display: return [display(s)]
+        case .prism: return [prism(s)]
+        case .locktray: return [locktray(s)]
+        case .dispenser: return [dispenser(s)]
+        case .insert: return [insert(s)]
+        case .slipcase: return [slipcase(s)]
+        case .file: return [file(s)]
+        case .frame: return frame(s)
+        case .takeout: return [takeout(s)]
+        case .burger: return [burger(s)]
+        case .fries: return [fries(s)]
+        case .cakebox: return [cakebox(s)]
+        case .sandwich: return [sandwich(s)]
+        case .cup: return cup(s)
+        case .milk: return [milk(s)]
+        case .carry: return [carry(s)]
+        case .cracker: return [cracker(s)]
+        case .house: return [house(s)]
+        case .lantern: return [lantern(s)]
+        case .basket: return basket(s)
+        case .pointed: return [pointed(s)]
+        case .pocket: return [pocket(s)]
+        case .matchbook: return [matchbook(s)]
+        case .folder: return [folder(s)]
         }
     }
 
@@ -82,7 +125,7 @@ public enum Drafter {
     }
 
     /// Four walls in a row, closed at both ends. The wall at the back stays put, so the lid hangs on it.
-    static func carton(_ s: BoxSpec, bottomGlue: Bool) -> Piece {
+    static func carton(_ s: BoxSpec, bottomGlue: Bool, slim: Bool = false) -> Piece {
         var p = Piece("box")
         // behind the front lie the glue tab and the flap that is tucked in, the small flaps are one more layer at either end
         let t = s.stock.mm, w = s.w + t, d = s.d + 3 * t, h = s.h + (bottomGlue ? 4 : 3) * t
@@ -94,8 +137,8 @@ public enum Drafter {
         let f = p.add(right, side: 2, front, fold: 90, 0.2, 0.36, holes: window(s.window, h, w).map { [$0] } ?? [])
         // the side with the tab goes first, so that the front can be pressed onto it
         let left = p.add(back, side: 3, rect(h, d - 0.3), fold: 90, 0.05, 0.2)
-        p.add(left, side: 2, tab(h, min(tabWidth(w, d * 2), w * 0.4), 0.8 + t, slant: 0.6), fold: 90, 0.04, 0.16, .glue, layer: 1)
-        let i = 0.3 + t * 0.6, dust = min(d * 0.85, w * 0.45, h * 0.45), tuck = min(clamp(d * 0.35, 9, 20), h * 0.4, max(5, d * 1.2))
+        p.add(left, side: 2, tab(h, min(tabWidth(w, d * 2), w * (slim ? 0.17 : 0.4)), 0.8 + t, slant: 0.6), fold: 90, 0.04, 0.16, .glue, layer: 1)
+        let i = 0.3 + t * 0.6, dust = min(d * 0.85, w * 0.45, h * 0.45), tuck = min(clamp(d * 0.35, 9, 20), h * 0.4, max(5, d))
         func close(top: Bool, _ a: Double, _ b: Double) {
             p.add(right, side: top ? 3 : 1, tab(d, dust, i, slant: 0.18), fold: 90, a, at(0.35, a, b), .flap, layer: 1)
             p.add(left, side: top ? 1 : 3, tab(d - 0.3, dust, i, slant: 0.18), fold: 90, a, at(0.35, a, b), .flap, layer: 1)
@@ -208,7 +251,7 @@ public enum Drafter {
     }
 
     /// The usual shipping box: the side walls roll over the corner tabs and lock into the base.
-    static func mailer(_ s: BoxSpec) -> Piece {
+    static func mailer(_ s: BoxSpec, lid: Bool = true) -> Piece {
         var p = Piece("box")
         // the corner tabs lie between the rolled walls, inside of them go the side flaps of the lid, behind the front wall its front flap
         let t = s.stock.mm, r = 2 * t + 0.8, wing = r + 2 * s.stock.drawn + 0.5, w = s.w + 2 * wing + t + 0.4, d = s.d + 2 * t + 1, h = s.h + 1.5 * t
@@ -220,8 +263,8 @@ public enum Drafter {
         } }
         p.panels = [base]
         let tw = min(d * 0.42, h * 1.2, 60)
-        let front = p.add(0, side: 0, rect(w, h - t), fold: 90, 0.05, 0.24), back = p.add(0, side: 2, rect(w, h), fold: 90, 0.05, 0.24)
-        for (wall, high) in [(front, h - t), (back, h)] {
+        let rear = lid ? h : h - t, front = p.add(0, side: 0, rect(w, h - t), fold: 90, 0.05, 0.24), back = p.add(0, side: 2, rect(w, rear), fold: 90, 0.05, 0.24)
+        for (wall, high) in [(front, h - t), (back, rear)] {
             for e in [1, 3] { p.add(wall, side: e, tab(high, tw, 0.5 + t * 0.5, slant: 0.08), fold: 90, 0.18, 0.36, .flap, layer: 1) }
         }
         for sd in [1, 3] {
@@ -232,6 +275,7 @@ public enum Drafter {
                          V2(a + m, hi), V2(a + m - 1, hi + k), V2(a - m + 1, hi + k), V2(a - m, hi), V2(t, hi)]
             p.add(ridge, side: 2, shape, fold: 90, 0.54, 0.7)
         }
+        guard lid else { return p }
         let lid = p.add(back, side: 2, rect(w, d - t - 0.3, wing), fold: 90, 0.76, 1), lw = w - 2 * wing
         // as the lid comes down, the far end of its side flaps swings along a circle around the hinge: what is cut along it passes the front wall
         let far = d - t - 0.3, reach = far - 1.2, deep = min(h * 0.8, h - t - 1, reach * 0.8), ease = min(deep * 0.12, far * 0.35)
@@ -373,7 +417,8 @@ public enum Drafter {
         }
         func strip(_ m: Double) -> [V2] {
             let k = straight ? 1 : 4
-            var low = (0...k).map { at(m - 0.5 + Double($0) / Double(k), false) }, high = (0...k).map { at(m + 0.5 - Double($0) / Double(k), true) }
+            let foot = teeth > 0 ? 1 : k // teeth hang on straight lines
+            var low = (0...foot).map { at(m - 0.5 + Double($0) / Double(foot), false) }, high = (0...k).map { at(m + 0.5 - Double($0) / Double(k), true) }
             if r2 == 0 { high = [at(m, true)] }
             if r1 == 0 { low = [at(m, false)] }
             return low + high
@@ -408,16 +453,16 @@ public enum Drafter {
     }
 
     static func round(_ s: BoxSpec) -> [Piece] {
-        let t = s.stock.mm, gap = clearance(t), lidH = min(s.lid, s.h), teeth = clamp(s.w * 0.09, 5, 10)
+        let t = s.stock.mm, gap = clearance(t), lidH = min(s.lid, s.h), teeth = clamp(s.w * 0.09, 5, 10) + max(0, t - 0.5)
         func disc(_ name: String, _ d: Double) -> Piece { var p = Piece(name); p.root(Poly.arc(V2(0, 0), d / 2, 0, 2 * .pi, steps: 72).dropLast()); return p }
         // where the strips overlap there is one more layer inside
         let lidIn = s.w + 3 * t + gap + 0.7
         var wall = cone("wall", s.w, s.w, s.h, t, 0.05, 0.36, teeth: teeth, teethFrom: 0.38, teethTo: 0.48)
-        var bottom = disc("bottom", s.w - 0.6 - t)
+        var bottom = disc("bottom", s.w - 0.6 - t * 0.4)
         var rim = cone("rim", lidIn, lidIn, lidH, t, 0.05, 0.36, teeth: teeth, teethFrom: 0.38, teethTo: 0.48)
         var top = disc("top", lidIn + t + 2 * s.stock.drawn)
         // half rolled, they are deeper than a ring
-        wall.room = s.w * 1.15 + 2 * teeth; rim.room = lidIn * 1.15 + 2 * teeth
+        wall.room = s.w * 1.22 + 2 * teeth; rim.room = lidIn * 1.22 + 2 * teeth
         bottom.place = Place(at: V3(0, 0, 0.8 + t), from: 0.5, to: 0.7, lift: s.h + 8, drop: 0.45)
         // the rim stands with its teeth at the top, its disc is turned over and lies on them
         rim.stand = -90

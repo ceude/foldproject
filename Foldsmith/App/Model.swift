@@ -105,28 +105,6 @@ struct Project: Codable, Hashable, Identifiable {
 }
 
 extension Catalog {
-    /// The paper each box wears in the shop window.
-    static func art(_ s: StyleID) -> Art {
-        switch s {
-        case .gift: Art(.blush, .dots, .white)
-        case .drawer: Art(.navy, .stars, .cream)
-        case .pillow: Art(.white, .stripes, .rose)
-        case .bag: Art(.mint, .hearts, .white)
-        case .hex: Art(.lilac, .terrazzo, .cream)
-        case .round: Art(.sun, .waves, .white)
-        case .tuck: Art(.cream, .terrazzo, .sage)
-        case .mailer: Art(.kraft)
-        case .tray: Art(.sage, .dots, .cream)
-        case .divider: Art(.kraft)
-        case .card: Art(.sky, .gingham, .white)
-        case .pyramid: Art(.rose, .stars, .white)
-        case .slice: Art(.white, .gingham, .rose)
-        case .explosion: Art(.black, .hearts, .rose)
-        case .popcorn: Art(.white, .stripes, .rose)
-        case .cone: Art(.sun, .dots, .rose)
-        case .envelope: Art(.kraft)
-        }
-    }
     static func fresh(_ s: StyleID) -> Project { Project(spec: info(s).start, art: art(s)) }
     static var free: Int { all.filter(\.free).count }
 }

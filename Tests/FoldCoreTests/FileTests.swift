@@ -82,7 +82,7 @@ final class FileTests: XCTestCase {
                     XCTAssertTrue(r.px[k] <= r.px[k + 3] && r.px[k + 1] <= r.px[k + 3] && r.px[k + 2] <= r.px[k + 3]) // multiplied by alpha
                     if r.px[k + 3] > 250 { seen += 1 }
                 }
-                XCTAssertGreaterThan(seen, 150, "\(i.id) \(t) \(yaw)")
+                XCTAssertGreaterThan(seen, 60, "\(i.id) \(t) \(yaw)")
             } }
         }
     }

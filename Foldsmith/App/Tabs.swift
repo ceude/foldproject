@@ -243,7 +243,7 @@ struct StockTab: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(loc("stock.why")).font(.subheadline).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true).padding(.bottom, 10)
-            ForEach(Stock.allCases, id: \.self) { s in
+            ForEach(bench.info.stocks, id: \.self) { s in
                 let on = bench.spec.stock == s
                 Button { Haptic.tick(); withAnimation(Theme.spring) { bench.spec.stock = s } } label: {
                     HStack(spacing: 14) {
