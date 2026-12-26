@@ -72,9 +72,9 @@ extension Drafter {
         var plate = Panel(poly: [V2(-w / 2, 0), V2(w / 2, 0), V2(w / 2, h)] + Poly.arc(V2(w / 2 - c, h + up - c), c, 0, .pi / 2, steps: 6) + Poly.arc(V2(c - w / 2, h + up - c), c, .pi / 2, .pi, steps: 6) + [V2(-w / 2, h)])
         plate.holes = [hole.map { V2($0.x, $0.y + h + up * 0.5) }]
         p.panels = [plate]
-        let right = p.add(0, side: 1, rect(h, d), fold: 90, 0.24, 0.37), front = p.add(right, side: 2, rect(h, w, t * 0.3), fold: 90, 0.17, 0.29, holes: window(s.window, h, w).map { [$0] } ?? [])
+        let i = 0.3 + t * 0.6, dust = min(d * 0.85, w * 0.45, h * 0.45), tuck = min(clamp(d * 0.35, 9, 20), h * (s.window != .none ? 0.26 : 0.4), max(5, d))
+        let right = p.add(0, side: 1, rect(h, d), fold: 90, 0.24, 0.37), front = p.add(right, side: 2, rect(h, w, t * 0.3), fold: 90, 0.17, 0.29, holes: window(s.window, h, w, edge: tuck + 1.5, side: 3).map { [$0] } ?? [])
         let left = p.add(front, side: 2, rect(h - t * 0.6, d - 0.3), fold: 90, 0.1, 0.21), inner = p.add(left, side: 2, rect(h - t * 0.6, w - 0.8 - t, 0.4), fold: 90, 0.04, 0.14, .glue, layer: 1)
-        let i = 0.3 + t * 0.6, dust = min(d * 0.85, w * 0.45, h * 0.45), tuck = min(clamp(d * 0.35, 9, 20), h * 0.4, max(5, d))
         for top in [false, true] {
             let a = top ? 0.76 : 0.45, b = top ? 1 : 0.66
             for (wall, l) in [(right, d), (left, d - 0.3)] { p.add(wall, side: top ? 3 : 1, tab(l, dust, i, slant: 0.18), fold: 90, a, at(0.35, a, b), .flap, layer: top ? 3 : 1) }
@@ -168,7 +168,7 @@ extension Drafter {
         for k in 0..<some { let a = 0.05 + 0.12 * Double(some - 1 - k) / Double(max(1, some)); last = p.add(last, side: k == 0 ? 3 : 2, rect(h, l - (k == some - 1 ? 0.3 : 0)), fold: turn, a, a + 0.15) }
         p.add(last, side: 2, tab(h, min(tabWidth(h, l), l * 0.6, 13), 0.8 + t, slant: 0.5), fold: turn, 0.02, 0.14, .glue, layer: 1)
         // the ends: a polygon that hangs on the back, with a flap on each of its other sides
-        let e = l - 2 * i, f = min(h * 0.3, 15, e * 0.42)
+        let e = l - 2 * i, f = min(h * 0.3, 15, e * (n > 6 ? 0.25 * tan(rad(turn)) : 0.42)) // with many sides the flaps beside the hinge come close to the wall
         var q = V2(0, 0), way = 0.0, shape: [V2] = []
         for _ in 0..<n { shape.append(V2(q.x + i, q.y)); q = q + V2(cos(way), sin(way)) * e; way += rad(turn) }
         for top in [false, true] {

@@ -298,13 +298,14 @@ public enum Limits {
         case .pillow: s.d = min(s.d, s.w * 0.6, s.h * 0.75)
         case .cone: if max(s.w, s.d) < 20 { s.w = 20 }; if abs(s.w - s.d) < 0.5 { s.d = s.w }
         case .popcorn: s.lid = min(s.lid, s.h * 0.6)
-        case .pyramid: s.h = max(s.h, s.w * 0.25, s.w * 0.28 / tan(.pi / Double(max(3, s.count))))
+        case .bag: s.h = max(s.h, s.d * 0.6 + 4, s.d * 0.5 + 18) // the folds of the sides end below the hem
+        case .pyramid: s.h = max(min(s.h, s.w * 5), s.w * 0.25, s.w * 0.28 / tan(.pi / Double(max(3, s.count))))
         case .mailer, .locktray: s.h = min(s.h, s.w * 0.8) // the walls are rolled in, there has to be room for that
         case .oval: s.lid = min(s.lid, s.h); s.w = max(s.w, s.d * 0.45); s.d = max(s.d, s.w * 0.45)
         case .gift, .hex, .round, .explosion, .star, .flower, .coffin, .cutcorner, .hinged, .heart: s.lid = min(s.lid, s.h)
         case .shoulder: s.lid = min(s.lid, s.h - 14)
         case .chest: s.lid = min(max(s.lid, s.d * 0.2), s.d * 0.7); s.h = max(s.h, 20)
-        case .gem: s.lid = max(s.lid, s.w * 0.6); s.h = max(s.h, s.w * 0.45, s.w * 0.25 / tan(.pi / Double(s.count)))
+        case .gem: s.lid = clamp(s.lid, s.w * 0.6, s.w * 4); s.h = max(min(s.h, s.w * 4), s.w * 0.45, s.w * 0.25 / tan(.pi / Double(s.count)))
         case .tetra: s.h = clamp(s.h, s.w * 0.7, s.w * 1.8)
         case .display, .file: s.lid = min(s.lid, s.h * 0.8)
         case .insert:

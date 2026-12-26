@@ -13,11 +13,18 @@ public enum Bench {
         for m in Stock.allCases where m != i.start.stock { var s = i.start; s.stock = m; all.append(s) }
         for d in i.dims { for low in [true, false] { var s = i.start; s[d.field] = low ? d.range.lowerBound : d.range.upperBound; all.append(s) } }
         for low in [true, false] { var s = i.start; for d in i.dims { s[d.field] = low ? d.range.lowerBound : d.range.upperBound }; all.append(s) }
+        if i.windows || i.notches { for (n, w) in Window.allCases.enumerated() where i.windows || n < 2 { for low in [true, false] {
+            var s = i.start; s.window = i.windows ? w : .none; s.notch = i.notches && (n + (low ? 1 : 0)) % 2 == 0
+            if low { for d in i.dims { s[d.field] = d.range.lowerBound * 1.6 } }
+            all.append(s)
+        } } }
         // always the same ones, spread evenly over the ranges
         for k in 1...16 {
             var s = i.start
             for (n, d) in i.dims.enumerated() { let u = (Double(k) * [0.7549, 0.5698, 0.4302, 0.3247, 0.2451][n % 5]).truncatingRemainder(dividingBy: 1); s[d.field] = mix(d.range.lowerBound, d.range.upperBound, u * u).rounded() }
             s.stock = Stock.allCases[k % Stock.allCases.count]
+            if i.windows { s.window = Window.allCases[k % Window.allCases.count] }
+            if i.notches { s.notch = k % 3 != 0 }
             all.append(s)
         }
         return all.map(Limits.fix)

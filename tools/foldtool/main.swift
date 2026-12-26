@@ -13,6 +13,7 @@ import Film
 //   steps  <folder> [style...]                                  what the instructions show at the end of every step, and halfway to it
 //   bench  - [n] [style...]                                     folds every box in n moments and says where card goes through card
 //   dump   <folder> [n]                                         every box as numbers, flat and at n moments of the folding, for the bench test
+//   proof  <folder>                                            the SVG and DXF files of every box in every size, with what should come out, for tools/proof.py
 //   fits   <folder> [style...]                                  every ready-made and every extreme size, finished
 //   icon   <folder> [size]                                      the icon of the app
 //   files  <folder> style...                                    the PDF, SVG and DXF files
@@ -107,6 +108,22 @@ case "dump":
             return ["style": i.id.rawValue, "spec": ["w": s.w, "d": s.d, "h": s.h, "lid": s.lid, "count": s.count, "count2": s.count2, "stock": s.stock.rawValue, "t": s.stock.mm], "steps": i.steps.map { [$0.key, $0.until] as [Any] }, "pieces": pieces, "frames": frames]
         }
         try! JSONSerialization.data(withJSONObject: boxes).write(to: URL(fileURLWithPath: "\(dir)/\(i.id.rawValue).json"))
+    }
+case "proof":
+    // for tools/proof.py: the files as somebody gets them, and next to each what should come out when it is folded
+    let all = Catalog.all.flatMap { i in Bench.sizes(i).enumerated().map { (i.id, $0.offset, $0.element) } }
+    func pt(_ v: V2) -> [Double] { [v.x, v.y] }
+    func pt(_ v: V3) -> [Double] { [v.x, v.y, v.z] }
+    DispatchQueue.concurrentPerform(iterations: all.count) { n in
+        let (id, k, s) = all[n], rig = Rig(Drafter.build(s)), end = rig.panels(at: 1), name = "\(dir)/\(id.rawValue)-\(k)"
+        let pieces: [[String: Any]] = rig.pieces.enumerated().map { i, p in
+            let panels: [[String: Any]] = p.panels.enumerated().map { j, q in ["poly": q.poly.map(pt), "holes": q.holes.map { $0.map(pt) }, "parent": q.parent, "hinge": [pt(q.hinge.0), pt(q.hinge.1)], "angle": q.track.last?.angle ?? q.angle, "part": q.part.rawValue, "soft": q.soft, "end": end[i][j].map(pt)] }
+            return ["name": p.name, "panels": panels, "joins": p.joins.map { [pt($0.0), pt($0.1)] }, "creases": p.creases.map { [pt($0.0), pt($0.1)] }]
+        }
+        let j: [String: Any] = ["style": id.rawValue, "spec": "w \(s.w) d \(s.d) h \(s.h) lid \(s.lid) n \(s.count) \(s.count2) \(s.stock.rawValue) \(s.window.rawValue)", "t": s.stock.mm, "pieces": pieces]
+        try! JSONSerialization.data(withJSONObject: j).write(to: URL(fileURLWithPath: name + ".json"))
+        try! Files.svg(rig.pieces).write(toFile: name + ".svg", atomically: false, encoding: .utf8)
+        try! Files.dxf(rig.pieces).write(toFile: name + ".dxf", atomically: false, encoding: .utf8)
     }
 case "photo":
     let id = StyleID(rawValue: a[2])!, info = Catalog.info(id), n = Int(arg(3, 900))

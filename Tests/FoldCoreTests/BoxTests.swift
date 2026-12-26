@@ -82,6 +82,25 @@ final class BoxTests: XCTestCase {
         } } }
     }
 
+    /// What is cut out is as large as all panels together: none lies on another one, no hole reaches past the edge, no crease leaves the card. tools/proof.py looks closer.
+    func testTheFileHoldsTheBox() {
+        for id in StyleID.allCases { for s in specs(id, 12) + edges(id) { for piece in Drafter.build(s) {
+            let l = piece.lines(), holes = piece.panels.flatMap { p in p.holes.map { (p.poly, $0) } }
+            let sheet = l.cuts.map { abs(Poly.area($0)) }.max()!, waste = holes.reduce(0) { $0 + abs(Poly.area($1.1)) }
+            let all = piece.panels.reduce(0) { $0 + abs(Poly.area($1.poly)) }
+            XCTAssertEqual(sheet, all, accuracy: 1 + all * 0.0015, "\(id) \(piece.name) \(s)"); XCTAssertLessThan(waste, sheet)
+            for (p, h) in holes { for v in h {
+                XCTAssertTrue(Poly.contains(p, v), "\(id) \(piece.name): a hole over the edge \(s)")
+                let near = p.indices.map { i -> Double in let a = p[i], d = p[(i + 1) % p.count] - a; return (v - (a + d * clamp((v - a).dot(d) / max(1e-9, d.dot(d)), 0, 1))).length }.min()!
+                if id == .pyramid || id == .gem { XCTAssertGreaterThan(near, 1.9, "\(id): the hole tears out \(s)") }
+            } }
+            for f in l.folds { for (a, b) in zip(f, f.dropFirst()) { for k in 0...8 {
+                let v = a + (b - a) * (Double(k) / 8)
+                XCTAssertTrue(piece.panels.contains { away(v, $0.poly) < 0.06 }, "\(id) \(piece.name): a crease beside the card \(s)")
+            } } }
+        } } }
+    }
+
     /// When the box is finished every glue tab lies flat on another wall of the same piece.
     /// Nothing shows through a closed envelope.
     func testEnvelopeIsClosed() {

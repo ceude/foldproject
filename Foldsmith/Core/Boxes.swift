@@ -132,13 +132,16 @@ public enum Drafter {
         let back = p.root([V2(-w / 2, 0), V2(w / 2, 0), V2(w / 2, h), V2(-w / 2, h)])
         let right = p.add(back, side: 1, rect(h, d), fold: 90, 0.12, 0.27)
         // the front: x runs down from the top edge, y across
+        let i = 0.3 + t * 0.6, dust = min(d * 0.85, w * 0.45, h * 0.45), glass = s.window != .none
+        let tuck = min(clamp(d * 0.35, 9, 20), h * (glass ? 0.26 : 0.4), max(5, d)), r = s.notch ? clamp(w * 0.14, 5, 11) : 0
+        // neither the glue tab nor what is tucked in looks out of a window
+        let long = min(tabWidth(w, d * 2), w * (slim ? 0.17 : 0.4)), high = glass ? min(long, max(4.5, w * 0.17)) : long
         var front = rect(h, w)
-        if s.notch { let r = clamp(w * 0.14, 5, 11); front = [V2(0, 0), V2(h, 0), V2(h, w)] + [V2(0, w)] + Poly.arc(V2(0, w / 2), r, .pi / 2, -.pi / 2, steps: 16) }
-        let f = p.add(right, side: 2, front, fold: 90, 0.2, 0.36, holes: window(s.window, h, w).map { [$0] } ?? [])
+        if s.notch { front = [V2(0, 0), V2(h, 0), V2(h, w)] + [V2(0, w)] + Poly.arc(V2(0, w / 2), r, .pi / 2, -.pi / 2, steps: 16) }
+        let f = p.add(right, side: 2, front, fold: 90, 0.2, 0.36, holes: window(s.window, h, w, edge: max(tuck + 1.5, r > 0 ? r + 3 : 0), side: high + 2).map { [$0] } ?? [])
         // the side with the tab goes first, so that the front can be pressed onto it
         let left = p.add(back, side: 3, rect(h, d - 0.3), fold: 90, 0.05, 0.2)
-        p.add(left, side: 2, tab(h, min(tabWidth(w, d * 2), w * (slim ? 0.17 : 0.4)), 0.8 + t, slant: 0.6), fold: 90, 0.04, 0.16, .glue, layer: 1)
-        let i = 0.3 + t * 0.6, dust = min(d * 0.85, w * 0.45, h * 0.45), tuck = min(clamp(d * 0.35, 9, 20), h * 0.4, max(5, d))
+        p.add(left, side: 2, tab(h, high, 0.8 + t, slant: 0.6), fold: 90, 0.04, 0.16, .glue, layer: 1)
         func close(top: Bool, _ a: Double, _ b: Double) {
             p.add(right, side: top ? 3 : 1, tab(d, dust, i, slant: 0.18), fold: 90, a, at(0.35, a, b), .flap, layer: 1)
             p.add(left, side: top ? 1 : 3, tab(d - 0.3, dust, i, slant: 0.18), fold: 90, a, at(0.35, a, b), .flap, layer: 1)
@@ -159,18 +162,17 @@ public enum Drafter {
         p.add(front, side: 1, rect(w, d - 0.6, i), fold: 90, at(0.55, a, b), b)
     }
 
-    static func window(_ k: Window, _ h: Double, _ w: Double) -> [V2]? {
-        let c = V2(h / 2, w / 2), r = min(h, w) * 0.3
+    /// In a wall whose x runs down: `edge` stays free above and below, `side` left and right.
+    static func window(_ k: Window, _ h: Double, _ w: Double, edge: Double, side: Double) -> [V2]? {
+        let c = V2(h / 2, w / 2), a = min(h * 0.28, h / 2 - edge), b = min(w * 0.3, w / 2 - side), r = min(h * 0.3, h / 2 - edge, b)
+        guard k != .none, min(a, b) >= 3 else { return nil }
         switch k {
         case .none: return nil
         case .round: return Poly.arc(c, r, 0, 2 * .pi, steps: 48).dropLast()
-        case .square:
-            let a = h * 0.28, b = w * 0.3, q = min(a, b) * 0.2
-            return Poly.arc(V2(c.x + a - q, c.y + b - q), q, 0, .pi / 2, steps: 6) + Poly.arc(V2(c.x - a + q, c.y + b - q), q, .pi / 2, .pi, steps: 6)
-                + Poly.arc(V2(c.x - a + q, c.y - b + q), q, .pi, 1.5 * .pi, steps: 6) + Poly.arc(V2(c.x + a - q, c.y - b + q), q, 1.5 * .pi, 2 * .pi, steps: 6)
+        case .square: return soft(c, 2 * a, 2 * b, min(a, b) * 0.2)
         case .heart:
             // x points down the wall
-            return (0..<56).map { let a = 2 * Double.pi * Double($0) / 56, k = r * 1.2 / 16
+            return (0..<56).map { let a = 2 * Double.pi * Double($0) / 56, k = min(r * 1.2, b, h / 2 - edge) / 16
                 let h = Poly.heart(a), x = h.x, y = h.y
                 return V2(c.x - (y + 2.5) * k, c.y - x * k) }
         }
@@ -310,9 +312,9 @@ public enum Drafter {
         glued(&p, back: 0, right: right, front: front, left: left, w, d, min(d * 0.85, w * 0.45), i, 0.53, 0.77)
         p.over = [0.45...0.53, 0.79...0.9]
         // side folds, so the bag lies flat
-        for x in [w / 2 + d / 2, -w / 2 - d / 2 + 0.2] {
-            p.creases.append((V2(x, h), V2(x, d / 2)))
-            p.creases.append((V2(x - d / 2, 0), V2(x, d / 2))); p.creases.append((V2(x, d / 2), V2(x + d / 2, 0)))
+        for (x, r) in [(w / 2 + d / 2, d / 2), (-w / 2 - d / 2 + 0.2, d / 2 - 0.2)] {
+            p.creases.append((V2(x, h + hem), V2(x, h))); p.creases.append((V2(x, h), V2(x, r)))
+            p.creases.append((V2(x - r, 0), V2(x, r))); p.creases.append((V2(x, r), V2(x + r, 0)))
         }
         p.stand = 90
         return p
@@ -346,6 +348,12 @@ public enum Drafter {
         return p
     }
 
+    /// How far below the tip of a triangle a hole for a ribbon goes: where 2.5 mm of card stay on either side.
+    static func eyelet(_ l: Double, _ slant: Double, _ hole: Double) -> Double {
+        let edge = (slant * slant + l * l / 4).squareRoot()
+        return min(slant * 0.45, max(10, hole * 5, (hole + 2.5) * 2 * edge / l))
+    }
+
     static func pyramid(_ s: BoxSpec) -> Piece {
         var p = Piece("box")
         let n = max(3, s.count), l = s.w + s.stock.mm, inr = l / 2 / tan(.pi / Double(n)), slant = (s.h * s.h + inr * inr).squareRoot()
@@ -353,7 +361,7 @@ public enum Drafter {
         let up = atan2(s.h, inr), a = 2 * Double.pi / Double(n)
         let n1 = V3(sin(up), 0, cos(up)), n2 = V3(sin(up) * cos(a), sin(up) * sin(a), cos(up))
         let turn = acos(clamp(n1.dot(n2), -1, 1)) * 180 / .pi
-        let edge = (slant * slant + l * l / 4).squareRoot(), hole = clamp(l * 0.03, 1.2, 2.5), tip = min(slant * 0.45, max(10, hole * 5))
+        let edge = (slant * slant + l * l / 4).squareRoot(), hole = clamp(l * 0.03, 1.2, 2.5), tip = Self.eyelet(l, slant, hole)
         // the face next door, on which the tab is glued: its angles at the top and at the base
         let top = 2 * atan2(l / 2, slant), base = atan2(slant, l / 2)
         for i in 0..<n {
@@ -361,7 +369,7 @@ public enum Drafter {
             let holes = [Array(Poly.arc(c, hole, 0, 2 * .pi, steps: 20).dropLast())]
             let wall = p.add(r, side: i, [V2(0, 0), V2(l, 0), V2(l / 2, slant)], fold: 180 - up * 180 / .pi, 0.08, 0.95, holes: holes)
             // the tab stops short of the holes for the ribbon
-            let stop = max(min(edge * 0.2, 18), min(edge * 0.55, tip + hole + 1.5)), corner = 360 - (180 - 360 / Double(n)) - 2 * atan2(slant, l / 2) * 180 / .pi
+            let stop = max(min(edge * 0.2, 18), min(edge * 0.6, tip + hole + 1.5)), corner = 360 - (180 - 360 / Double(n)) - 2 * atan2(slant, l / 2) * 180 / .pi
             let room: Double = 1 / tan(rad(clamp(corner - 4, 15, 60))), low: Double = max(room, 1.08 / tan(base))
             let high: Double = top < 1.4 ? max(1, 1.12 / tan(top)) : 1
             // it gets narrower where it would look out on the other side

@@ -279,7 +279,7 @@ extension Drafter {
         for i in 1...more { last = p.wall(last, side: p.side(last, ring(i), tip), [tip, ring(i), ring(i + 1)], 0.06 + 0.02 * Double(more - i), 0.34 + 0.02 * Double(more - i)); under[i] = last }
         last = 0
         for k in 0..<some { let i = -1 - k; last = p.wall(last, side: p.side(last, ring(i + 1), tip), [ring(i + 1), tip, ring(i)], 0.08 + 0.02 * Double(some - k), 0.36 + 0.02 * Double(some - k)); under[index(i)] = last }
-        let slant = (up * up + inr * inr).squareRoot(), hole = clamp(l * 0.03, 1.2, 2.5), inn = min(slant * 0.45, max(10, hole * 5))
+        let slant = (up * up + inr * inr).squareRoot(), hole = clamp(l * 0.03, 1.2, 2.5), inn = Self.eyelet(l, slant, hole)
         let holes = [Array(Poly.arc(V2(l / 2, slant - inn), hole, 0, 2 * .pi, steps: 20).dropLast())]
         let over = (0..<n).map { i in p.wall(under[i]!, side: p.side(under[i]!, ring(i), ring(i + 1)), [ring(i + 1), ring(i), top], 0.5, 0.97, holes: holes) }
         // the seam of the lower half
@@ -288,7 +288,7 @@ extension Drafter {
         // the upper half is held by a ribbon, so that it can be opened: loose tabs that stop short of the holes
         let edge = (r * r + up * up).squareRoot(), point = 2 * atan2(l / 2, slant), base = atan2(slant, l / 2), foot = atan2((low * low + inr * inr).squareRoot(), l / 2)
         let spare = (2 * Double.pi - 2 * foot - 2 * base) * 180 / .pi // between two upper faces on the template
-        let stop = min(edge * 0.55, inn + hole + 1.5), wide = edge - 2 - stop
+        let stop = min(edge * 0.6, inn + hole + 1.5), wide = edge - 2 - stop
         let k = max(1.1 / tan(base), 1 / tan(rad(clamp(spare - 6, 12, 75)))), m = max(1, point < 1.4 ? 1.12 / tan(point) : 1), high = min(l * 0.24, 12, wide * 0.8 / (k + m))
         for i in 0..<n {
             let f = over[i], fold = Shell.fold(p.space[f], p.space[over[index(i - 1)]], at: ring(i)), from = max(stop, high * 0.6)

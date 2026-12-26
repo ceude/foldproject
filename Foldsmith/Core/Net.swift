@@ -143,7 +143,8 @@ extension Piece {
             for h in p.holes where h.count > 2 { out.cuts.append(h + [h[0]]) }
             if p.parent >= 0, !p.soft { folds.append(Line2(p.hinge.0, p.hinge.1)) }
         }
-        out.cuts += Self.join(done)
+        // what is left where two strips meet at a hair's breadth is no cut
+        out.cuts += Self.join(done).filter { c in zip(c, c.dropFirst()).reduce(0) { $0 + ($1.1 - $1.0).length } > 0.06 }
         out.folds = Self.join(Self.merge(folds + creases.map { Line2($0.0, $0.1) }), bend: 0.6)
         return out
     }
@@ -185,7 +186,8 @@ extension Piece {
     /// Drops corners that lie on a straight line.
     static func straighten(_ p: [V2]) -> [V2] {
         guard p.count > 2 else { return p }
-        var r = [p[0]]
+        var p = p, r = [p[0]]
+        for i in stride(from: p.count - 2, to: 0, by: -1) where p.count > 4 && (p[i] - p[i + 1]).length < 0.02 || i == 1 && (p[1] - p[0]).length < 0.02 { p.remove(at: i) }
         for i in 1..<(p.count - 1) {
             let a = r[r.count - 1], u = (p[i] - a).unit, v = (p[i + 1] - p[i]).unit
             if abs(u.cross(v)) > 1e-4 || u.dot(v) < 0 { r.append(p[i]) }
