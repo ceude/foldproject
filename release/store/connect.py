@@ -79,8 +79,16 @@ def upload(kind, file, **links):
     return p["id"]
 
 app = get("/v1/apps?filter[bundleId]=%s" % APP)["data"][0]; A = app["id"]
-version = next(v for v in every("/v1/apps/%s/appStoreVersions?filter[platform]=IOS" % A) if v["attributes"]["appStoreState"] not in ("READY_FOR_SALE", "REPLACED_WITH_NEW_VERSION")); V = version["id"]
-info = next(i for i in every("/v1/apps/%s/appInfos" % A) if i["attributes"].get("state", i["attributes"].get("appStoreState")) not in ("READY_FOR_DISTRIBUTION", "READY_FOR_SALE")); I = info["id"]
+LIVE = ("READY_FOR_SALE", "READY_FOR_DISTRIBUTION", "REPLACED_WITH_NEW_VERSION")
+def unreleased(things, what):
+    """The one being worked on. What is in the store can only be looked at."""
+    things = list(things); state = lambda t: t["attributes"].get("state", t["attributes"].get("appStoreState"))
+    for t in things:
+        if (t["attributes"].get("appStoreState") or state(t)) not in LIVE and state(t) not in LIVE: return t
+    if sys.argv[1:2] == ["check"]: return things[0]
+    sys.exit("No %s that can be changed: make a new version in App Store Connect first." % what)
+version = unreleased(every("/v1/apps/%s/appStoreVersions?filter[platform]=IOS" % A), "version"); V = version["id"]
+info = unreleased(every("/v1/apps/%s/appInfos" % A), "app information"); I = info["id"]
 iap = next(p for p in every("/v1/apps/%s/inAppPurchasesV2" % A) if p["attributes"]["productId"] == PRODUCT); P = iap["id"]
 def builds(): return [b for b in every("/v1/builds?filter[app]=%s&sort=-uploadedDate&limit=20" % A) if b["attributes"]["processingState"] == "VALID" and not b["attributes"]["expired"]]
 
