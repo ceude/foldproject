@@ -64,8 +64,19 @@ let words = try! JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURL
         s.phone = .pad; s.take("pad-home", HomeView()); s.scroll = 900; s.take("pad-home2", HomeView()); s.scroll = 0; s.take("pad-studio", HomeView(), press: [loc("style.hex"), loc("tab.look")]); s.take("pad-print", HomeView(), press: [loc("style.gift"), loc("studio.export")])
     }
 }
+/// For the film: the page of the gift box while its three sizes are typed in, picture by picture (tools/reel.py).
+@MainActor func typing(_ n: Int) {
+    Words.all = words.mapValues { $0["en"] ?? "?" }
+    for k in ["boxes", "unit", "sheet"] { UserDefaults.standard.removeObject(forKey: k) }
+    let s = Shot(); s.library.unit = .inch
+    for i in 0..<n {
+        let t = Double(i) / Double(n - 1) * 3, from = [4.75, 3.5, 1.75], to = [3.25, 2.25, 1.0], on = min(2, Int(t))
+        let v: [Double] = (0..<3).map { k in let u = min(1, max(0, (t - Double(k)) / 0.8)), e = u * u * (3 - 2 * u); return ((from[k] + (to[k] - from[k]) * e) * 16).rounded() / 16 * 25.4 }
+        s.take(String(format: "typing-%02d", i), StudioView(Project(spec: BoxSpec(.gift, v[0], v[1], v[2], lid: 15), art: Art(.sun))), press: on == 0 ? [] : [loc(on == 1 ? "dim.d" : "dim.h")])
+    }
+}
 MainActor.assumeIsolated {
     Type.folder = a[1]; Type.symbols = a[2]; Image.names = _names
-    for l in langs { shots(l) }
+    if langs == ["typing"] { typing(54) } else { for l in langs { shots(l) } }
     if !Words.missing.isEmpty { print("no words for: \(Words.missing.sorted())") }
 }

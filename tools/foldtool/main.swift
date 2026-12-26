@@ -6,6 +6,7 @@ import Film
 //   sheet  <folder> [style...]                                  every box in six stages of folding
 //   photo  <folder> style width zoom yaw pitch fold ground      one box; ground is mat, clear or a colour
 //   film   - tall|wide scale from step [to]                     the opening as raw pictures on standard output
+//   reel   - etsy|cricut scale from step [to]                   the two short films, as raw pictures; marks <file> etsy|cricut is what is drawn over them
 //   plates <folder> [name...]                                   every box alone on nothing but its shadow, the group of the offer and the first picture of the opening
 //   store  <folder> [scale] [header|search]                     the pictures for the App Store page and the search results
 //   touch                                                       how close the boxes in the opening come to each other
@@ -159,6 +160,15 @@ case "icon":
 case "film":
     let cut = a[2] == "wide" ? Opening.wide : Opening.tall, last = Int(Opening.seconds * 60) - 1
     for i in stride(from: Int(arg(4, 0)), through: Int(arg(6, Double(last))), by: Int(arg(5, 1))) { FileHandle.standardOutput.write(Data(Opening.shot(Double(i) / 60, cut, arg(3, 2)).take().px)) }
+case "reel":
+    // reel - etsy|cricut scale from step [to]: raw pictures on standard output
+    for i in stride(from: Int(arg(4, 0)), through: Int(arg(6, Reel.seconds(a[2]) * Reel.fps - 1)), by: Int(arg(5, 1))) { FileHandle.standardOutput.write(Data(Reel.shot(a[2], Double(i) / Reel.fps, arg(3, 1)).photo.take().px)) }
+case "batch":
+    // when each box of the batch lands, and how far to the side
+    print("[" + Reel.batch.map { String(format: "[%.3f, %.2f]", 7.5 + 4.05 + $0.from, $0.at.x / 260) }.joined(separator: ", ") + "]")
+case "marks":
+    let all = (0..<Int(Reel.seconds(a[2]) * Reel.fps)).map { Reel.shot(a[2], Double($0) / Reel.fps, 1).marks }
+    try! JSONEncoder().encode(all).write(to: URL(fileURLWithPath: dir))
 case "plates":
     // `n` is the longer side of what is shown, in pixels; the shadow falls into the room around it
     func plate(_ name: String, _ props: [Prop], _ c: Camera, _ n: Double) {
