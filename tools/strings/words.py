@@ -90,7 +90,7 @@ W = {
 "dim.rows": ("Compartments deep", "Fächer hintereinander", "Cases en profondeur", "Huecos a lo largo", "Arka arkaya bölme", "奥行きのマス数", "세로 칸"),
 "dim.points": ("Points", "Zacken", "Branches", "Puntas", "Köşe sayısı", "とがりの数", "꼭짓점 개수"),
 "dim.petals": ("Petals", "Blütenblätter", "Pétales", "Pétalos", "Yaprak sayısı", "花びらの数", "꽃잎 개수"),
-"dim.vault": ("Height of the lid", "Höhe des Deckels", "Hauteur du couvercle bombé", "Alto de la tapa curva", "Kubbe yüksekliği", "丸いふたの高さ", "둥근 뚜껑 높이"),
+"dim.vault": ("Height of the lid", "Höhe des Deckels", "Hauteur du couvercle", "Alto de la tapa curva", "Kubbe yüksekliği", "丸いふたの高さ", "둥근 뚜껑 높이"),
 "dim.upper": ("Height, upper half", "Höhe, obere Hälfte", "Hauteur, moitié haute", "Alto, mitad superior", "Üst yarının yüksekliği", "上半分の高さ", "위쪽 높이"),
 "dim.lower": ("Height, lower half", "Höhe, untere Hälfte", "Hauteur, moitié basse", "Alto, mitad inferior", "Alt yarının yüksekliği", "下半分の高さ", "아래쪽 높이"),
 "dim.edge2": ("Base of the triangles", "Grundseite der Dreiecke", "Base des triangles", "Base de los triángulos", "Üçgenlerin tabanı", "三角形の底辺", "삼각형 밑변"),

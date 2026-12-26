@@ -196,6 +196,7 @@ public struct NavigationStack<C: View>: View, Prim { public typealias Body = Nev
 @MainActor final class SceneContext { var over: [(cover: Bool, e: EnvironmentValues, make: (EnvironmentValues) -> [Node], close: () -> Void)] = []; var detents: Set<PresentationDetent> = [.large], grab = false, sheetPaint: Paint? }
 @MainActor public struct Phone {
     public var w: CGFloat, h: CGFloat, top: CGFloat, bottom: CGFloat, corner: CGFloat, wide: Bool
+    public static let max = Phone(w: 440, h: 956, top: 62, bottom: 34, corner: 0, wide: false)
     public static let phone = Phone(w: 393, h: 852, top: 59, bottom: 34, corner: 0, wide: false), se = Phone(w: 375, h: 667, top: 20, bottom: 0, corner: 0, wide: false), pad = Phone(w: 1032, h: 1376, top: 24, bottom: 20, corner: 0, wide: true)
     /// Draws a screen until nothing changes any more.
     public func shoot<V: View>(_ v: V, scroll: CGFloat = 0, dark: Bool = true) -> (svg: String, out: Out) {

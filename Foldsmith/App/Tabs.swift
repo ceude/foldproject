@@ -12,10 +12,15 @@ struct SizeTab: View {
     var body: some View {
         let dims = bench.info.dims, chosen: Dim = now ?? dims[0].field, unit = library.unit
         VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .bottom, spacing: 0) {
-                ForEach(dims, id: \.field) { d in
-                    let on = d.field == chosen
-                    Measure(name: loc("dim." + d.name), range: d.range, whole: isCount(d.field), unit: unit, me: d.field, on: on, many: dims.count, field: $field, value: measure(d.field)) { choose(d.field) }
+            // more than four do not fit side by side: what goes in above, how it is divided below
+            VStack(spacing: 10) {
+                ForEach(dims.count > 4 ? [0..<3, 3..<dims.count] : [0..<dims.count], id: \.self) { row in
+                    HStack(alignment: .bottom, spacing: 0) {
+                        ForEach(Array(dims[row]), id: \.field) { d in
+                            let on = d.field == chosen
+                            Measure(name: loc("dim." + d.name), range: d.range, whole: isCount(d.field), unit: unit, me: d.field, on: on, field: $field, value: measure(d.field)) { choose(d.field) }
+                        }
+                    }
                 }
             }
             .padding(.horizontal, 10)
@@ -104,8 +109,6 @@ struct Measure: View {
     var unit: Unit
     var me: Dim
     var on: Bool
-    /// How many stand next to each other.
-    var many: Int
     var field: FocusState<Dim?>.Binding
     @Binding var value: Double
     var choose: () -> Void
@@ -113,7 +116,7 @@ struct Measure: View {
 
     private var shown: String { whole ? "\(Int(value.rounded()))" : unit.text(value) }
     private var text: Binding<String> { Binding<String>(get: { typed ?? shown }, set: { (t: String) in typed = t }) }
-    private var tall: CGFloat { many > 4 ? 25 : shown.count > 4 ? 26 : 31 }
+    private var tall: CGFloat { shown.count > 4 ? 26 : 31 }
     /// Takes over what was typed, when it is a number.
     private func finish() {
         guard let t = typed else { return }

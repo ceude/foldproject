@@ -66,6 +66,8 @@ let words = try! JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURL
     s.take(pre + "home-mine", HomeView())
     if lang == "en" {
         s.library.unit = .inch; s.take("inch", HomeView(), press: [loc("style.gift")]); s.take("counts", HomeView(), press: [loc("style.divider"), loc("dim.cols")]); s.library.unit = .mm
+        // the picture of all the boxes in the App Store, as appstore.yml takes it
+        s.library.boxes = []; s.phone = .max; s.scroll = 604; s.take("max-shelf", HomeView(), press: [loc("shelf.gift")]); s.phone = .pad; s.scroll = 664; s.take("pad-shelf", HomeView()); s.scroll = 0
         s.phone = .se; s.take("se-home", HomeView()); s.take("se-studio", HomeView(), press: [loc("style.gift")]); s.take("se-along", HomeView(), press: [loc("style.tuck"), loc("along.title"), loc("along.next"), loc("along.next")]); s.take("se-print", HomeView(), press: [loc("style.gift"), loc("studio.export")]); s.shop.unlocked = false; s.take("se-pay", HomeView(), press: [loc("style.mailer"), loc("studio.export"), loc("export.unlock")]); s.shop.unlocked = true
         s.phone = .pad; s.take("pad-home", HomeView()); s.scroll = 900; s.take("pad-home2", HomeView()); s.scroll = 1900; s.take("pad-home3", HomeView()); s.scroll = 0; s.take("pad-studio", HomeView(), press: [loc("style.hex"), loc("tab.look")]); s.take("pad-print", HomeView(), press: [loc("style.gift"), loc("studio.export")])
     }
@@ -81,8 +83,20 @@ let words = try! JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURL
         s.take(String(format: "typing-%02d", i), StudioView(Project(spec: BoxSpec(.gift, v[0], v[1], v[2], lid: 15), art: Art(.sun))), press: on == 0 ? [] : [loc(on == 1 ? "dim.d" : "dim.h")])
     }
 }
+/// The page of every box, its materials, and the longest instructions on the smallest phone: preview … all:de
+@MainActor func everyBox(_ lang: String) {
+    Words.all = words.mapValues { $0[lang] ?? "?" }
+    for k in ["boxes", "unit", "sheet"] { UserDefaults.standard.removeObject(forKey: k) }
+    var s = Shot(); s.library.unit = .mm; s.library.sheet = .a4; s.shop.unlocked = true
+    for i in Catalog.all { s.take("all-\(lang)-\(i.id.rawValue)", StudioView(Catalog.fresh(i.id))) }
+    s.phone = .se
+    for i in Catalog.all { s.take("all-\(lang)-\(i.id.rawValue)-stock", StudioView(Catalog.fresh(i.id)), press: [loc("tab.stock")]) }
+    for (b, n) in [("milk", 3), ("chest", 2), ("lantern", 1), ("shoulder", 1)] {
+        s.take("all-\(lang)-\(b)-steps", StudioView(Catalog.fresh(StyleID(rawValue: b)!)), press: [loc("along.title")] + [String](repeating: loc("along.next"), count: n))
+    }
+}
 MainActor.assumeIsolated {
     Type.folder = a[1]; Type.symbols = a[2]; Image.names = _names
-    if langs == ["typing"] { typing(54) } else { for l in langs { shots(l) } }
+    if langs == ["typing"] { typing(54) } else if a.count > 5, a[5].hasPrefix("all:") { everyBox(String(a[5].dropFirst(4))) } else { for l in langs { shots(l) } }
     if !Words.missing.isEmpty { print("no words for: \(Words.missing.sorted())") }
 }
