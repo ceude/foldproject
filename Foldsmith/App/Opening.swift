@@ -91,8 +91,10 @@ struct TableView: View {
     /// How a film is cut, in points: its size, how much of it lies above the screen and where the template lies at the start.
     private struct Cut { var name: String, w: CGFloat, h: CGFloat, head: CGFloat, start: CGFloat, k: CGFloat }
     private var cut: Cut {
-        if screen.width > 560 { let k: CGFloat = max(1, screen.width / 1376); return Cut(name: "opening-wide", w: 1376 * k, h: 1500 * k, head: 110 * k, start: 700 * k, k: k) }
-        let k: CGFloat = screen.width / 390
+        // a point more than the screen on both sides: the very edge of a film can have another colour
+        let wide: CGFloat = screen.width + 2
+        if screen.width > 560 { let k: CGFloat = max(1, wide / 1376); return Cut(name: "opening-wide", w: 1376 * k, h: 1500 * k, head: 110 * k, start: 700 * k, k: k) }
+        let k: CGFloat = wide / 390
         return Cut(name: "opening-tall", w: 390 * k, h: 850 * k, head: 0, start: 425 * k, k: k)
     }
     var body: some View {
