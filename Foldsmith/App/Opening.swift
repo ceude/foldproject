@@ -10,6 +10,8 @@ func mark(_ what: String) {
 /// When what is seen. A film runs: the template of the icon folds into a box, others come down around it, the name folds up
 /// and the page slides over the table. After the first time it runs faster. A tap ends it.
 @MainActor @Observable final class Curtain {
+    /// The template of the launch screen has the size it has in the film. It grows, not the film: a film that is smaller than the screen shows its edges.
+    private(set) var grown = false
     /// The first picture of the film has come up under the one of the launch screen, which is the same.
     private(set) var lit = false
     /// The film runs.
@@ -25,6 +27,7 @@ func mark(_ what: String) {
     let film = !Preview.on
     let speed: Double
     @ObservationIgnored private var run: Task<Void, Never>?
+    @ObservationIgnored private var began = Date.distantPast
 
     init() {
         speed = UserDefaults.standard.bool(forKey: "opened") ? 1.5 : 1
@@ -37,6 +40,8 @@ func mark(_ what: String) {
         guard run == nil, !over else { return }
         mark("page there, speed: \(speed)")
         if calm { UserDefaults.standard.set(true, forKey: "opened"); rest(); return }
+        began = Date()
+        Task { _ = await pause(20); withAnimation(.easeInOut(duration: 0.28)) { grown = true } }
         // a film that does not start must not keep anybody waiting
         run = Task { if await pause(2500 / speed) { finish() } }
     }
@@ -44,8 +49,9 @@ func mark(_ what: String) {
     func ready() {
         guard !landed, !lit else { return }
         run?.cancel()
-        withAnimation(.easeOut(duration: 0.2)) { lit = true }
         run = Task {
+            guard await pause(max(0, 340 - Date().timeIntervalSince(began) * 1000)) else { return }
+            withAnimation(.easeOut(duration: 0.2)) { lit = true }
             guard await pause(220) else { return }
             rolling = true
             withAnimation(.easeInOut(duration: 1.3 / speed).delay(0.25 / speed)) { moving = true }
@@ -91,20 +97,19 @@ struct TableView: View {
     }
     var body: some View {
         let c = cut
-        // begins exactly where the launch screen shows the template, in the middle of the screen
-        let still: CGFloat = curtain.moving ? 1 : 1 / c.k, down: CGFloat = curtain.moving ? 0 : screen.height / 2 - (c.start - c.head)
+        // begins where the launch screen shows the template, in the middle of the screen, and covers the whole screen from the start
+        let down: CGFloat = curtain.moving ? 0 : screen.height / 2 - (c.start - c.head)
         ZStack {
             // not quite invisible while it loads: a layer that is not drawn may never get its first picture
             if curtain.film && !curtain.over {
-                FilmView(name: c.name, speed: curtain.speed, rolling: curtain.rolling) { curtain.ready() }.frame(width: c.w, height: c.h).opacity(curtain.lit ? 1 : 0.02)
-                    .scaleEffect(still, anchor: UnitPoint(x: 0.5, y: c.start / c.h)).offset(y: down)
+                FilmView(name: c.name, speed: curtain.speed, rolling: curtain.rolling) { curtain.ready() }.frame(width: c.w, height: c.h).opacity(curtain.lit ? 1 : 0.02).offset(y: down)
             }
             Album.picture(c.name).resizable().interpolation(.high).frame(width: c.w, height: c.h).opacity(curtain.landed ? 1 : 0)
         }
         .frame(width: c.w, height: c.h)
         .overlay(alignment: .top) {
             if !Preview.on, !curtain.over {
-                Image("Start").frame(width: 1, height: 1).offset(y: c.head + screen.height / 2 - 0.5).opacity(curtain.rolling || curtain.landed ? 0 : 1)
+                Image("Start").scaleEffect(curtain.grown ? c.k : 1).frame(width: 1, height: 1).offset(y: c.head + screen.height / 2 - 0.5).opacity(curtain.rolling || curtain.landed ? 0 : 1)
             }
         }
         .offset(y: -c.head)
