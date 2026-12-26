@@ -226,6 +226,15 @@ case "files":
         try! Files.svg(p).write(to: url("cut.svg"), atomically: true, encoding: .utf8)
         try! Files.dxf(p).write(to: url("cut.dxf"), atomically: true, encoding: .utf8)
     }
+case "pages":
+    // for tools/pages.py: every box as it is printed, on small sheets and on one large sheet, and the cutting file to compare
+    DispatchQueue.concurrentPerform(iterations: Catalog.all.count) { n in
+        let i = Catalog.all[n], p = Drafter.build(i.start), name = "\(dir)/\(i.id.rawValue)"
+        var small = PageOptions(), large = PageOptions(); small.sheet = .a4; large.sheet = .a1
+        try! Files.pdf(Printer.plan(p, small), title: "\(i.id)").write(to: URL(fileURLWithPath: name + "-a4.pdf"))
+        try! Files.pdf(Printer.plan(p, large), title: "\(i.id)").write(to: URL(fileURLWithPath: name + "-a1.pdf"))
+        try! Files.svg(p).write(toFile: name + ".svg", atomically: false, encoding: .utf8)
+    }
 case "speed":
     func ms(_ n: Int, _ f: (Int) -> Void) -> Double { let t = Date(); for i in 0..<n { f(i) }; return Date().timeIntervalSince(t) / Double(n) * 1000 }
     _ = Photo([prop(.gift, 1)], w: 50, h: 50).take()
