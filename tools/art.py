@@ -2,7 +2,7 @@
 the opening (two films with their first and last pictures) and every box alone. Needs Swift, ffmpeg, Pillow and numpy.
   swift build -c release --product foldtool
   python3 tools/art.py <path to foldtool> <work folder> [film] [plates]"""
-import glob, os, subprocess, sys
+import glob, os, re, subprocess, sys
 import numpy as np
 from PIL import Image
 
@@ -43,7 +43,7 @@ def straight(a):  # colours come multiplied by their opacity
 
 def plates():
     folder = work + "/plates"; os.makedirs(folder, exist_ok=True)
-    names = [os.path.basename(f)[4:-5] for f in glob.glob(OUT + "/box-*.webp")]
+    names = re.findall(r"StyleInfo\(id: \.(\w+)", open(ROOT + "/Foldsmith/Core/Spec.swift").read()) + ["offer"]
     groups = [names[i::os.cpu_count()] + ["start-tall", "start-wide"][i:i + 1] for i in range(os.cpu_count())] if names else [[]]
     assert not any(p.wait() for p in [subprocess.Popen([tool, "plates", folder] + g) for g in groups])
     rows = []

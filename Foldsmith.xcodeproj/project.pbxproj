@@ -8,123 +8,215 @@
 
 /* Begin PBXBuildFile section */
 		01456C8538842591134F84AB /* Photo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4323F836D2AD8F5342FF8D6A /* Photo.swift */; };
+		01F4FE568ED4025F2DDD020B /* box-shoulder.webp in Resources */ = {isa = PBXBuildFile; fileRef = E4CCE924A7D56A87D88237F3 /* box-shoulder.webp */; };
+		04AEF87F8FA6F8D289A14532 /* box-display.webp in Resources */ = {isa = PBXBuildFile; fileRef = 2FE8AAE7EC32F0AC4A8A3D7F /* box-display.webp */; };
 		07335A4EC4783C740DC131CD /* box-hex.webp in Resources */ = {isa = PBXBuildFile; fileRef = A594D23EC35C854158084F8E /* box-hex.webp */; };
+		0DBBCDD58446B306C17E3D8E /* box-sandwich.webp in Resources */ = {isa = PBXBuildFile; fileRef = 8B51F06DA3F08FF85A9E8973 /* box-sandwich.webp */; };
+		10603F81A27B2C9C9E06B27F /* box-matchbook.webp in Resources */ = {isa = PBXBuildFile; fileRef = 118B0F0E7FDCE192AB3E685B /* box-matchbook.webp */; };
 		110899838597A339EBEE9A44 /* opening-tall.webp in Resources */ = {isa = PBXBuildFile; fileRef = FAD913A6B507060323234AEA /* opening-tall.webp */; };
 		118A85E3D4C19223D0638D76 /* OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = 1E70A2E20382A5229D8559C0 /* OFL.txt */; };
 		18B0D4374ECEC1308937EA7B /* box-cone.webp in Resources */ = {isa = PBXBuildFile; fileRef = 5678AF7B810ACCD29982E47E /* box-cone.webp */; };
 		19A2B4F88DEF8DB9ECB4175C /* opening-wide.mp4 in Resources */ = {isa = PBXBuildFile; fileRef = B2B94A9F26168A4B19259CF0 /* opening-wide.mp4 */; };
 		1AD3FAE701ABE8C245F1F707 /* Net.swift in Sources */ = {isa = PBXBuildFile; fileRef = 220688A48899BE17A5166E42 /* Net.swift */; };
+		1AFBBF80CB50835D349C7778 /* box-book.webp in Resources */ = {isa = PBXBuildFile; fileRef = 84D6F4D1AD3D661DF53BB512 /* box-book.webp */; };
 		1F388DCC80BDF4208FE4FD2D /* Plate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29C3D326B7C3F9473D816A6A /* Plate.swift */; };
+		22E927D48C883EDA776D6E08 /* box-cakebox.webp in Resources */ = {isa = PBXBuildFile; fileRef = 2C7A6D9F09F9A337FD2CC6C8 /* box-cakebox.webp */; };
 		232794FE0C8A82F06AD3F299 /* Spec.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE846D8A4E01F0066576B732 /* Spec.swift */; };
 		23463D51295E7D4BEF626427 /* ExportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7262D119C37F0C731AB4656 /* ExportView.swift */; };
 		2356457821CA2CF41DDA3823 /* box-bag.webp in Resources */ = {isa = PBXBuildFile; fileRef = 3B9238E7ECFE8F380E4BF592 /* box-bag.webp */; };
 		25EA624B9D56F98D8C16BA4F /* Tabs.swift in Sources */ = {isa = PBXBuildFile; fileRef = 049760E8C32EFD365D2A01E5 /* Tabs.swift */; };
+		26D427403DBDF21837C253DE /* box-basket.webp in Resources */ = {isa = PBXBuildFile; fileRef = E9A520B1E23BC2BCDA086EDC /* box-basket.webp */; };
 		2954A09FE781F5AA49D4EF52 /* box-round.webp in Resources */ = {isa = PBXBuildFile; fileRef = 280A5893728372C26D895D9E /* box-round.webp */; };
 		2EC1F34BC62C9CE881B2B726 /* FoldAlongView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78B4F357405028910AACB53A /* FoldAlongView.swift */; };
 		2ECD03F0D86C62B8DC49221D /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 5CFA2B76D84B0979123FCBA6 /* Localizable.xcstrings */; };
 		2FD7C5903FE42C5E64656A6C /* Files.swift in Sources */ = {isa = PBXBuildFile; fileRef = B416AA55C9F5C48B21937D90 /* Files.swift */; };
 		32C79032B27821B1F57F9998 /* box-slice.webp in Resources */ = {isa = PBXBuildFile; fileRef = 85F7186333F32CA18DD16C81 /* box-slice.webp */; };
+		3593B2638188AD7ED40C10EA /* box-carry.webp in Resources */ = {isa = PBXBuildFile; fileRef = 3748882A1A8CA6245C4C46C4 /* box-carry.webp */; };
 		36EFAC0A62C86C53485CC487 /* Grain.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97B9A5F03179FC72D0C7FB4E /* Grain.swift */; };
+		3BADE889E444DB044B7511BE /* box-insert.webp in Resources */ = {isa = PBXBuildFile; fileRef = 1EBD4057535A36F6B4D08229 /* box-insert.webp */; };
 		3E0F88AB0F4A01172BB023EE /* box-gift.webp in Resources */ = {isa = PBXBuildFile; fileRef = 3B71DBAFC4A7A7A886CBAB41 /* box-gift.webp */; };
+		3FBF6A30ADD564F66004E0EF /* Shell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44142DDC896F74DE2DB9F3A5 /* Shell.swift */; };
 		466542EAB278F5EE8F189F18 /* opening-tall.mp4 in Resources */ = {isa = PBXBuildFile; fileRef = D0EECF4C3158A8879608E3CA /* opening-tall.mp4 */; };
 		494D787C15CEB63B8D547FD0 /* Geo.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0E32980D763107A6314D910 /* Geo.swift */; };
 		4C77B786B7D337E37B73D684 /* FoldsmithApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9EEF5228F6456F0C2013638E /* FoldsmithApp.swift */; };
 		5527C28A1265EFACCC331569 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 296C479C8DE2E49735D9389B /* PrivacyInfo.xcprivacy */; };
 		569DD80F27BF0718CAF9612B /* box-mailer.webp in Resources */ = {isa = PBXBuildFile; fileRef = 38F907D1FC8CD501C81D0FA3 /* box-mailer.webp */; };
+		59D6F2912C1E2D874F7EEF25 /* box-oval.webp in Resources */ = {isa = PBXBuildFile; fileRef = DF7AD25ED034E88CA07FE012 /* box-oval.webp */; };
 		5B59EE68055F314DDCC5389B /* box-popcorn.webp in Resources */ = {isa = PBXBuildFile; fileRef = 193806581DBE1270D2F7F5EF /* box-popcorn.webp */; };
 		5C2553FA6D5D91A6FB07FC22 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = A426A7D9F46554B4CDA8DE1B /* Theme.swift */; };
+		5C80781D8F3769830B611D0A /* box-tetra.webp in Resources */ = {isa = PBXBuildFile; fileRef = 40FEC85FE3E9F75A5DEF6C23 /* box-tetra.webp */; };
 		5EC201CFDCEA91990C6DF944 /* PaywallView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B220CFB42A5AA55B0E3B52B1 /* PaywallView.swift */; };
 		6213B3C6419DAC1DDD8DF724 /* box-pillow.webp in Resources */ = {isa = PBXBuildFile; fileRef = 7533FBDDAE24B4E57C0E6EF9 /* box-pillow.webp */; };
 		674E06ED8F356A04698EC5EE /* box-divider.webp in Resources */ = {isa = PBXBuildFile; fileRef = 89B1CB045EA779A459109E34 /* box-divider.webp */; };
+		6B50864120C34569FD8FB022 /* box-sleeve.webp in Resources */ = {isa = PBXBuildFile; fileRef = F2B945545C5FF986F1312BB6 /* box-sleeve.webp */; };
 		6EB678AD9F4EE96B67EEBF8C /* box-drawer.webp in Resources */ = {isa = PBXBuildFile; fileRef = 7A623FCBF0F526BF58DCABE1 /* box-drawer.webp */; };
 		6F3636374003445BD1BEE704 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AC8134B2ACD55E8C450C602 /* HomeView.swift */; };
 		6FF613DD6C91D0C7E365EF07 /* Art.swift in Sources */ = {isa = PBXBuildFile; fileRef = 692357DB957F97AE26883D2B /* Art.swift */; };
 		7052E691EA8ED41D592C259C /* box-offer.webp in Resources */ = {isa = PBXBuildFile; fileRef = D6ED5D3049D895145942AE61 /* box-offer.webp */; };
+		74804554E178F931905E524A /* box-heart.webp in Resources */ = {isa = PBXBuildFile; fileRef = 210C3733D93B94E7877189BB /* box-heart.webp */; };
+		7B4E451DB6E26462EBDDB460 /* box-cutcorner.webp in Resources */ = {isa = PBXBuildFile; fileRef = 077AAD049C71AE0F4152CA60 /* box-cutcorner.webp */; };
 		7B8FA0C7DD26F08A7D8F9ECD /* Pages.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6D5E81C5A9B23FF6D627E0A /* Pages.swift */; };
 		7F3B1FC01CD101420578E385 /* Still.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30727BFB5C7B415C503E43CF /* Still.swift */; };
+		826DFBB56CB4DE9A93FE0EA5 /* box-coffin.webp in Resources */ = {isa = PBXBuildFile; fileRef = 5652A8901F43D29221238D97 /* box-coffin.webp */; };
+		86E4A5E29D9461EB4B1211B4 /* box-bookwrap.webp in Resources */ = {isa = PBXBuildFile; fileRef = 8F5CFE9ED92964F16542A4B8 /* box-bookwrap.webp */; };
+		86F59A54221CE67229E1B487 /* box-frame.webp in Resources */ = {isa = PBXBuildFile; fileRef = 0C9E14DC6E18956DC792A1C1 /* box-frame.webp */; };
 		870DCFEC73243FFE42399CF4 /* Pictures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83C7E86FDD9D32014AAC98B8 /* Pictures.swift */; };
+		875F81F9DF5DC94B3540C1D2 /* box-fries.webp in Resources */ = {isa = PBXBuildFile; fileRef = 50D52FDE311D2D5317845B37 /* box-fries.webp */; };
 		87A0A1488AB98F0A868C762C /* Boxes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44068C1934BBD2564E339836 /* Boxes.swift */; };
 		89F5E8B078A258EFAEC41ACC /* box-pyramid.webp in Resources */ = {isa = PBXBuildFile; fileRef = 7338104A1EFFC54A3A190884 /* box-pyramid.webp */; };
 		8CF635C4E4E064B17D0E4231 /* box-tray.webp in Resources */ = {isa = PBXBuildFile; fileRef = A0BE08B6A5502B0716A4372A /* box-tray.webp */; };
+		8D475D89D563EFBEAFBE11E9 /* box-cup.webp in Resources */ = {isa = PBXBuildFile; fileRef = 492C733BF355D9403CD97988 /* box-cup.webp */; };
 		904DEB9A287AB37B50B30635 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 3814B01978051DB603621521 /* Assets.xcassets */; };
+		95839AD8C857AA66D3DDD162 /* Cartons.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CE6202352B4F9CDA823AEEA /* Cartons.swift */; };
 		988163219CE6F9AB4151D33B /* FunnelDisplay-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 08266DA4DE637E434B5884BF /* FunnelDisplay-Regular.ttf */; };
 		98E3B2DB659255A222BF4A8F /* Fold.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44ADD58421E64FA602FC5143 /* Fold.swift */; };
 		A12EC0BF144FE7B3571E3569 /* StudioView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C85B688EEB9D6AC60D4226A /* StudioView.swift */; };
 		A36038ED146F80780BDCA2A0 /* box-tuck.webp in Resources */ = {isa = PBXBuildFile; fileRef = 776A4B24690BD35DD2AC30D7 /* box-tuck.webp */; };
+		A81441A3EF23EF753DB91523 /* box-petal.webp in Resources */ = {isa = PBXBuildFile; fileRef = 3714E55C9E4EFA453031EACA /* box-petal.webp */; };
 		A971DC20A669B614B0714344 /* box-explosion.webp in Resources */ = {isa = PBXBuildFile; fileRef = 648842A5FE07E9D2C4BE1A5F /* box-explosion.webp */; };
+		B212355A1827BC81D2B110C2 /* box-dispenser.webp in Resources */ = {isa = PBXBuildFile; fileRef = 1F1B7E2FCE1A0976BF9A4070 /* box-dispenser.webp */; };
 		B6D7CAEFA293D89DE010C4B5 /* box-card.webp in Resources */ = {isa = PBXBuildFile; fileRef = 6A9B5B45C915824F366C8360 /* box-card.webp */; };
+		B76C3AD6E51BA5BDD8D164B3 /* box-pocket.webp in Resources */ = {isa = PBXBuildFile; fileRef = 59521C428EE129DDCDA275A9 /* box-pocket.webp */; };
+		B8D4234F6AEE684914F9DA47 /* box-locktray.webp in Resources */ = {isa = PBXBuildFile; fileRef = 2E983B7F33B0DF36F00BEFC0 /* box-locktray.webp */; };
 		B962D4C016ADA16EA9CF0ECD /* Device.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22CEEA5A24E69220C16B93C9 /* Device.swift */; };
 		BC82F77241174E3D432C460D /* box-envelope.webp in Resources */ = {isa = PBXBuildFile; fileRef = 7EA0FDA3EDD3134641C8BB72 /* box-envelope.webp */; };
 		BCD37D1917F9E2972346967A /* Plates.swift in Sources */ = {isa = PBXBuildFile; fileRef = 802B88E938F5190BEFB46A5A /* Plates.swift */; };
+		BCE973DA5F962585E4CA0227 /* box-prism.webp in Resources */ = {isa = PBXBuildFile; fileRef = 8C25565F75035683140E08DC /* box-prism.webp */; };
 		BD21133848F26F16687D5D4C /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37D7E6FDFB459B350E882BAF /* SettingsView.swift */; };
+		BFFBE1EBE60D1F48CB5C87D3 /* Shapes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7657B03AAA8F586BB2ACDA6D /* Shapes.swift */; };
+		C1685AF6076C512175929293 /* box-lantern.webp in Resources */ = {isa = PBXBuildFile; fileRef = FEFB1700502812B4CC49E03B /* box-lantern.webp */; };
+		C2F2C4DE256611BE8958680E /* box-slipcase.webp in Resources */ = {isa = PBXBuildFile; fileRef = 21526051AA0FB82DB1FB46E8 /* box-slipcase.webp */; };
+		C383F988E93779785276D43E /* box-flower.webp in Resources */ = {isa = PBXBuildFile; fileRef = A3D85D3E15C191AF7BBC9424 /* box-flower.webp */; };
+		C52C85382EEAA00ED9AC72FD /* box-burger.webp in Resources */ = {isa = PBXBuildFile; fileRef = 41E72FA5778E91AFB8D0BCCC /* box-burger.webp */; };
 		CD2853329B2D1FE0393EACB5 /* FunnelDisplay-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = BB77B734C27E6474964EB42F /* FunnelDisplay-Medium.ttf */; };
+		CE78F2D8FCCD1AD0D4788E62 /* Treats.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67A1F8DB8600DF4AE9FF1CF2 /* Treats.swift */; };
+		CF4D4F17C041E9C70A303C1B /* Papers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27A0AE813C696B4FB4B0DEE2 /* Papers.swift */; };
+		D10EBD5DFF8914422DFD0594 /* box-folder.webp in Resources */ = {isa = PBXBuildFile; fileRef = 0E01AAA2213F4FBDB98811F8 /* box-folder.webp */; };
+		D17D0BA0646A40C3C85B8444 /* box-star.webp in Resources */ = {isa = PBXBuildFile; fileRef = FD5990F510A9CDB79C2522BE /* box-star.webp */; };
 		D512118105D98727AF14CA39 /* Shop.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EFFA5DC791EA22213138952 /* Shop.swift */; };
+		DAEAFCE9D19E8BE65B12FA4B /* box-pointed.webp in Resources */ = {isa = PBXBuildFile; fileRef = EB66AB1363793CE726ECF513 /* box-pointed.webp */; };
+		DC17975C0272F9AC15658CC1 /* box-milk.webp in Resources */ = {isa = PBXBuildFile; fileRef = 0119B250A0B11472C851B820 /* box-milk.webp */; };
+		DE07572B1059A6FE2E2E85B0 /* box-house.webp in Resources */ = {isa = PBXBuildFile; fileRef = 84962541E011ACC153D4533F /* box-house.webp */; };
 		E00913718F0554B48E513F2B /* Words.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46FF84929EC576A45D1961C3 /* Words.swift */; };
+		E0A0889C1E0BAFCC1D5FC69B /* box-takeout.webp in Resources */ = {isa = PBXBuildFile; fileRef = B8E914BB1410E29779196FA0 /* box-takeout.webp */; };
+		E4F728E5E923FEF4065D97DB /* box-chest.webp in Resources */ = {isa = PBXBuildFile; fileRef = A63089D6FDD2E4D238BDB7C0 /* box-chest.webp */; };
+		E5848DD6D675FBD2D3CB3560 /* box-file.webp in Resources */ = {isa = PBXBuildFile; fileRef = 7DA83BCFBD3E6E3FDEDC0E64 /* box-file.webp */; };
 		E6135AA980E91B82610DC0B9 /* Model.swift in Sources */ = {isa = PBXBuildFile; fileRef = 427B0D32FA229658B4C7937E /* Model.swift */; };
+		E633E05E091FC183CFEB7E1A /* box-shipper.webp in Resources */ = {isa = PBXBuildFile; fileRef = D9CB22D6BE3FBC8AC5239555 /* box-shipper.webp */; };
 		E753EBD514D37D2B12FD6D3B /* Darkroom.swift in Sources */ = {isa = PBXBuildFile; fileRef = 065698128F935F9524EB5D0F /* Darkroom.swift */; };
+		E8A4CAC7EFAF7EBE632D3402 /* box-hangtab.webp in Resources */ = {isa = PBXBuildFile; fileRef = 6150E262FA9045E1832476AE /* box-hangtab.webp */; };
 		F21F2F33F8B0757D71803EB0 /* Opening.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEE44A660F01B9222CDB0D54 /* Opening.swift */; };
+		F2FB02AB948E25CCBA0F35DE /* box-gem.webp in Resources */ = {isa = PBXBuildFile; fileRef = 54F31AE770D7620F732DEF5B /* box-gem.webp */; };
+		F53F4A9749E1DBBA4F1F14FF /* box-hinged.webp in Resources */ = {isa = PBXBuildFile; fileRef = A52E081E598D126837BFF21C /* box-hinged.webp */; };
 		FB300F45BE6B3D187AF8422B /* opening-wide.webp in Resources */ = {isa = PBXBuildFile; fileRef = 895AC36406129744D7648FE8 /* opening-wide.webp */; };
+		FE22FB0D3F8C23FBC4F9C3C8 /* box-cracker.webp in Resources */ = {isa = PBXBuildFile; fileRef = C777CB2077ED4302E03F487A /* box-cracker.webp */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		0119B250A0B11472C851B820 /* box-milk.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "box-milk.webp"; sourceTree = "<group>"; };
 		049760E8C32EFD365D2A01E5 /* Tabs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Tabs.swift"; sourceTree = "<group>"; };
 		065698128F935F9524EB5D0F /* Darkroom.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Darkroom.swift"; sourceTree = "<group>"; };
+		077AAD049C71AE0F4152CA60 /* box-cutcorner.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "box-cutcorner.webp"; sourceTree = "<group>"; };
 		08266DA4DE637E434B5884BF /* FunnelDisplay-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "FunnelDisplay-Regular.ttf"; sourceTree = "<group>"; };
+		0C9E14DC6E18956DC792A1C1 /* box-frame.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "box-frame.webp"; sourceTree = "<group>"; };
+		0CE6202352B4F9CDA823AEEA /* Cartons.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Cartons.swift"; sourceTree = "<group>"; };
+		0E01AAA2213F4FBDB98811F8 /* box-folder.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "box-folder.webp"; sourceTree = "<group>"; };
 		0EFFA5DC791EA22213138952 /* Shop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Shop.swift"; sourceTree = "<group>"; };
+		118B0F0E7FDCE192AB3E685B /* box-matchbook.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "box-matchbook.webp"; sourceTree = "<group>"; };
 		193806581DBE1270D2F7F5EF /* box-popcorn.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "box-popcorn.webp"; sourceTree = "<group>"; };
 		1E70A2E20382A5229D8559C0 /* OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = file; path = "OFL.txt"; sourceTree = "<group>"; };
+		1EBD4057535A36F6B4D08229 /* box-insert.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "box-insert.webp"; sourceTree = "<group>"; };
+		1F1B7E2FCE1A0976BF9A4070 /* box-dispenser.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "box-dispenser.webp"; sourceTree = "<group>"; };
+		210C3733D93B94E7877189BB /* box-heart.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "box-heart.webp"; sourceTree = "<group>"; };
+		21526051AA0FB82DB1FB46E8 /* box-slipcase.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "box-slipcase.webp"; sourceTree = "<group>"; };
 		220688A48899BE17A5166E42 /* Net.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Net.swift"; sourceTree = "<group>"; };
 		22CEEA5A24E69220C16B93C9 /* Device.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Device.swift"; sourceTree = "<group>"; };
+		27A0AE813C696B4FB4B0DEE2 /* Papers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Papers.swift"; sourceTree = "<group>"; };
 		280A5893728372C26D895D9E /* box-round.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "box-round.webp"; sourceTree = "<group>"; };
 		296C479C8DE2E49735D9389B /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = "PrivacyInfo.xcprivacy"; sourceTree = "<group>"; };
 		29C3D326B7C3F9473D816A6A /* Plate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Plate.swift"; sourceTree = "<group>"; };
+		2C7A6D9F09F9A337FD2CC6C8 /* box-cakebox.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "box-cakebox.webp"; sourceTree = "<group>"; };
 		2C85B688EEB9D6AC60D4226A /* StudioView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StudioView.swift"; sourceTree = "<group>"; };
+		2E983B7F33B0DF36F00BEFC0 /* box-locktray.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "box-locktray.webp"; sourceTree = "<group>"; };
+		2FE8AAE7EC32F0AC4A8A3D7F /* box-display.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "box-display.webp"; sourceTree = "<group>"; };
 		30727BFB5C7B415C503E43CF /* Still.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Still.swift"; sourceTree = "<group>"; };
+		3714E55C9E4EFA453031EACA /* box-petal.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "box-petal.webp"; sourceTree = "<group>"; };
+		3748882A1A8CA6245C4C46C4 /* box-carry.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "box-carry.webp"; sourceTree = "<group>"; };
 		37D7E6FDFB459B350E882BAF /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SettingsView.swift"; sourceTree = "<group>"; };
 		3814B01978051DB603621521 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Assets.xcassets"; sourceTree = "<group>"; };
 		38F907D1FC8CD501C81D0FA3 /* box-mailer.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "box-mailer.webp"; sourceTree = "<group>"; };
 		3B71DBAFC4A7A7A886CBAB41 /* box-gift.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "box-gift.webp"; sourceTree = "<group>"; };
 		3B9238E7ECFE8F380E4BF592 /* box-bag.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "box-bag.webp"; sourceTree = "<group>"; };
+		40FEC85FE3E9F75A5DEF6C23 /* box-tetra.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "box-tetra.webp"; sourceTree = "<group>"; };
+		41E72FA5778E91AFB8D0BCCC /* box-burger.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "box-burger.webp"; sourceTree = "<group>"; };
 		427B0D32FA229658B4C7937E /* Model.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Model.swift"; sourceTree = "<group>"; };
 		4323F836D2AD8F5342FF8D6A /* Photo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Photo.swift"; sourceTree = "<group>"; };
 		44068C1934BBD2564E339836 /* Boxes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Boxes.swift"; sourceTree = "<group>"; };
+		44142DDC896F74DE2DB9F3A5 /* Shell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Shell.swift"; sourceTree = "<group>"; };
 		44ADD58421E64FA602FC5143 /* Fold.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Fold.swift"; sourceTree = "<group>"; };
 		46FF84929EC576A45D1961C3 /* Words.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Words.swift"; sourceTree = "<group>"; };
+		492C733BF355D9403CD97988 /* box-cup.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "box-cup.webp"; sourceTree = "<group>"; };
+		50D52FDE311D2D5317845B37 /* box-fries.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "box-fries.webp"; sourceTree = "<group>"; };
+		54F31AE770D7620F732DEF5B /* box-gem.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "box-gem.webp"; sourceTree = "<group>"; };
+		5652A8901F43D29221238D97 /* box-coffin.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "box-coffin.webp"; sourceTree = "<group>"; };
 		5678AF7B810ACCD29982E47E /* box-cone.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "box-cone.webp"; sourceTree = "<group>"; };
+		59521C428EE129DDCDA275A9 /* box-pocket.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "box-pocket.webp"; sourceTree = "<group>"; };
 		5CFA2B76D84B0979123FCBA6 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = "Localizable.xcstrings"; sourceTree = "<group>"; };
+		6150E262FA9045E1832476AE /* box-hangtab.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "box-hangtab.webp"; sourceTree = "<group>"; };
 		648842A5FE07E9D2C4BE1A5F /* box-explosion.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "box-explosion.webp"; sourceTree = "<group>"; };
+		67A1F8DB8600DF4AE9FF1CF2 /* Treats.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Treats.swift"; sourceTree = "<group>"; };
 		692357DB957F97AE26883D2B /* Art.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Art.swift"; sourceTree = "<group>"; };
 		6A9B5B45C915824F366C8360 /* box-card.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "box-card.webp"; sourceTree = "<group>"; };
 		7338104A1EFFC54A3A190884 /* box-pyramid.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "box-pyramid.webp"; sourceTree = "<group>"; };
 		7533FBDDAE24B4E57C0E6EF9 /* box-pillow.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "box-pillow.webp"; sourceTree = "<group>"; };
+		7657B03AAA8F586BB2ACDA6D /* Shapes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Shapes.swift"; sourceTree = "<group>"; };
 		776A4B24690BD35DD2AC30D7 /* box-tuck.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "box-tuck.webp"; sourceTree = "<group>"; };
 		78B4F357405028910AACB53A /* FoldAlongView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FoldAlongView.swift"; sourceTree = "<group>"; };
 		7A623FCBF0F526BF58DCABE1 /* box-drawer.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "box-drawer.webp"; sourceTree = "<group>"; };
+		7DA83BCFBD3E6E3FDEDC0E64 /* box-file.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "box-file.webp"; sourceTree = "<group>"; };
 		7EA0FDA3EDD3134641C8BB72 /* box-envelope.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "box-envelope.webp"; sourceTree = "<group>"; };
 		802B88E938F5190BEFB46A5A /* Plates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Plates.swift"; sourceTree = "<group>"; };
 		83C7E86FDD9D32014AAC98B8 /* Pictures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Pictures.swift"; sourceTree = "<group>"; };
+		84962541E011ACC153D4533F /* box-house.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "box-house.webp"; sourceTree = "<group>"; };
+		84D6F4D1AD3D661DF53BB512 /* box-book.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "box-book.webp"; sourceTree = "<group>"; };
 		85F7186333F32CA18DD16C81 /* box-slice.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "box-slice.webp"; sourceTree = "<group>"; };
 		895AC36406129744D7648FE8 /* opening-wide.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "opening-wide.webp"; sourceTree = "<group>"; };
 		89B1CB045EA779A459109E34 /* box-divider.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "box-divider.webp"; sourceTree = "<group>"; };
+		8B51F06DA3F08FF85A9E8973 /* box-sandwich.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "box-sandwich.webp"; sourceTree = "<group>"; };
+		8C25565F75035683140E08DC /* box-prism.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "box-prism.webp"; sourceTree = "<group>"; };
+		8F5CFE9ED92964F16542A4B8 /* box-bookwrap.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "box-bookwrap.webp"; sourceTree = "<group>"; };
 		97B9A5F03179FC72D0C7FB4E /* Grain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Grain.swift"; sourceTree = "<group>"; };
 		9AC8134B2ACD55E8C450C602 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "HomeView.swift"; sourceTree = "<group>"; };
 		9EEF5228F6456F0C2013638E /* FoldsmithApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FoldsmithApp.swift"; sourceTree = "<group>"; };
 		A0BE08B6A5502B0716A4372A /* box-tray.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "box-tray.webp"; sourceTree = "<group>"; };
+		A3D85D3E15C191AF7BBC9424 /* box-flower.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "box-flower.webp"; sourceTree = "<group>"; };
 		A426A7D9F46554B4CDA8DE1B /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Theme.swift"; sourceTree = "<group>"; };
+		A52E081E598D126837BFF21C /* box-hinged.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "box-hinged.webp"; sourceTree = "<group>"; };
 		A594D23EC35C854158084F8E /* box-hex.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "box-hex.webp"; sourceTree = "<group>"; };
+		A63089D6FDD2E4D238BDB7C0 /* box-chest.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "box-chest.webp"; sourceTree = "<group>"; };
 		A6D5E81C5A9B23FF6D627E0A /* Pages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Pages.swift"; sourceTree = "<group>"; };
 		B220CFB42A5AA55B0E3B52B1 /* PaywallView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PaywallView.swift"; sourceTree = "<group>"; };
 		B2B94A9F26168A4B19259CF0 /* opening-wide.mp4 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "opening-wide.mp4"; sourceTree = "<group>"; };
 		B416AA55C9F5C48B21937D90 /* Files.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Files.swift"; sourceTree = "<group>"; };
+		B8E914BB1410E29779196FA0 /* box-takeout.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "box-takeout.webp"; sourceTree = "<group>"; };
 		BB77B734C27E6474964EB42F /* FunnelDisplay-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "FunnelDisplay-Medium.ttf"; sourceTree = "<group>"; };
+		C777CB2077ED4302E03F487A /* box-cracker.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "box-cracker.webp"; sourceTree = "<group>"; };
 		D0EECF4C3158A8879608E3CA /* opening-tall.mp4 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "opening-tall.mp4"; sourceTree = "<group>"; };
 		D6ED5D3049D895145942AE61 /* box-offer.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "box-offer.webp"; sourceTree = "<group>"; };
+		D9CB22D6BE3FBC8AC5239555 /* box-shipper.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "box-shipper.webp"; sourceTree = "<group>"; };
+		DF7AD25ED034E88CA07FE012 /* box-oval.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "box-oval.webp"; sourceTree = "<group>"; };
 		E0E32980D763107A6314D910 /* Geo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Geo.swift"; sourceTree = "<group>"; };
+		E4CCE924A7D56A87D88237F3 /* box-shoulder.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "box-shoulder.webp"; sourceTree = "<group>"; };
+		E9A520B1E23BC2BCDA086EDC /* box-basket.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "box-basket.webp"; sourceTree = "<group>"; };
+		EB66AB1363793CE726ECF513 /* box-pointed.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "box-pointed.webp"; sourceTree = "<group>"; };
+		F2B945545C5FF986F1312BB6 /* box-sleeve.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "box-sleeve.webp"; sourceTree = "<group>"; };
 		F5BF48AA40CAD7891EB709FC /* Foldsmith.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Foldsmith.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		F7262D119C37F0C731AB4656 /* ExportView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ExportView.swift"; sourceTree = "<group>"; };
 		FAD913A6B507060323234AEA /* opening-tall.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "opening-tall.webp"; sourceTree = "<group>"; };
+		FD5990F510A9CDB79C2522BE /* box-star.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "box-star.webp"; sourceTree = "<group>"; };
 		FE846D8A4E01F0066576B732 /* Spec.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Spec.swift"; sourceTree = "<group>"; };
 		FEE44A660F01B9222CDB0D54 /* Opening.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Opening.swift"; sourceTree = "<group>"; };
+		FEFB1700502812B4CC49E03B /* box-lantern.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "box-lantern.webp"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -157,15 +249,20 @@
 			children = (
 				692357DB957F97AE26883D2B /* Art.swift */,
 				44068C1934BBD2564E339836 /* Boxes.swift */,
+				0CE6202352B4F9CDA823AEEA /* Cartons.swift */,
 				B416AA55C9F5C48B21937D90 /* Files.swift */,
 				44ADD58421E64FA602FC5143 /* Fold.swift */,
 				E0E32980D763107A6314D910 /* Geo.swift */,
 				97B9A5F03179FC72D0C7FB4E /* Grain.swift */,
 				220688A48899BE17A5166E42 /* Net.swift */,
 				A6D5E81C5A9B23FF6D627E0A /* Pages.swift */,
+				27A0AE813C696B4FB4B0DEE2 /* Papers.swift */,
 				4323F836D2AD8F5342FF8D6A /* Photo.swift */,
+				7657B03AAA8F586BB2ACDA6D /* Shapes.swift */,
+				44142DDC896F74DE2DB9F3A5 /* Shell.swift */,
 				FE846D8A4E01F0066576B732 /* Spec.swift */,
 				30727BFB5C7B415C503E43CF /* Still.swift */,
+				67A1F8DB8600DF4AE9FF1CF2 /* Treats.swift */,
 			);
 			path = "Core";
 			sourceTree = "<group>";
@@ -182,21 +279,62 @@
 			isa = PBXGroup;
 			children = (
 				3B9238E7ECFE8F380E4BF592 /* box-bag.webp */,
+				E9A520B1E23BC2BCDA086EDC /* box-basket.webp */,
+				84D6F4D1AD3D661DF53BB512 /* box-book.webp */,
+				8F5CFE9ED92964F16542A4B8 /* box-bookwrap.webp */,
+				41E72FA5778E91AFB8D0BCCC /* box-burger.webp */,
+				2C7A6D9F09F9A337FD2CC6C8 /* box-cakebox.webp */,
 				6A9B5B45C915824F366C8360 /* box-card.webp */,
+				3748882A1A8CA6245C4C46C4 /* box-carry.webp */,
+				A63089D6FDD2E4D238BDB7C0 /* box-chest.webp */,
+				5652A8901F43D29221238D97 /* box-coffin.webp */,
 				5678AF7B810ACCD29982E47E /* box-cone.webp */,
+				C777CB2077ED4302E03F487A /* box-cracker.webp */,
+				492C733BF355D9403CD97988 /* box-cup.webp */,
+				077AAD049C71AE0F4152CA60 /* box-cutcorner.webp */,
+				1F1B7E2FCE1A0976BF9A4070 /* box-dispenser.webp */,
+				2FE8AAE7EC32F0AC4A8A3D7F /* box-display.webp */,
 				89B1CB045EA779A459109E34 /* box-divider.webp */,
 				7A623FCBF0F526BF58DCABE1 /* box-drawer.webp */,
 				7EA0FDA3EDD3134641C8BB72 /* box-envelope.webp */,
 				648842A5FE07E9D2C4BE1A5F /* box-explosion.webp */,
+				7DA83BCFBD3E6E3FDEDC0E64 /* box-file.webp */,
+				A3D85D3E15C191AF7BBC9424 /* box-flower.webp */,
+				0E01AAA2213F4FBDB98811F8 /* box-folder.webp */,
+				0C9E14DC6E18956DC792A1C1 /* box-frame.webp */,
+				50D52FDE311D2D5317845B37 /* box-fries.webp */,
+				54F31AE770D7620F732DEF5B /* box-gem.webp */,
 				3B71DBAFC4A7A7A886CBAB41 /* box-gift.webp */,
+				6150E262FA9045E1832476AE /* box-hangtab.webp */,
+				210C3733D93B94E7877189BB /* box-heart.webp */,
 				A594D23EC35C854158084F8E /* box-hex.webp */,
+				A52E081E598D126837BFF21C /* box-hinged.webp */,
+				84962541E011ACC153D4533F /* box-house.webp */,
+				1EBD4057535A36F6B4D08229 /* box-insert.webp */,
+				FEFB1700502812B4CC49E03B /* box-lantern.webp */,
+				2E983B7F33B0DF36F00BEFC0 /* box-locktray.webp */,
 				38F907D1FC8CD501C81D0FA3 /* box-mailer.webp */,
+				118B0F0E7FDCE192AB3E685B /* box-matchbook.webp */,
+				0119B250A0B11472C851B820 /* box-milk.webp */,
 				D6ED5D3049D895145942AE61 /* box-offer.webp */,
+				DF7AD25ED034E88CA07FE012 /* box-oval.webp */,
+				3714E55C9E4EFA453031EACA /* box-petal.webp */,
 				7533FBDDAE24B4E57C0E6EF9 /* box-pillow.webp */,
+				59521C428EE129DDCDA275A9 /* box-pocket.webp */,
+				EB66AB1363793CE726ECF513 /* box-pointed.webp */,
 				193806581DBE1270D2F7F5EF /* box-popcorn.webp */,
+				8C25565F75035683140E08DC /* box-prism.webp */,
 				7338104A1EFFC54A3A190884 /* box-pyramid.webp */,
 				280A5893728372C26D895D9E /* box-round.webp */,
+				8B51F06DA3F08FF85A9E8973 /* box-sandwich.webp */,
+				D9CB22D6BE3FBC8AC5239555 /* box-shipper.webp */,
+				E4CCE924A7D56A87D88237F3 /* box-shoulder.webp */,
+				F2B945545C5FF986F1312BB6 /* box-sleeve.webp */,
 				85F7186333F32CA18DD16C81 /* box-slice.webp */,
+				21526051AA0FB82DB1FB46E8 /* box-slipcase.webp */,
+				FD5990F510A9CDB79C2522BE /* box-star.webp */,
+				B8E914BB1410E29779196FA0 /* box-takeout.webp */,
+				40FEC85FE3E9F75A5DEF6C23 /* box-tetra.webp */,
 				A0BE08B6A5502B0716A4372A /* box-tray.webp */,
 				776A4B24690BD35DD2AC30D7 /* box-tuck.webp */,
 				D0EECF4C3158A8879608E3CA /* opening-tall.mp4 */,
@@ -318,21 +456,62 @@
 				988163219CE6F9AB4151D33B /* FunnelDisplay-Regular.ttf in Resources */,
 				118A85E3D4C19223D0638D76 /* OFL.txt in Resources */,
 				2356457821CA2CF41DDA3823 /* box-bag.webp in Resources */,
+				26D427403DBDF21837C253DE /* box-basket.webp in Resources */,
+				1AFBBF80CB50835D349C7778 /* box-book.webp in Resources */,
+				86E4A5E29D9461EB4B1211B4 /* box-bookwrap.webp in Resources */,
+				C52C85382EEAA00ED9AC72FD /* box-burger.webp in Resources */,
+				22E927D48C883EDA776D6E08 /* box-cakebox.webp in Resources */,
 				B6D7CAEFA293D89DE010C4B5 /* box-card.webp in Resources */,
+				3593B2638188AD7ED40C10EA /* box-carry.webp in Resources */,
+				E4F728E5E923FEF4065D97DB /* box-chest.webp in Resources */,
+				826DFBB56CB4DE9A93FE0EA5 /* box-coffin.webp in Resources */,
 				18B0D4374ECEC1308937EA7B /* box-cone.webp in Resources */,
+				FE22FB0D3F8C23FBC4F9C3C8 /* box-cracker.webp in Resources */,
+				8D475D89D563EFBEAFBE11E9 /* box-cup.webp in Resources */,
+				7B4E451DB6E26462EBDDB460 /* box-cutcorner.webp in Resources */,
+				B212355A1827BC81D2B110C2 /* box-dispenser.webp in Resources */,
+				04AEF87F8FA6F8D289A14532 /* box-display.webp in Resources */,
 				674E06ED8F356A04698EC5EE /* box-divider.webp in Resources */,
 				6EB678AD9F4EE96B67EEBF8C /* box-drawer.webp in Resources */,
 				BC82F77241174E3D432C460D /* box-envelope.webp in Resources */,
 				A971DC20A669B614B0714344 /* box-explosion.webp in Resources */,
+				E5848DD6D675FBD2D3CB3560 /* box-file.webp in Resources */,
+				C383F988E93779785276D43E /* box-flower.webp in Resources */,
+				D10EBD5DFF8914422DFD0594 /* box-folder.webp in Resources */,
+				86F59A54221CE67229E1B487 /* box-frame.webp in Resources */,
+				875F81F9DF5DC94B3540C1D2 /* box-fries.webp in Resources */,
+				F2FB02AB948E25CCBA0F35DE /* box-gem.webp in Resources */,
 				3E0F88AB0F4A01172BB023EE /* box-gift.webp in Resources */,
+				E8A4CAC7EFAF7EBE632D3402 /* box-hangtab.webp in Resources */,
+				74804554E178F931905E524A /* box-heart.webp in Resources */,
 				07335A4EC4783C740DC131CD /* box-hex.webp in Resources */,
+				F53F4A9749E1DBBA4F1F14FF /* box-hinged.webp in Resources */,
+				DE07572B1059A6FE2E2E85B0 /* box-house.webp in Resources */,
+				3BADE889E444DB044B7511BE /* box-insert.webp in Resources */,
+				C1685AF6076C512175929293 /* box-lantern.webp in Resources */,
+				B8D4234F6AEE684914F9DA47 /* box-locktray.webp in Resources */,
 				569DD80F27BF0718CAF9612B /* box-mailer.webp in Resources */,
+				10603F81A27B2C9C9E06B27F /* box-matchbook.webp in Resources */,
+				DC17975C0272F9AC15658CC1 /* box-milk.webp in Resources */,
 				7052E691EA8ED41D592C259C /* box-offer.webp in Resources */,
+				59D6F2912C1E2D874F7EEF25 /* box-oval.webp in Resources */,
+				A81441A3EF23EF753DB91523 /* box-petal.webp in Resources */,
 				6213B3C6419DAC1DDD8DF724 /* box-pillow.webp in Resources */,
+				B76C3AD6E51BA5BDD8D164B3 /* box-pocket.webp in Resources */,
+				DAEAFCE9D19E8BE65B12FA4B /* box-pointed.webp in Resources */,
 				5B59EE68055F314DDCC5389B /* box-popcorn.webp in Resources */,
+				BCE973DA5F962585E4CA0227 /* box-prism.webp in Resources */,
 				89F5E8B078A258EFAEC41ACC /* box-pyramid.webp in Resources */,
 				2954A09FE781F5AA49D4EF52 /* box-round.webp in Resources */,
+				0DBBCDD58446B306C17E3D8E /* box-sandwich.webp in Resources */,
+				E633E05E091FC183CFEB7E1A /* box-shipper.webp in Resources */,
+				01F4FE568ED4025F2DDD020B /* box-shoulder.webp in Resources */,
+				6B50864120C34569FD8FB022 /* box-sleeve.webp in Resources */,
 				32C79032B27821B1F57F9998 /* box-slice.webp in Resources */,
+				C2F2C4DE256611BE8958680E /* box-slipcase.webp in Resources */,
+				D17D0BA0646A40C3C85B8444 /* box-star.webp in Resources */,
+				E0A0889C1E0BAFCC1D5FC69B /* box-takeout.webp in Resources */,
+				5C80781D8F3769830B611D0A /* box-tetra.webp in Resources */,
 				8CF635C4E4E064B17D0E4231 /* box-tray.webp in Resources */,
 				A36038ED146F80780BDCA2A0 /* box-tuck.webp in Resources */,
 				466542EAB278F5EE8F189F18 /* opening-tall.mp4 in Resources */,
@@ -372,15 +551,20 @@
 				E00913718F0554B48E513F2B /* Words.swift in Sources */,
 				6FF613DD6C91D0C7E365EF07 /* Art.swift in Sources */,
 				87A0A1488AB98F0A868C762C /* Boxes.swift in Sources */,
+				95839AD8C857AA66D3DDD162 /* Cartons.swift in Sources */,
 				2FD7C5903FE42C5E64656A6C /* Files.swift in Sources */,
 				98E3B2DB659255A222BF4A8F /* Fold.swift in Sources */,
 				494D787C15CEB63B8D547FD0 /* Geo.swift in Sources */,
 				36EFAC0A62C86C53485CC487 /* Grain.swift in Sources */,
 				1AD3FAE701ABE8C245F1F707 /* Net.swift in Sources */,
 				7B8FA0C7DD26F08A7D8F9ECD /* Pages.swift in Sources */,
+				CF4D4F17C041E9C70A303C1B /* Papers.swift in Sources */,
 				01456C8538842591134F84AB /* Photo.swift in Sources */,
+				BFFBE1EBE60D1F48CB5C87D3 /* Shapes.swift in Sources */,
+				3FBF6A30ADD564F66004E0EF /* Shell.swift in Sources */,
 				232794FE0C8A82F06AD3F299 /* Spec.swift in Sources */,
 				7F3B1FC01CD101420578E385 /* Still.swift in Sources */,
+				CE78F2D8FCCD1AD0D4788E62 /* Treats.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

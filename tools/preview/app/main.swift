@@ -2,7 +2,7 @@ import SwiftUI
 
 // swift run preview <folder with fonts> <folder with symbols> <words.json> <out folder> [language]
 let a = CommandLine.arguments
-nonisolated(unsafe) let _names: [String: String] = ["gearshape": "settings", "lock.fill": "lock-solid", "bookmark": "bookmark", "bookmark.fill": "bookmark", "play.fill": "play", "list.number": "list-ordered", "xmark": "x", "minus": "minus", "plus": "plus", "checkmark": "check", "chevron.left": "chevron-left", "arrow.clockwise": "rotate-cw", "envelope": "mail", "hand.raised": "hand", "doc.text": "file-text"]
+nonisolated(unsafe) let _names: [String: String] = ["gearshape": "settings", "lock.fill": "lock-solid", "bookmark": "bookmark", "bookmark.fill": "bookmark", "play.fill": "play", "list.number": "list-ordered", "xmark": "x", "minus": "minus", "plus": "plus", "checkmark": "check", "chevron.left": "chevron-left", "chevron.down": "chevron-down", "arrow.clockwise": "rotate-cw", "envelope": "mail", "hand.raised": "hand", "doc.text": "file-text"]
 // the pictures can be shared out: PART=0 PARTS=4
 let shard = Int(ProcessInfo.processInfo.environment["PART"] ?? "0")!, shards = Int(ProcessInfo.processInfo.environment["PARTS"] ?? "1")!
 nonisolated(unsafe) var shotCount = -1
@@ -35,9 +35,11 @@ let words = try! JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURL
     s.scroll = 760; s.take(pre + "home2", HomeView())
     s.scroll = 1400; s.take(pre + "home3", HomeView())
     s.scroll = 2150; s.take(pre + "home4", HomeView())
-    s.scroll = 2900; s.take(pre + "home5", HomeView()); s.scroll = 0
+    s.scroll = 2850; s.take(pre + "home5", HomeView())
+    // a shelf opened
+    s.scroll = 626; s.take(pre + "home-open", HomeView(), press: [loc("shelf.gift")]); s.scroll = 1300; s.take(pre + "home-open2", HomeView(), press: [loc("shelf.gift")]); s.scroll = 0
     s.take(pre + "studio", HomeView(), press: [loc("style.gift")])
-    s.take(pre + "studio-round", HomeView(), press: [loc("style.round"), loc("tab.look")])
+    s.take(pre + "studio-round", HomeView(), press: [loc("shelf.gift"), loc("style.round"), loc("tab.look")])
     s.take(pre + "studio-flat", HomeView(), press: [loc("style.mailer"), loc("tab.stock"), loc("studio.flat")])
     s.take(pre + "studio-net", HomeView(), press: [loc("style.gift"), loc("studio.flat")])
     s.take(pre + "studio-unfold", HomeView(), press: [loc("style.mailer"), loc("studio.unfold")])
@@ -55,13 +57,17 @@ let words = try! JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURL
     // the longest texts of the instructions
     s.take(pre + "along-tuck", HomeView(), press: [loc("style.tuck"), loc("along.title"), loc("along.next"), loc("along.next")])
     s.take(pre + "along-wrap", HomeView(), press: [loc("style.bag"), loc("along.title"), loc("along.next"), loc("along.next")])
-    s.take(pre + "along-round", HomeView(), press: [loc("style.round"), loc("along.title"), loc("along.next")])
+    s.take(pre + "along-round", HomeView(), press: [loc("shelf.gift"), loc("style.round"), loc("along.title"), loc("along.next")])
+    for (box, steps) in [("chest", 2), ("takeout", 3), ("lantern", 1), ("shoulder", 1), ("milk", 3)] {
+        let i = Catalog.all.first { $0.id.rawValue == box }!
+        s.take(pre + "along-" + box, HomeView(), press: [loc("shelf." + i.shelf.rawValue), loc("style." + box), loc("along.title")] + [String](repeating: loc("along.next"), count: steps))
+    }
     s.library.boxes = [Project(spec: Fits.all[0].spec, art: Art(.navy, .stars, .sun)), Project(spec: Catalog.info(.round).start, art: Art(.rose, .dots, .white)), Catalog.fresh(.pyramid)]
     s.take(pre + "home-mine", HomeView())
     if lang == "en" {
         s.library.unit = .inch; s.take("inch", HomeView(), press: [loc("style.gift")]); s.take("counts", HomeView(), press: [loc("style.divider"), loc("dim.cols")]); s.library.unit = .mm
         s.phone = .se; s.take("se-home", HomeView()); s.take("se-studio", HomeView(), press: [loc("style.gift")]); s.take("se-along", HomeView(), press: [loc("style.tuck"), loc("along.title"), loc("along.next"), loc("along.next")]); s.take("se-print", HomeView(), press: [loc("style.gift"), loc("studio.export")]); s.shop.unlocked = false; s.take("se-pay", HomeView(), press: [loc("style.mailer"), loc("studio.export"), loc("export.unlock")]); s.shop.unlocked = true
-        s.phone = .pad; s.take("pad-home", HomeView()); s.scroll = 900; s.take("pad-home2", HomeView()); s.scroll = 0; s.take("pad-studio", HomeView(), press: [loc("style.hex"), loc("tab.look")]); s.take("pad-print", HomeView(), press: [loc("style.gift"), loc("studio.export")])
+        s.phone = .pad; s.take("pad-home", HomeView()); s.scroll = 900; s.take("pad-home2", HomeView()); s.scroll = 1900; s.take("pad-home3", HomeView()); s.scroll = 0; s.take("pad-studio", HomeView(), press: [loc("style.hex"), loc("tab.look")]); s.take("pad-print", HomeView(), press: [loc("style.gift"), loc("studio.export")])
     }
 }
 /// For the film: the page of the gift box while its three sizes are typed in, picture by picture (tools/reel.py).

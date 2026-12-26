@@ -194,8 +194,8 @@ case "plates":
         p.camera = c; p.margin = 0; save(p.take(), name)
     }
     for i in Catalog.all {
-        let first = Catalog.all.first { $0.shelf == i.shelf }!.id == i.id, last = Catalog.all.last { $0.shelf == i.shelf }!.id == i.id
-        plate(i.id.rawValue, [prop(i.id, i.show)], Camera(yaw: i.yaw, pitch: 24), first || last ? 900 : 640)
+        let first = Catalog.all.first { $0.shelf == i.shelf }!.id == i.id // stands large on its sheet
+        plate(i.id.rawValue, [prop(i.id, i.show)], Camera(yaw: i.yaw, pitch: 24), first ? 720 : 420)
     }
     plate("offer", Still.paid.map { let r = Rig(Drafter.build($0.spec)); return Prop(r, $0.art, $0.spec.stock, fold: $0.fold, at: V3($0.x, $0.y, $0.z), turn: $0.turn, print: Print(r, $0.art)) }, Camera(yaw: 24, pitch: 21), 1100)
     for (name, cut) in [("start-tall", Opening.tall), ("start-wide", Opening.wide)] where a.count < 3 || a.contains(name) {

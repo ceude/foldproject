@@ -8,6 +8,9 @@ struct HomeView: View {
     @State private var path: [Project] = []
     @State private var settings = false
     @State private var pay = false
+    /// The shelves somebody has opened, or closed where they are open from the start.
+    @State private var moved: Set<Shelf> = HomeView.first
+    @State private var touched: Set<Shelf> = []
     /// The opening picture has left the top of the screen.
     @State private var past = false
 
@@ -48,6 +51,14 @@ struct HomeView: View {
         return 0
         #endif
     }
+    /// Opens a shelf from the start, for the pictures: -shelf gift
+    private static var first: Set<Shelf> {
+        #if DEBUG
+        return Set((UserDefaults.standard.string(forKey: "shelf") ?? "").split(separator: ",").compactMap { Shelf(rawValue: String($0)) })
+        #else
+        return []
+        #endif
+    }
     private func open(_ p: Project) { Haptic.tick(); path.append(p) }
     private func open(_ f: Fit) { open(Project(spec: f.spec, art: Catalog.art(f.style))) }
     private func drop(_ b: Project) { withAnimation(Theme.spring) { library.boxes.removeAll { $0.id == b.id } } }
@@ -83,11 +94,20 @@ struct HomeView: View {
     private func sheets(_ wide: CGFloat) -> some View {
         VStack(spacing: 0) {
             if !library.boxes.isEmpty { mine }
-            ForEach(Shelf.allCases, id: \.self) { s in
-                CardSheet(title: loc("shelf." + s.rawValue), card: Card.of(s)) { ShelfView(shelf: s, width: wide) { open(Catalog.fresh($0)) } }
-            }
+            ForEach(Shelf.allCases, id: \.self) { s in shelf(s, wide) }
             if !shop.unlocked { offer }
         }
+    }
+
+    private func shelf(_ s: Shelf, _ wide: CGFloat) -> some View {
+        let folds = ShelfView.folds(s, wide), shown = !folds || ShelfView.wide(wide) != moved.contains(s), n: Int = ShelfView.boxes(s).count
+        return CardSheet(title: loc("shelf." + s.rawValue), card: Card.of(s), count: n, open: shown, toggle: folds ? { move(s) } : nil) {
+            ShelfView(shelf: s, width: wide, mirrored: (Shelf.allCases.firstIndex(of: s) ?? 0) % 2 == 1, open: shown, whole: shown || touched.contains(s), toggle: { move(s) }) { open(Catalog.fresh($0)) }
+        }
+    }
+    private func move(_ s: Shelf) {
+        Haptic.tick(); touched.insert(s)
+        withAnimation(calm ? nil : Theme.slide) { if moved.contains(s) { moved.remove(s) } else { moved.insert(s) } }
     }
 
     private var mine: some View {
@@ -192,21 +212,39 @@ struct Card: Sendable {
 struct CardSheet<C: View>: View {
     var title: String
     var card: Card
+    /// How many boxes there are on it.
+    var count: Int? = nil
+    /// Whether all of it can be seen. Closed, the next sheet lies on its lower part.
+    var open = true
+    var toggle: (() -> Void)? = nil
     @ViewBuilder var content: C
+    private var name: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 9) {
+            Text(title).font(.funnel(25, .title)).lineLimit(1).minimumScaleFactor(0.6)
+            if let count { Text(verbatim: "\(count)").font(.funnel(25, .title)).lineLimit(1).opacity(0.62).layoutPriority(1) }
+            if toggle != nil { Image(systemName: "chevron.down").font(.system(size: 15, weight: .bold)).rotationEffect(.degrees(open ? 180 : 0)) }
+        }
+        .padding(.horizontal, 32).padding(.top, 4).frame(height: Card.tab)
+        .background { Flap().fill(card.color).shadow(color: Color.black.opacity(0.2), radius: 5, y: -2) }
+        .contentShape(Rectangle())
+    }
+    @ViewBuilder private var tab: some View {
+        if let toggle {
+            Button(action: toggle) { name }.buttonStyle(.plain)
+                .accessibilityLabel(title).accessibilityValue(open ? loc("home.less") : loc("home.all", "\(count ?? 0)"))
+        } else { name.accessibilityElement(children: .combine) }
+    }
     var body: some View {
         VStack(spacing: -1) {
             HStack(spacing: 0) {
                 // the tab keeps its place as long as the words fit
                 Spacer(minLength: 12).frame(maxWidth: card.at)
-                Text(title).font(.funnel(25, .title)).lineLimit(1).minimumScaleFactor(0.6).accessibilityAddTraits(.isHeader)
-                    .padding(.horizontal, 34).padding(.top, 4).frame(height: Card.tab)
-                    .background { Flap().fill(card.color).shadow(color: Color.black.opacity(0.2), radius: 5, y: -2) }
-                    .layoutPriority(1)
+                tab.accessibilityAddTraits(.isHeader).layoutPriority(1)
                 Spacer(minLength: 12)
             }
             .dynamicTypeSize(...DynamicTypeSize.xxLarge)
             content
-                .frame(maxWidth: .infinity).padding(.bottom, Card.tab + 26)
+                .frame(maxWidth: .infinity).padding(.bottom, open ? Card.tab + 26 : 0)
                 .background(card.color, ignoresSafeAreaEdges: [])
         }
         .foregroundStyle(Color(rgb: card.ink))
@@ -215,34 +253,82 @@ struct CardSheet<C: View>: View {
     }
 }
 
-/// One part of the catalogue, large and small in turn. Every row is as tall as the boxes in it need.
+/// One part of the catalogue: a large box with smaller ones beside it, and the rest in rows below. On a phone the sheet that follows lies on those rows and lets only their tops look out, until it is moved.
 struct ShelfView: View {
     var shelf: Shelf
     var width: CGFloat
+    /// The large box stands on the right.
+    var mirrored: Bool
+    var open: Bool
+    /// The rows that are covered are only made when they are first needed.
+    var whole: Bool
+    var toggle: () -> Void
     var pick: (StyleID) -> Void
 
-    /// How many stand next to each other, row by row.
-    static func rows(_ n: Int, _ wide: Bool) -> [Int] {
-        if wide { return n == 6 ? [2, 4] : [n] }
-        if n < 2 { return [n] }
-        let pairs: Int = (n - 1) / 2, rest: Int = (n - 1) % 2
-        return [1] + [Int](repeating: 2, count: pairs) + [Int](repeating: 1, count: rest)
+    static func boxes(_ s: Shelf) -> [StyleID] { Catalog.all.filter { $0.shelf == s }.map(\.id) }
+    static func wide(_ w: CGFloat) -> Bool { w > 700 }
+    /// How many stand in two rows next to the large one. Four are shown two by two.
+    static func beside(_ n: Int, _ w: CGFloat) -> Int {
+        let most: Int = w > 900 ? 8 : wide(w) ? 6 : 2
+        return n == 4 && !wide(w) ? 0 : min(most, n - 1)
     }
+    /// The rows below, as even as they can be, the longer ones first.
+    static func rows(_ n: Int, _ w: CGFloat) -> [Int] {
+        if n == 4 && !wide(w) { return [2, 2] }
+        let left: Int = n - 1 - beside(n, w), most: Int = w > 900 ? 6 : wide(w) ? 5 : 3
+        guard left > 0 else { return [] }
+        let lines: Int = (left + most - 1) / most
+        return (0..<lines).map { (i: Int) -> Int in left / lines + (i < left % lines ? 1 : 0) }
+    }
+    /// Whether there is enough below to cover it.
+    static func folds(_ s: Shelf, _ w: CGFloat) -> Bool { let r = rows(boxes(s).count, w); return r.count > 1 && beside(boxes(s).count, w) > 0 || r.first ?? 0 > 2 }
+    /// How much of the rows can be seen while the next sheet lies on them. Its tab takes the lower part.
+    static let peek: CGFloat = Card.tab + 66
+
     var body: some View {
-        let all: [StyleID] = Catalog.all.filter { $0.shelf == shelf }.map(\.id), rows = Self.rows(all.count, width > 700)
+        let all: [StyleID] = Self.boxes(shelf), side: Int = Self.beside(all.count, width), rows: [Int] = Self.rows(all.count, width)
+        let from: Int = side > 0 ? side + 1 : 0
         VStack(spacing: 0) {
-            ForEach(rows.indices, id: \.self) { r in row(all, rows, r) }
-        }
-    }
-    private func row(_ all: [StyleID], _ rows: [Int], _ r: Int) -> some View {
-        let from: Int = rows[..<r].reduce(0, +), these: [StyleID] = Array(all[from..<(from + rows[r])])
-        let cell: CGFloat = width / CGFloat(rows[r]), big = cell > 330
-        let room = CGSize(width: min(cell * 0.8, 420), height: big ? 262 : 158), tall: CGFloat = ShelfView.tallest(these, room)
-        return HStack(alignment: .top, spacing: 0) {
-            ForEach(these, id: \.self) { i in
-                Button { pick(i) } label: { ShelfBox(style: i, room: CGSize(width: room.width, height: tall), big: big, first: i == these.first) }.buttonStyle(Press()).frame(width: cell)
+            if side > 0 { lead(all[0], Array(all[1...side])) }
+            if Self.folds(shelf, width) {
+                Drape(open: open, peek: Self.peek) {
+                    VStack(spacing: 0) { ForEach(whole ? Array(rows.indices) : [0], id: \.self) { r in row(all, rows, r, from) } }
+                }
+                .allowsHitTesting(open).accessibilityHidden(!open)
+                .overlay { if !open { Color.clear.contentShape(Rectangle()).onTapGesture(perform: toggle).accessibilityHidden(true) } }
+            } else {
+                ForEach(rows.indices, id: \.self) { r in row(all, rows, r, from) }
             }
         }
+    }
+    private func lead(_ first: StyleID, _ others: [StyleID]) -> some View {
+        let columns: Int = (others.count + 1) / 2, share: CGFloat = columns == 1 ? 0.57 : 0.34
+        let big: CGFloat = width * share, cell: CGFloat = (width - big) / CGFloat(columns)
+        let tall = Self.wide(width)
+        let hero = box(first, CGSize(width: big * 0.84, height: tall ? 262 : 216), .large, big, side: !mirrored)
+        let small = VStack(spacing: 0) {
+            ForEach(0..<2, id: \.self) { (r: Int) in
+                HStack(alignment: .top, spacing: 0) {
+                    ForEach(0..<columns, id: \.self) { (c: Int) in
+                        let i: Int = r * columns + c
+                        if i < others.count { box(others[i], CGSize(width: cell * 0.7, height: tall ? 104 : 88), .small, cell, side: mirrored && c == 0) }
+                        else { Color.clear.frame(width: cell, height: 1) }
+                    }
+                }
+            }
+        }
+        return HStack(alignment: .center, spacing: 0) { if mirrored { small; hero } else { hero; small } }
+    }
+    private func row(_ all: [StyleID], _ rows: [Int], _ r: Int, _ start: Int) -> some View {
+        let from: Int = start + rows[..<r].reduce(0, +), these: [StyleID] = Array(all[from..<(from + rows[r])])
+        let cell: CGFloat = width / CGFloat(rows[r]), two = rows[r] == 2 && !Self.wide(width)
+        let room = CGSize(width: min(cell * 0.78, 190), height: two ? 128 : 100), tall: CGFloat = Self.tallest(these, room)
+        return HStack(alignment: .top, spacing: 0) {
+            ForEach(these, id: \.self) { i in box(i, CGSize(width: room.width, height: tall), two ? .middle : .small, cell, side: i == these.first) }
+        }
+    }
+    private func box(_ i: StyleID, _ room: CGSize, _ size: ShelfBox.Size, _ cell: CGFloat, side: Bool) -> some View {
+        Button { pick(i) } label: { ShelfBox(style: i, room: room, size: size, side: side) }.buttonStyle(Press()).frame(width: cell)
     }
     private static func tallest(_ these: [StyleID], _ room: CGSize) -> CGFloat {
         these.map { (i: StyleID) -> CGFloat in let p = Plate.of(i.rawValue); return p.high * p.fit(room) }.max() ?? room.height
@@ -251,20 +337,22 @@ struct ShelfView: View {
 
 /// A box on its sheet, and its name below.
 struct ShelfBox: View {
+    enum Size { case large, middle, small }
     var style: StyleID
     var room: CGSize
-    var big: Bool
-    var first: Bool
+    var size: Size
+    /// It stands at the edge of the screen.
+    var side: Bool
     @Environment(Shop.self) private var shop
     var body: some View {
-        let name: CGFloat = big ? 23 : 18, left: CGFloat = first ? Theme.side + 2 : 12, free = !shop.unlocked && Catalog.info(style).free
+        let name: CGFloat = size == .large ? 23 : size == .middle ? 18 : 16, left: CGFloat = side ? Theme.side + 2 : 12, free = !shop.unlocked && Catalog.info(style).free
         VStack(alignment: .leading, spacing: 0) {
-            PlateView(name: style.rawValue).frame(width: room.width, height: room.height).frame(maxWidth: .infinity).padding(.top, big ? 28 : 24)
+            PlateView(name: style.rawValue).frame(width: room.width, height: room.height).frame(maxWidth: .infinity).padding(.top, size == .large ? 26 : 22)
             VStack(alignment: .leading, spacing: 1) {
-                Text(style.title).font(.funnel(name, .headline)).lineLimit(1).minimumScaleFactor(0.7)
+                Text(style.title).font(.funnel(name, size == .small ? .subheadline : .headline)).lineLimit(size == .small ? 2 : 1).minimumScaleFactor(0.7).multilineTextAlignment(.leading)
                 if free { Text(loc("home.free")).font(.subheadline.weight(.medium)).opacity(0.82) }
             }
-            .padding(.leading, left).padding(.trailing, 8).padding(.top, big ? 20 : 15).padding(.bottom, 8)
+            .padding(.leading, left).padding(.trailing, 6).padding(.top, size == .large ? 18 : 12).padding(.bottom, 6)
         }
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)

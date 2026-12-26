@@ -64,6 +64,26 @@ struct ShareSheet: UIViewControllerRepresentable {
     func updateUIViewController(_ c: UIActivityViewController, context: Context) {}
 }
 
+/// Rows that something lies on: closed, only the upper `peek` points are left of them. They stay where they are while it moves away.
+struct Drape<C: View>: View {
+    var open: Bool
+    var peek: CGFloat
+    @ViewBuilder var content: C
+    var body: some View { Cover(open: open ? 1 : 0, peek: peek) { content }.clipped() }
+}
+private struct Cover: Layout {
+    var open: Double
+    var peek: CGFloat
+    var animatableData: Double { get { open } set { open = newValue } }
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let all: CGSize = subviews.first?.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil)) ?? .zero
+        return CGSize(width: proposal.width ?? all.width, height: max(0, peek + (all.height - peek) * CGFloat(open)))
+    }
+    func placeSubviews(in b: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: b.origin, anchor: .topLeading, proposal: ProposedViewSize(width: b.width, height: nil))
+    }
+}
+
 /// The finished pictures of the app, unpacked before they are needed.
 enum Album {
     private static let lock = NSCondition()

@@ -16,6 +16,8 @@ enum Theme {
     static let crease = Color(rgb: RGB(0x009FE3))
 
     static let spring = Animation.spring(response: 0.4, dampingFraction: 0.86)
+    /// Sheets of card that slide over each other.
+    static let slide = Animation.spring(response: 0.52, dampingFraction: 0.94)
     /// Side margin of every page.
     static let side: CGFloat = 20
 }
