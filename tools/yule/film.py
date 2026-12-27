@@ -78,7 +78,7 @@ def frame(f):
     for s, b, e, y, size, col, text in WORDS:
         if s != n or d < b - 1e-6: continue
         age = 9 if f < 2 or n == "hook" else d - b + 1 / FPS; u = 1 - (1 - min(1, age / .22)) ** 3; ft = font(size, size > 40); lay = Image.new("RGBA", (W, round((size * 1.5 + 160) * K)), (0, 0, 0, 0)); ImageDraw.Draw(lay).text((76 * K, (size * .1 + 80) * K), text, font=ft, fill=col + (255,))
-        al = np.asarray(lay)[..., 3].astype(np.float32); sh = np.maximum(gaussian_filter(al, 9 * K) * .55, np.minimum(gaussian_filter(al, 20 * K) * 2.1, 255 * .62) if n in ("rest", "hook", "midnight", "card") else 0); black = Image.fromarray(np.dstack([np.zeros_like(al)] * 3 + [np.clip(sh * u, 0, 255)]).astype(np.uint8), "RGBA"); lay.putalpha(Image.fromarray((al * u).astype(np.uint8))); at = (0, round((y - size * .1 - 80 + 26 * (1 - u)) * K)); img.alpha_composite(black, at); img.alpha_composite(lay, at)
+        al = np.asarray(lay)[..., 3].astype(np.float32); sh = np.maximum(gaussian_filter(al, 9 * K) * .55, np.minimum(gaussian_filter(al, 20 * K) * 2.1, 255 * .62)); black = Image.fromarray(np.dstack([np.zeros_like(al)] * 3 + [np.clip(sh * u, 0, 255)]).astype(np.uint8), "RGBA"); lay.putalpha(Image.fromarray((al * u).astype(np.uint8))); at = (0, round((y - size * .1 - 80 + 26 * (1 - u)) * K)); img.alpha_composite(black, at); img.alpha_composite(lay, at)
     return img.convert("RGB").tobytes()
 
 # MARK: sound. "Auld Lang Syne" on a music box, paper, wood and far away fireworks: all of it made here
