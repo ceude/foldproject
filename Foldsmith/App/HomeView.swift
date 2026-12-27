@@ -71,7 +71,7 @@ struct HomeView: View {
         if taps.isEmpty { return }
         Task { @MainActor in
             while !curtain.up { try? await Task.sleep(for: .milliseconds(100)) }
-            for s in taps { try? await Task.sleep(for: .seconds(3)); mark("tap \(s.rawValue)"); move(s, moved.contains(s) ? nil : go) }
+            for s in taps { try? await Task.sleep(for: .seconds(ProcessInfo.processInfo.arguments.contains("-opened") ? 0.4 : 3)); mark("tap \(s.rawValue)"); move(s, moved.contains(s) ? nil : go) }
         }
         #endif
     }

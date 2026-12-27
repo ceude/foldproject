@@ -66,7 +66,7 @@ public enum Story {
 
     static let coupons: [Leaf] = [
         ("breakfast", "in bed", Paper.sun), ("your movie", "tonight", .sky), ("no dishes", "all week", .mint), ("back rub,", "20 minutes", .blush),
-    ].map { leaf(82, 62, $0.2, pen, Hand.write("good for one", 12, V2(0, 17)) + Hand.write($0.0, 22, V2(0, -1), within: 68) + Hand.write($0.1, 22, V2(0, -18), within: 68) + [rect(0, 12.4, 62, 0.7)], []) }
+    ].map { leaf(82, 62, $0.2, pen, Hand.write("good for one", 12, V2(0, 20)) + Hand.write($0.0, 21, V2(0, -4), within: 66) + Hand.write($0.1, 21, V2(0, -21), within: 66) + [rect(0, 15.4, 62, 0.7)], []) }
     static let note = leaf(80, 80, .white, RGB(0xC2274F), Hand.write("I didn't", 25, V2(-2, 16), tilt: 2) + Hand.write("buy", 25, V2(-2, -3), tilt: 2) + Hand.write("anything.", 25, V2(-2, -22), tilt: 2, within: 64) + [heart(29, 1, 4.4)], [])
 
     // MARK: the box that falls open
@@ -147,9 +147,10 @@ public enum Story {
         let o = cross(0, late.map { fall(first - $0, 0.62) }, z: base); var all = [o.prop]
         for n in 0..<4 { all += put(shots[n], o.at(n + 1, tilt: tilts[n]), 0.1) }
         all += second([0.06, 0, 0.1, 0.03].map { fall(then - $0, 0.55) }, up: 0)
-        if off < 1 { let e = off * off * (3 - 2 * off); all.append(lid(V3(330 * pow(off, 2.6), 60 * pow(off, 2), 150 * e), tilt: 12 * e)) }
+        // straight up until it is clear of the walls, then away to the side
+        if off < 1 { let e = off * off * (3 - 2 * off), side = pow(max(0, off - 0.32) / 0.68, 1.7); all.append(lid(V3(340 * side, 50 * side, 150 * e), tilt: 14 * side)) }
         return (Reel.photo(all, pink, k, yaw: mix(mix(26 - 2 * min(u, 0.8), 9, back), 0, near), pitch: mix(mix(32, 50, back), 66, near), look: V3(0, 0, mix(mix(46, 24, back), 0, near)),
-                           scale: mix(mix(5.0 + 0.1 * min(u, 0.8), 3.15, back) + 0.05 * max(0, min(u, 3.3) - 1.9), 3.55, near), at: V2(mix(540, 525, near), mix(1080, 1090, near)), dist: 1300), [])
+                           scale: mix(mix(5.0 + 0.1 * min(u, 0.8), 3.15, back) + 0.05 * max(0, min(u, 3.3) - 1.9), 3.42, near), at: V2(mix(540, 530, near), mix(1080, 1090, near)), dist: 1300), [])
     }
     /// The box inside the box, with four coupons and the note.
     static func second(_ angles: [Double], up: Double) -> [Prop] {
@@ -175,7 +176,7 @@ public enum Story {
         return [(wall, Art(.cream), words, RGB(0x7A4A22), 0), (Rig([tube(jarR - 2.6, jarH - 0.2)]), Art(.cream), nil, nil, 0), (flat(jarR + 0.2, hole: jarR - 2.7), Art(.cream), nil, nil, jarH + 0.3),
                 (flat(jarR - 2.8, hole: 0), Art(.cream), nil, nil, jarH - 8), (Rig([tube(0.9, 7, 8)]), Art(.black), nil, nil, jarH - 7.6)]
     }()
-    static func candle(_ at: V3, turn: Double = 0) -> [Prop] { jar.map { var p = Prop($0.rig, $0.art, .card, fold: 1, at: at + V3(0, 0, $0.z), turn: turn - 8, print: $0.print); p.ink = $0.ink; p.through = true; return p } }
+    static func candle(_ at: V3, turn: Double = 0) -> [Prop] { jar.map { var p = Prop($0.rig, $0.art, .card, fold: 1, at: at + V3(0, 0, $0.z), turn: turn - 1, print: $0.print); p.ink = $0.ink; p.through = true; return p } }
 
     static let round = BoxSpec(.round, 76.2, 0, 88.9, lid: 30), roundArt = Art(.sun, .hearts, .white)
     static let roundRig = Rig(Drafter.build(round)), roundPrint = Print(roundRig, roundArt)
