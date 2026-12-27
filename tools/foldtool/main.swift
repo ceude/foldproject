@@ -13,6 +13,7 @@ import Film
 //   steps  <folder> [style...]                                  what the instructions show at the end of every step, and halfway to it
 //   bench  - [n] [style...]                                     folds every box in n moments and says where card goes through card
 //   dump   <folder> [n]                                         every box as numbers, flat and at n moments of the folding, for the bench test
+//   mesh   <folder> [name...]                                  the boxes of the New Year film as numbers, for tools/yule
 //   proof  <folder>                                            the SVG and DXF files of every box in every size, with what should come out, for tools/proof.py
 //   fits   <folder> [style...]                                  every ready-made and every extreme size, finished
 //   icon   <folder> [size]                                      the icon of the app
@@ -109,6 +110,8 @@ case "dump":
         }
         try! JSONSerialization.data(withJSONObject: boxes).write(to: URL(fileURLWithPath: "\(dir)/\(i.id.rawValue).json"))
     }
+case "mesh":
+    for b in Mesh.yule where a.count < 3 || a.contains(b.name) { try! JSONSerialization.data(withJSONObject: Mesh.json(b.spec, b.art, moments: b.moments)).write(to: URL(fileURLWithPath: "\(dir)/\(b.name).json")) }
 case "proof":
     // for tools/proof.py: the files as somebody gets them, and next to each what should come out when it is folded
     let all = Catalog.all.flatMap { i in Bench.sizes(i).enumerated().map { (i.id, $0.offset, $0.element) } }
