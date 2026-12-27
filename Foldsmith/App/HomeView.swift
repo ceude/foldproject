@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct HomeView: View {
     @Environment(Library.self) private var library
@@ -13,6 +14,8 @@ struct HomeView: View {
     @State private var touched: Set<Shelf> = []
     /// The opening picture has left the top of the screen.
     @State private var past = false
+    @State private var jump: ((Shelf) -> Void)?
+    private var way: Int { UserDefaults.standard.integer(forKey: "way") }
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -33,7 +36,7 @@ struct HomeView: View {
                     .ignoresSafeArea(edges: .top)
                     // what shows when the page is pulled further than it goes
                     .background { beyond.ignoresSafeArea() }
-                    .onAppear { rehearse { page.scrollTo($0, anchor: high) } }
+                    .onAppear { jump = { page.scrollTo("top-" + $0.rawValue, anchor: high) }; rehearse { page.scrollTo($0, anchor: high) } }
                 }
             }
             // keeps the clock readable while the sheets pass under it
@@ -112,6 +115,7 @@ struct HomeView: View {
             if !library.boxes.isEmpty { mine }
             ForEach(Shelf.allCases, id: \.self) { s in
                 Color.clear.frame(height: 0).id(s)
+                Color.clear.frame(height: 1).id("top-" + s.rawValue).padding(.bottom, -1).background { Post(s) }
                 shelf(s, wide, go)
             }
             if !shop.unlocked { offer }
@@ -130,8 +134,11 @@ struct HomeView: View {
         Haptic.tick(); touched.insert(s)
         withAnimation(calm ? nil : Theme.slide) {
             if moved.contains(s) { moved.remove(s) } else { moved.insert(s) }
-            go?(s)
+            if way == 0 { go?(s) }
         }
+        if go != nil, way == 1 { Task { @MainActor in withAnimation(Theme.slide) { go?(s) } } }
+        if go != nil, way == 2 { Task { @MainActor in withAnimation(Theme.slide) { jump?(s) } } }
+        if go != nil, way == 3 { Task { @MainActor in Post.reach(s, 122) } }
     }
 
     private var mine: some View {
@@ -170,6 +177,23 @@ struct Lifted<C: View>: View, Animatable {
     @ViewBuilder var content: C
     var animatableData: Double { get { by } set { by = newValue } }
     var body: some View { content.geometryGroup().offset(y: CGFloat(by)) }
+}
+
+struct Post: UIViewRepresentable {
+    var s: Shelf
+    init(_ s: Shelf) { self.s = s }
+    @MainActor static var at: [Shelf: UIView] = [:]
+    func makeUIView(context: Context) -> UIView { let v = UIView(); v.isUserInteractionEnabled = false; Post.at[s] = v; return v }
+    func updateUIView(_ v: UIView, context: Context) {}
+    @MainActor static func reach(_ s: Shelf, _ top: CGFloat) {
+        guard let v = at[s] else { mark("no post"); return }
+        var u = v.superview
+        while let w = u, !(w is UIScrollView) { u = w.superview }
+        guard let sc = u as? UIScrollView else { mark("no scroll view"); return }
+        let y = v.convert(CGPoint.zero, to: sc).y - top, end = sc.contentSize.height + sc.adjustedContentInset.bottom - sc.bounds.height
+        mark("post at \(y + top), offset \(sc.contentOffset.y), end \(end), content \(sc.contentSize.height)")
+        UIView.animate(springDuration: 0.52, bounce: 0.06) { sc.contentOffset.y = y }
+    }
 }
 
 /// Two sliders, for the settings.
