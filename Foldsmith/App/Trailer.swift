@@ -20,7 +20,7 @@ struct Cue: Equatable {
 import UIKit
 
 extension Cue {
-    static let long = 18.5
+    static let long = 17.5
     /// How far something is that begins and ends slowly, or that is pushed and runs out.
     private static func ease(_ t: Double, _ a: Double, _ b: Double) -> Double { let k = clamp((t - a) / (b - a), 0, 1); return k * k * (3 - 2 * k) }
     private static func glide(_ t: Double, _ a: Double, _ b: Double) -> Double { 1 - pow(1 - clamp((t - a) / (b - a), 0, 1), 3) }
@@ -44,16 +44,16 @@ extension Cue {
             c.dim = t < 4.05 ? .w : t < 5.15 ? .d : .h
         case ..<10:
             c.page = .print; c.cutter = t >= 8.75; c.dim = .h
-        case ..<16:
-            let steps = info.steps, i = min(steps.count - 1, Int((t - 10) / (6 / Double(steps.count)))), one: Double = 6 / Double(steps.count), a: Double = 10 + Double(i) * one
+        case ..<15:
+            let steps = info.steps, one: Double = 5 / Double(steps.count), i = min(steps.count - 1, Int((t - 10) / one)), a: Double = 10 + Double(i) * one
             let from: Double = i > 0 ? steps[i - 1].until : 0
             c.page = .along; c.step = i; c.dim = .h
-            c.fold = from + (steps[i].until - from) * ease(t, a + 0.08, a + one - 0.28)
+            c.fold = from + (steps[i].until - from) * ease(t, a + 0.06, a + one - 0.2)
             c.camera = Camera(yaw: yaw - 12 + (t - 10) * 4, pitch: 40 - (t - 10) * 1.6)
         default:
             c.tab = .look; c.dim = .h
-            c.art = papers[min(papers.count - 1, Int((t - 16) / 0.3125))]
-            c.camera = Camera(yaw: yaw - 24 + (t - 16) * 19, pitch: 27, zoom: 0.92)
+            c.art = papers[min(papers.count - 1, Int((t - 15) / 0.3125))]
+            c.camera = Camera(yaw: yaw - 24 + (t - 15) * 19, pitch: 27, zoom: 0.92)
         }
         return c
     }
