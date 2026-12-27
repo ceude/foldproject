@@ -1,12 +1,12 @@
 name: Film
-# Records the app while it plays the film for the App Store by itself. Every part goes to a branch ci-film-<first language>;
+# Records the app while it plays the film for the App Store by itself. Every language goes to a branch ci-film-<language>;
 # tools/trailer.py picks the pictures out of it and adds the words.
 on:
   workflow_dispatch:
     inputs:
       locales: { type: string, default: '["en-US", "tr de-DE", "fr-FR es-ES", "ja ko"]', description: 'one machine for each group' }
       parts: { type: string, default: 'studio home open' }
-concurrency: { group: film, cancel-in-progress: true }
+concurrency: { group: "film-${{ inputs.locales }}", cancel-in-progress: true }
 permissions: { contents: write }
 jobs:
   film:
@@ -45,10 +45,18 @@ jobs:
             home) part $L home 40 'tap food' -opened YES -tap gift,food -pace 1.875;;
             open) part $L open 40 'film over' -opened NO;;
           esac; done; done
-          # nothing larger than 100 MB goes onto a branch
-          cd shots; for f in *.mp4; do [ $(stat -f %z $f) -gt 90000000 ] && split -b 90m $f $f.part- && rm $f; done; ls -la
+          # in small pieces: a large push is cut off
+          cd shots; for f in *.mp4; do [ $(stat -f %z $f) -gt 40000000 ] && split -b 40m $f $f.part- && rm $f; done; ls -la
       - name: Keep
         if: always()
         run: |
-          cd shots; G="${{ matrix.group }}"; git init -q -b raw; git config user.name screens-bot; git config user.email screens-bot@users.noreply.github.com
-          git add -A; git commit -qm "Film of the app, ${G}"; git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "raw:ci-film-${G%% *}"
+          cd shots; TO="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+          for L in ${{ matrix.group }}; do
+            mkdir $L; mv $L-* $L/; cd $L; git init -q -b raw; git config user.name screens-bot; git config user.email screens-bot@users.noreply.github.com; git config http.postBuffer 60000000
+            for f in *; do
+              git add "$f"; git commit -qm "$f"; ok=
+              for i in 1 2 3 4 5; do git push -qf "$TO" "raw:ci-film-$L" && { ok=1; break; }; sleep 15; done
+              [ "$ok" ]
+            done
+            cd ..
+          done
