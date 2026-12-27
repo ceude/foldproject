@@ -275,6 +275,8 @@ struct CardSheet<C: View>: View {
         .foregroundStyle(Color(rgb: card.ink))
         .background(alignment: .top) { CardEdge().padding(.top, Card.tab - 10) }
         .padding(.top, -Card.tab)
+        // it slides in one piece; its name would otherwise be drawn anew on the way and be missing for a moment
+        .geometryGroup()
     }
 }
 
@@ -318,10 +320,34 @@ struct ShelfView: View {
     private func spot(_ i: StyleID) -> Spot? {
         let all: [StyleID] = Self.boxes(shelf), wide = Self.wide(width), n: Int = min(wide ? 10 : 6, all.count)
         guard !open, let k = all.firstIndex(of: i), k < n else { return nil }
-        let back: Int = (n + 1) / 2, front: Bool = k >= back, place: Int = front ? 2 * (k - back) + 1 : 2 * k, big: CGFloat = wide ? 1.45 : 1
-        let left: CGFloat = 54 * big, step: CGFloat = (width - 2 * left - 4) / CGFloat(max(1, n - 1)), at: Int = mirrored ? n - 1 - place : place
-        return Spot(x: left + step * CGFloat(at), foot: (front ? 108 : 87) * big, room: CGSize(width: (front ? 90 : 96) * big, height: (front ? 68 : 74) * big))
+        // in the order in which they stand when the sheet is open, so that none has to pass another on its way
+        let seats: [Seat] = (0..<n).map { seat($0, all.count) }.sorted { ($0.row, $0.k) < ($1.row, $1.k) }
+        let half: Int = (n + 1) / 2, front: Bool = seats[half...].contains { $0.k == k }
+        let line: [Seat] = Array(front ? seats[half...] : seats[..<half]).sorted { $0.x < $1.x }
+        let j: Int = line.firstIndex { $0.k == k } ?? 0, first: Int = mirrored ? n - 2 * line.count + (front ? 0 : 1) : front ? 1 : 0
+        let big: CGFloat = wide ? 1.45 : 1, left: CGFloat = 54 * big, step: CGFloat = (width - 2 * left - 4) / CGFloat(max(1, n - 1))
+        return Spot(x: left + step * CGFloat(first + 2 * j), foot: (front ? 108 : 87) * big, room: CGSize(width: (front ? 90 : 96) * big, height: (front ? 68 : 74) * big))
     }
+    /// The place of a box on the open sheet: its row, and how far to the right. Of two in one column the lower one counts as further out.
+    private struct Seat { var k: Int, row: Int, x: CGFloat }
+    private func seat(_ k: Int, _ n: Int) -> Seat {
+        let side: Int = Self.beside(n, width), s = split(side)
+        if side > 0, k == 0 { return Seat(k: k, row: 0, x: mirrored ? width - s.big / 2 : s.big / 2) }
+        if k <= side, side > 0 {
+            let r: Int = (k - 1) / s.columns, c: Int = (k - 1) % s.columns, x: CGFloat = (mirrored ? 0 : s.big) + s.cell * (CGFloat(c) + 0.5)
+            return Seat(k: k, row: r, x: x + (mirrored ? -1 : 1) * CGFloat(r))
+        }
+        var r = 0, i: Int = k - (side > 0 ? side + 1 : 0)
+        let rows: [Int] = Self.rows(n, width)
+        while r < rows.count - 1, i >= rows[r] { i -= rows[r]; r += 1 }
+        return Seat(k: k, row: 2 + r, x: cell(rows, r) * (CGFloat(i) + 0.5))
+    }
+    /// How the large box and the columns of small ones share the width.
+    private func split(_ others: Int) -> (columns: Int, big: CGFloat, cell: CGFloat) {
+        let columns: Int = max(1, (others + 1) / 2), big: CGFloat = width * (columns == 1 ? 0.57 : 0.34)
+        return (columns, big, (width - big) / CGFloat(columns))
+    }
+    private func cell(_ rows: [Int], _ r: Int) -> CGFloat { width / CGFloat(Self.wide(width) ? max(5, rows[0]) : rows[r]) }
 
     var body: some View {
         let all: [StyleID] = Self.boxes(shelf), side: Int = Self.beside(all.count, width), rows: [Int] = Self.rows(all.count, width)
@@ -344,8 +370,7 @@ struct ShelfView: View {
         }
     }
     private func lead(_ first: StyleID, _ others: [StyleID]) -> some View {
-        let columns: Int = (others.count + 1) / 2, share: CGFloat = columns == 1 ? 0.57 : 0.34
-        let big: CGFloat = width * share, cell: CGFloat = (width - big) / CGFloat(columns)
+        let (columns, big, cell) = split(others.count)
         // on a phone it stands as high as the small ones, so that it looks out as well while the sheet is covered
         let tall = Self.wide(width), room = CGSize(width: big * 0.84, height: tall ? 262 : 216)
         let hero = box(first, tall ? room : CGSize(width: room.width, height: Self.tallest([first], room)), .large, big, side: !mirrored)
@@ -364,7 +389,7 @@ struct ShelfView: View {
     }
     private func row(_ all: [StyleID], _ rows: [Int], _ r: Int, _ start: Int) -> some View {
         let from: Int = start + rows[..<r].reduce(0, +), these: [StyleID] = Array(all[from..<(from + rows[r])])
-        let wide = Self.wide(width), cell: CGFloat = width / CGFloat(wide ? max(5, rows[0]) : rows[r]), two = rows[r] == 2 && !wide
+        let wide = Self.wide(width), cell: CGFloat = cell(rows, r), two = rows[r] == 2 && !wide
         let room = CGSize(width: min(cell * 0.78, 190), height: two ? 128 : 100), tall: CGFloat = Self.tallest(these, room)
         return HStack(alignment: .top, spacing: 0) {
             ForEach(these, id: \.self) { i in box(i, CGSize(width: room.width, height: tall), two ? .middle : .small, cell, side: i == these.first) }
