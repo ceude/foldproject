@@ -36,6 +36,8 @@ public struct Prop: Sendable {
     public var only: Int?
     /// Shows where the glue goes: those tabs are gray, as on the printed template.
     public var guide = false
+    /// Held in the air, or stuck to something: takes the place of `at` and `turn`.
+    public var pose: Move?
     public init(_ rig: Rig, _ art: Art, _ stock: Stock, fold: Double = 1, at: V3 = V3(0, 0, 0), turn: Double = 0, print: Print?) {
         self.rig = rig; self.art = art; self.stock = stock; self.fold = fold; self.at = at; self.turn = turn; self.print = print
     }
@@ -114,7 +116,7 @@ private final class Scene: @unchecked Sendable {
         var placed: [(Prop, [[Move]])] = []
         var lo = V3(.infinity, .infinity, .infinity), hi = lo * -1
         for p in shot.props {
-            let to = Move.shift(p.at).after(Move.around(V3(0, 0, 1), rad(p.turn)))
+            let to = p.pose ?? Move.shift(p.at).after(Move.around(V3(0, 0, 1), rad(p.turn)))
             let m = p.rig.moves(at: p.fold, hand: p.stock.hand).map { $0.map { to.after($0) } }
             for (i, piece) in p.rig.pieces.enumerated() where p.only == nil || p.only == i { for (j, panel) in piece.panels.enumerated() { for v in panel.poly {
                 let q = m[i][j](V3(v.x, v.y, 0))

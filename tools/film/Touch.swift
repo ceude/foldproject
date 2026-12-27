@@ -71,7 +71,7 @@ public enum Touch {
         var out: [Tri] = []
         let space = p.rig.panels(at: p.fold, hand: p.stock.hand)
         for i in space.indices where p.only == nil || p.only == i { for j in space[i].indices {
-            let q = space[i][j].map { V3($0.x * c - $0.y * s, $0.x * s + $0.y * c, $0.z) + p.at }
+            let q = space[i][j].map { v in p.pose.map { $0(v) } ?? V3(v.x * c - v.y * s, v.x * s + v.y * c, v.z) + p.at }
             for e in ears(p.rig.pieces[i].panels[j].poly) { out.append((q[e.0], q[e.1], q[e.2])) }
         } }
         let lo = out.map { low3($0.0, low3($0.1, $0.2)) }, hi = out.map { high3($0.0, high3($0.1, $0.2)) }

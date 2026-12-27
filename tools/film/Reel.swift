@@ -5,8 +5,8 @@ import FoldCore
 /// The pictures come from here, words and sounds from tools/reel.py. Cuts fall on a beat of half a second.
 public enum Reel {
     public static let w = 1080.0, h = 1920.0, fps = 30.0
-    public static let names = ["etsy", "cricut"]
-    public static func seconds(_ name: String) -> Double { name == "etsy" ? 16 : 16.5 }
+    public static let names = ["etsy", "cricut", "gift", "order"]
+    public static func seconds(_ name: String) -> Double { ["etsy": 16, "gift": 23.5, "order": 20][name] ?? 16.5 }
 
     /// What is drawn over a picture, in its points.
     public struct Mark: Codable { public var kind: String, p: [[Double]], text: String?, on: Double }
@@ -45,7 +45,7 @@ public enum Reel {
         let right = V3(cos(yaw), sin(yaw), 0), away = V3(-sin(yaw) * cos(pitch), cos(yaw) * cos(pitch), -sin(pitch)), up = right.cross(away)
         let q = v - l.c, k = l.dist / (l.dist + q.dot(away)); return V2(q.dot(right) * k * l.scale + l.at.x, -q.dot(up) * k * l.scale + l.at.y)
     }
-    private static func photo(_ props: [Prop], _ ground: Ground, _ k: Double, yaw: Double, pitch: Double, look: V3, scale: Double, at: V2 = V2(540, 1060), dist: Double = 1000) -> Photo {
+    static func photo(_ props: [Prop], _ ground: Ground, _ k: Double, yaw: Double, pitch: Double, look: V3, scale: Double, at: V2 = V2(540, 1060), dist: Double = 1000) -> Photo {
         var p = Photo(props, w: Int(w * k), h: Int(h * k)); p.ground = ground; p.camera = Camera(yaw: yaw, pitch: pitch)
         p.led = Led(c: look, scale: scale * k, at: at * k, dist: dist); return p
     }
@@ -55,7 +55,14 @@ public enum Reel {
     private static func middle(_ r: Rig, _ piece: Int, _ fold: Double) -> V3 { let q = r.panels(at: fold)[piece][0]; return q.reduce(V3(0, 0, 0), +) * (1 / Double(q.count)) }
 
     /// One picture and what is drawn over it; `k` is pixels per point.
-    public static func shot(_ name: String, _ t: Double, _ k: Double) -> (photo: Photo, marks: [Mark]) { name == "etsy" ? etsy(t, k) : cricut(t, k) }
+    public static func shot(_ name: String, _ t: Double, _ k: Double) -> (photo: Photo, marks: [Mark]) {
+        switch name {
+        case "gift": t < 20.5 ? Story.gift(t, k) : (end(t - 20.5, k), [])
+        case "order": t < 17 ? Story.order(t, k) : (end(t - 17, k), [])
+        case "etsy": etsy(t, k)
+        default: cricut(t, k)
+        }
+    }
 
     // MARK: for people who ship what they make
 

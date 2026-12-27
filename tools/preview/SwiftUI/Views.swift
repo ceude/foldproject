@@ -116,6 +116,8 @@ public struct LazyVGrid<C: View>: View, Prim { public typealias Body = Never; le
 public struct ScrollView<C: View>: View, Prim { public typealias Body = Never; let ax: Axis.Set, c: C
     public init(_ axes: Axis.Set = .vertical, showsIndicators: Bool = true, @ViewBuilder content: () -> C) { ax = axes; c = content() }
     func nodes(_ e: EnvironmentValues) -> [Node] { let n = build(c, e.down("s").with { $0.axis = nil; if ax == .vertical { $0.scrolled = 0 } }); return [ScrollNode(n.count == 1 ? n[0] : StackNode(n, ax == .horizontal ? .horizontal : .vertical, 8, .center, .center, e), ax, e.path, e)] } }
+public struct ScrollViewProxy { public func scrollTo<T: Hashable>(_ i: T, anchor: UnitPoint? = nil) {} }
+public struct ScrollViewReader<C: View>: View { let c: (ScrollViewProxy) -> C; public init(@ViewBuilder content: @escaping (ScrollViewProxy) -> C) { c = content }; public var body: some View { c(ScrollViewProxy()) } }
 public struct GeometryProxy: Sendable { public var size: CGSize, safeAreaInsets: EdgeInsets; let box: CGRect; public enum Space: Sendable { case global, local }; public func frame(in s: Space) -> CGRect { s == .global ? box : CGRect(origin: .zero, size: size) } }
 public struct GeometryReader<C: View>: View, Prim { public typealias Body = Never; let c: (GeometryProxy) -> C; public init(@ViewBuilder content: @escaping (GeometryProxy) -> C) { c = content }
     func nodes(_ e: EnvironmentValues) -> [Node] { let e2 = e.down("geo"); return [Reader(e) { [c] p in Pile(build(c(p), e2), .topLeading, e2) }] } }
