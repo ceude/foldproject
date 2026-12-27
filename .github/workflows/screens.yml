@@ -58,7 +58,7 @@ jobs:
           }
           scenes() {
             echo "$RT $1" >> shots/build.txt
-            U=$(xcrun simctl create shots "$1" "$RT"); limit 120 xcrun simctl boot $U; limit 200 xcrun simctl bootstatus $U -b > /dev/null || { echo "$3: did not start" >> shots/build.txt; xcrun simctl shutdown $U; return; }
+            U=$(xcrun simctl create shots "$1" "$RT"); limit 200 xcrun simctl boot $U; limit 600 xcrun simctl bootstatus $U -b > /dev/null || { echo "$3: did not start" >> shots/build.txt; xcrun simctl shutdown $U; return; }
             limit 30 xcrun simctl status_bar $U override --time 9:41 --batteryState discharging --batteryLevel 100 --cellularMode active --cellularBars 4 --wifiBars 3
             limit 120 xcrun simctl install $U $APP
             if [ "${{ inputs.only }}" = steps ]; then
