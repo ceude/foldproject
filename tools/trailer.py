@@ -59,10 +59,11 @@ def pictures(path, which):
 def plan():
     """For every moment of the film the recording and the number of the picture."""
     c = codes(film("studio")); n = round(HOME * FPS); lost = []; one = []
+    n0 = int(c[(c > 0) & (c <= n)].min()); slow = round(SIZE * FPS) # the recording began late: the lid takes its time instead of standing still
     for i in range(1, n + 1):
-        w = np.flatnonzero(c == i)
+        w = np.flatnonzero(c == (i if i > slow else round(n0 + (i - 1) * (slow - n0) / (slow - 1))))
         if len(w): one.append(int(w[-1]))
-        else: lost.append(i); one.append(one[-1] if one else int(np.flatnonzero(c)[0]))
+        else: lost.append(i); one.append(one[-1])
     print(locale, "studio:", len(c), "recorded,", n - len(lost), "of", n, "found", lost[:12])
     def real(name, start, count):
         c = codes(film(name)); w = np.flatnonzero((c > 0) & (c < 8000)); r = [int(w[min(len(w) - 1, np.searchsorted(np.maximum.accumulate(c[w]), (start + i / FPS) * 60))]) for i in range(count)]
