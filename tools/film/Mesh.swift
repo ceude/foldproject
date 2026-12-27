@@ -22,6 +22,16 @@ public enum Mesh {
         ("drawer", BoxSpec(.drawer, 98, 142, 32), Art(.navy, .stars, .sun), 120),
         ("round", BoxSpec(.round, 84, 0, 40, lid: 20), Art(.sun, .waves, .white), 120),
     ]
+    /// Seven boxes, each of them from one sheet of paper (A4 or Letter).
+    public static let diy: [(name: String, spec: BoxSpec, art: Art, moments: Int)] = [
+        ("gift", BoxSpec(.gift, 88, 64, 36, lid: 21), Art(.blush, .dots, .white), 240),
+        ("pillow", BoxSpec(.pillow, 74, 28, 122), Art(.navy, .stars, .sun), 240),
+        ("popcorn", BoxSpec(.popcorn, 46, 46, 72, lid: 13), Art(.white, .stripes, .rose), 240),
+        ("pyramid", BoxSpec(.pyramid, 60, 0, 62, count: 4), Art(.mint, .waves, .white), 240),
+        ("cracker", BoxSpec(.cracker, 42, 0, 104), Art(.sun, .dots, .white), 240),
+        ("milk", BoxSpec(.milk, 52, 52, 62), Art(.sky, .dots, .white), 240),
+        ("house", BoxSpec(.house, 60, 50, 42, lid: 29, window: .heart), Art(.white, .hearts, .rose), 240),
+    ]
     /// Where a panel is, from its corners: the origin of the flat sheet, its two directions and the inside.
     static func frame(_ flat: [V2], _ at: [V3]) -> [V3] {
         let i = flat.indices.dropFirst(2).max { abs((flat[1] - flat[0]).cross(flat[$0] - flat[0])) < abs((flat[1] - flat[0]).cross(flat[$1] - flat[0])) }!
@@ -36,7 +46,7 @@ public enum Mesh {
         let rig = Rig(Drafter.build(spec)), scale = Photo.motifScale(rig), stock = spec.stock
         let pieces: [[String: Any]] = rig.pieces.map { p in
             let panels: [[String: Any]] = p.panels.map { q in
-                ["poly": q.poly.map(pt), "holes": q.holes.map { $0.map(pt) }, "layer": q.layer * Panel.pile, "parent": q.parent, "hinge": [pt(q.hinge.0), pt(q.hinge.1)], "soft": q.soft, "folds": q.angle != 0 || !q.track.isEmpty]
+                ["poly": q.poly.map(pt), "holes": q.holes.map { $0.map(pt) }, "layer": q.layer * Panel.pile, "parent": q.parent, "hinge": [pt(q.hinge.0), pt(q.hinge.1)], "soft": q.soft, "part": "\(q.part)", "folds": q.angle != 0 || !q.track.isEmpty]
             }
             let b = p.bounds, s = art.shapes(over: b, scale: scale)
             return ["name": p.name, "panels": panels, "box": [b.min.x, b.min.y, b.max.x, b.max.y], "solid": s.solid.map { $0.map(pt) }, "faint": s.soft.map { $0.map(pt) }]
