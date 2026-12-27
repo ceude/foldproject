@@ -89,7 +89,7 @@ public struct Font: Sendable, Hashable {
 }
 
 public struct Animation: Sendable { public static func timingCurve(_ a: Double, _ b: Double, _ c: Double, _ d: Double, duration: Double = 0.35) -> Animation { .easeInOut(duration: duration) };
-    public static func spring(response: Double = 0.5, dampingFraction: Double = 0.8, blendDuration: Double = 0) -> Animation { Animation() }
+    public static func spring(_ s: Spring) -> Animation { .init() }; public static func spring(response: Double = 0.5, dampingFraction: Double = 0.8, blendDuration: Double = 0) -> Animation { Animation() }
     public static func easeInOut(duration: Double) -> Animation { Animation() }; public static func easeOut(duration: Double) -> Animation { Animation() }; public static func linear(duration: Double) -> Animation { Animation() }
     public static let `default` = Animation(), snappy = Animation(), smooth = Animation(), easeInOut = Animation(), easeOut = Animation()
     public func delay(_ d: Double) -> Animation { self } }
@@ -140,3 +140,5 @@ public struct Path: Shape, Equatable {
 }
 func num(_ v: CGFloat) -> String { let r = (Double(v) * 100).rounded() / 100; return r == r.rounded() && abs(r) < 1e9 ? "\(Int(r))" : (r.isFinite ? "\(r)" : "0") }
 public enum RoundedCornerStyle: Sendable { case circular, continuous }
+
+public struct Spring: Sendable { public init(response: Double, dampingRatio: Double) {} }

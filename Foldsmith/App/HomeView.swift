@@ -63,14 +63,15 @@ struct HomeView: View {
         return []
         #endif
     }
-    /// Taps on shelves by itself, one after the other, for a film of it: -tap gift,gift,paper
+    /// Taps on shelves by itself, one after the other, for a film of it: -tap gift,gift,paper -pace 3
     private func rehearse(_ high: CGFloat) {
         #if DEBUG
         let taps = (UserDefaults.standard.string(forKey: "tap") ?? "").split(separator: ",").compactMap { Shelf(rawValue: String($0)) }
         if taps.isEmpty { return }
+        let pace = UserDefaults.standard.double(forKey: "pace")
         Task { @MainActor in
             while !curtain.up { try? await Task.sleep(for: .milliseconds(100)) }
-            for s in taps { try? await Task.sleep(for: .seconds(ProcessInfo.processInfo.arguments.contains("-opened") ? 0.4 : 3)); mark("tap \(s.rawValue)"); move(s, moved.contains(s) ? nil : high) }
+            for s in taps { try? await Task.sleep(for: .seconds(pace > 0 ? pace : 3)); mark("tap \(s.rawValue)"); move(s, moved.contains(s) ? nil : high) }
         }
         #endif
     }

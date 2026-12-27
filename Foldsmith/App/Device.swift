@@ -151,23 +151,35 @@ final class Projector: UIView {
 }
 
 /// Where the sheets on the home screen begin. SwiftUI's own way of scrolling to a view finds none of them there, so the page is moved by its scroll view.
-@MainActor final class Posts {
+@MainActor final class Posts: NSObject {
     private struct Held { weak var view: UIView? }
     private var held: [Shelf: Held] = [:]
+    private weak var post: UIView?
+    private weak var page: UIScrollView?
+    private var link: CADisplayLink?
+    private var high: CGFloat = 0, from: CGFloat = 0, last: CGFloat = 0, began = 0.0, still = 0, calm = false
     func set(_ v: UIView, _ s: Shelf) { held[s] = Held(view: v) }
-    /// Moves the page until this sheet begins so far below the top of the screen, as fast as the sheets slide (Theme.slide).
+    /// Moves the page until this sheet begins so far below the top of the screen, as fast as the sheets slide.
     func raise(_ s: Shelf, to high: CGFloat, calm: Bool) {
-        guard let v = held[s]?.view else { return }
-        var up = v.superview
+        stop(); post = held[s]?.view
+        var up = post?.superview
         while let u = up, !(u is UIScrollView) { up = u.superview }
-        guard let page = up as? UIScrollView, !page.isTracking else { return }
-        let y = max(0, v.convert(CGPoint.zero, to: page).y - high)
-        if calm { page.contentOffset.y = y; return }
-        UIView.animate(springDuration: 0.52, bounce: 0.06, options: .allowUserInteraction) { page.contentOffset.y = y } completion: { _ in
-            // a page that ends sooner goes no further than its end
-            let end = max(0, page.contentSize.height + page.adjustedContentInset.bottom - page.bounds.height)
-            if page.contentOffset.y > end + 1, !page.isTracking, !page.isDecelerating { page.setContentOffset(CGPoint(x: 0, y: end), animated: true) }
-        }
+        page = up as? UIScrollView
+        guard let page else { return }
+        self.high = high; self.calm = calm; from = page.contentOffset.y; last = .infinity; began = CACurrentMediaTime(); still = 0
+        let l = CADisplayLink(target: self, selector: #selector(step)); l.add(to: .main, forMode: .common); link = l
+    }
+    private func stop() { link?.invalidate(); link = nil }
+    /// The sheet may be on its way itself, because one above it opens or the page has only just come up. So its place is looked up for every picture, until it rests.
+    @objc private func step(_ l: CADisplayLink) {
+        guard let post, let page, post.window != nil, !page.isTracking else { stop(); return }
+        let t: Double = l.targetTimestamp - began, p: Double = calm ? 1 : Theme.slider.value(target: 1.0, time: max(0, t))
+        let end: CGFloat = max(0, page.contentSize.height + page.adjustedContentInset.bottom - page.bounds.height)
+        let to: CGFloat = min(end, max(0, post.convert(CGPoint.zero, to: page).y - high))
+        still = abs(to - last) < 0.5 ? still + 1 : 0; last = to
+        let done: Bool = (t > 0.7 && still > 5) || t > 3
+        page.contentOffset.y = done ? to : from + (to - from) * CGFloat(p)
+        if done { stop(); mark("sheet at \(Int((post.convert(CGPoint.zero, to: nil).y - high).rounded()))") }
     }
 }
 struct Post: UIViewRepresentable {

@@ -71,7 +71,10 @@ jobs:
               xcrun simctl io $U recordVideo --codec h264 --force shots/shelves-$3.mp4 > /dev/null 2>&1 & V=$!
               sleep 3; limit 90 xcrun simctl launch --console-pty $U $ID -tap gift,gift,food,paper,party < /dev/null >> shots/build.txt 2>&1 & sleep $((14 + 12 * SLOW))
               limit 30 xcrun simctl io $U screenshot shots/shelves-$3.png < /dev/null > /dev/null 2>&1
-              kill -INT $V; sleep 8; kill -9 $V 2> /dev/null; xcrun simctl shutdown $U; return
+              kill -INT $V; sleep 8; kill -9 $V 2> /dev/null; limit 20 xcrun simctl terminate $U $ID
+              # the same in a hurry: a tap while the page still comes up, and one while the sheet before it still opens
+              limit 60 xcrun simctl launch --console-pty $U $ID -opened YES -tap gift,food,paper -pace 0.25 < /dev/null >> shots/build.txt 2>&1 & sleep $((8 + 6 * SLOW))
+              limit 30 xcrun simctl io $U screenshot shots/hurry-$3.png < /dev/null > /dev/null 2>&1; xcrun simctl shutdown $U; return
             fi
             opening $3
             [ "${{ inputs.only }}" = opening ] && { xcrun simctl shutdown $U; return; }
