@@ -11,7 +11,7 @@ struct HomeView: View {
     /// The shelves somebody has opened, or closed where they are open from the start.
     @State private var moved: Set<Shelf> = HomeView.first
     @State private var touched: Set<Shelf> = []
-    /// The opening picture has left the top of the screen.
+    /// The boxes have left the top of the screen, and the question that stands below them reaches the clock.
     @State private var past = false
     @State private var posts = Posts()
 
@@ -104,7 +104,7 @@ struct HomeView: View {
         .frame(maxWidth: .infinity).frame(height: tall)
         .background(alignment: .top) { TableView(curtain: curtain, screen: screen) }
         .background {
-            GeometryReader { q in Color.clear.onChange(of: q.frame(in: .global).maxY < bar + 10) { _, gone in withAnimation(.easeOut(duration: 0.2)) { past = gone } } }
+            GeometryReader { q in Color.clear.onChange(of: q.frame(in: .global).maxY < bar + 150) { _, gone in withAnimation(.easeOut(duration: 0.2)) { past = gone } } }
         }
     }
 
