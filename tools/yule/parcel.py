@@ -11,12 +11,12 @@ from develop import cover, moving, picture, read
 
 work, name, lang, out = sys.argv[1:5]; K = float(sys.argv[5]) if len(sys.argv) > 5 else 1; STEP = int(sys.argv[6]) if len(sys.argv) > 6 and sys.argv[6].isdigit() else 1
 FPS = 30; W, H = round(1080 * K), round(1920 * K); BEAT = 60 / 112; HALF = BEAT / 2; TR = lang == "tr"
-WHITE, YELLOW, BIG, MID, SMALL, TINY = (255, 252, 245), (255, 206, 92), 134, 104, 58, 34
+WHITE, YELLOW, HUGE, BIG, MID, SMALL, TINY = (255, 252, 245), (255, 206, 92), 216, 134, 104, 58, 34
 say = lambda tr, en: tr if TR else en
 # the shots: picture, first beat, where in the shot it begins (seconds), forwards or backwards, and there no further back than this
 FILMS = {
     "koli": [("hook", 0, 0, 1), ("get", 6, 0, 1), ("cut", 10, 0, 1), ("fold", 14, 0, 1), ("hexcut", 20, 0, 1), ("hex", 21, 0, 1), ("drawercut", 24, 0, 1), ("drawer", 25, 0, 1), ("roundcut", 28, 0, 1), ("round", 29, 0, 1), ("all", 32, 0, 1), ("card", 36, 0, 1), (None, 42.5, 0, 1)],
-    "satis": [("fold", 0, 2.75, -1, 1.78), ("drawer", 5, 1.55, -1, .60), ("plain", 9, 0, 1), ("cut", 14, .3, 1), ("fold", 17.5, 0, 1), ("stars", 23.5, 0, 1), ("all", 28, 0, 1), ("card", 32, 0, 1), (None, 38.5, 0, 1)],
+    "satis": [("fold", 0, 2.75, -1, 1.78), ("hex", 4, 1.55, -1, .80), ("drawer", 8, 1.55, -1, .60), ("plain", 12, 0, 1), ("cut", 19, .3, 1), ("fold", 22.5, 0, 1), ("stars", 28.5, 0, 1), ("all", 33, 0, 1), ("card", 37, 0, 1), (None, 43.5, 0, 1)],
 }[name]
 def end(b): # behind the last words
     return [(b + .3, None, 180, 150, WHITE, "Foldsmith"), (b + .7, None, 374, SMALL, WHITE, say("Her ölçüde kutu şablonu,", "Box templates in any size,")), (b + .8, None, 440, SMALL, WHITE, say("yazdır ya da kes.", "to print or cut.")),
@@ -26,11 +26,13 @@ WORDS = { # from beat, to beat (None: until the picture changes), y, size, colou
              (6, None, 190, BIG, WHITE, say("Şablonu", "Get the")), (6.15, None, 326, BIG, WHITE, say("indir.", "template.")), (10, None, 190, BIG, WHITE, say("Kes.", "Cut.")), (14, 18.35, 190, BIG, WHITE, say("Katla.", "Fold.")), (18.35, 20, 190, BIG, YELLOW, say("Hazır.", "Done.")),
              *[w for b in (20, 24, 28) for w in ((b, b + 1, 190, BIG, WHITE, say("Kes.", "Cut.")), (b + 1, b + 3.2, 190, BIG, WHITE, say("Katla.", "Fold.")), (b + 3.2, b + 4, 190, BIG, YELLOW, say("Hazır.", "Done.")))],
              (32, None, 180, MID, WHITE, say("Aynı hediyeler.", "Same gifts.")), (33.5, None, 296, MID, YELLOW, say("Daha güzel kutular.", "Better boxes.")), *end(36)],
-    "satis": [(0, None, 180, SMALL, YELLOW, say("Kutuyu açmak özel hissettirince", "When opening the box feels special,")), (0, None, 256, MID, WHITE, say("müşterilerin %56'sı", "56% of shoppers")), (0, None, 364, MID, WHITE, say("“yine alırım” diyor.", "would buy again.")),
-              (5, None, 256, MID, WHITE, say("%46'sı “iyi yorum", "46% would leave")), (5.1, None, 364, MID, WHITE, say("yazarım” diyor.", "a positive review.")), (0, 9, 516, TINY, WHITE, say("VistaPrint anketi, ABD, 1.000 kişi, Haziran 2026", "VistaPrint survey, 1,000 U.S. adults, June 2026")),
-              (9, None, 180, MID, WHITE, say("Siz hâlâ", "Still sending")), (9.1, None, 288, MID, WHITE, say("düz kolide mi", "yours in a plain")), (9.2, None, 396, MID, WHITE, say("yolluyorsunuz?", "brown box?")),
-              (14, None, 180, SMALL, YELLOW, say("Çok basit bir yolu var:", "There's an easy way:")), (14, None, 252, BIG, WHITE, say("Kes.", "Cut.")), (17.5, 21.85, 190, BIG, WHITE, say("Katla.", "Fold.")), (21.85, None, 190, BIG, YELLOW, say("Hazır.", "Done.")),
-              (23.5, None, 190, BIG, WHITE, say("Yorumlarınız", "Watch your")), (23.7, None, 326, BIG, WHITE, say("uçsun.", "reviews fly.")), (28, None, 180, MID, WHITE, say("50'den fazla şablon.", "50+ templates.")), (29.5, None, 296, MID, YELLOW, say("İstediğiniz ölçüde.", "Any size you need.")), *end(32)],
+    # one sentence at a time, each of them large: a small line above a large one is not read
+    "satis": [(0, None, 190, BIG, WHITE, say("Kutuyu açmak", "When opening")), (0, None, 326, BIG, WHITE, say("özel", "the box feels")), (0, None, 462, BIG, YELLOW, say("hissettirince…", "special…")),
+              (4, None, 116, HUGE, YELLOW, say("%56'sı", "56%")), (4, None, 348, MID, WHITE, say("“yine alırım”", "of shoppers would")), (4, None, 454, MID, WHITE, say("diyor.", "buy again.")),
+              (8, None, 116, HUGE, YELLOW, say("%46'sı", "46%")), (8, None, 348, MID, WHITE, say("“iyi yorum", "would leave a")), (8, None, 454, MID, WHITE, say("yazarım” diyor.", "positive review.")), (4, 12, 584, TINY, WHITE, say("VistaPrint anketi, ABD, 1.000 kişi, Haziran 2026", "VistaPrint survey, 1,000 U.S. adults, June 2026")),
+              (12, 16.5, 190, BIG, WHITE, say("Siz hâlâ", "Still sending")), (12, 16.5, 326, BIG, WHITE, say("düz kolide mi", "yours in a plain")), (12, 16.5, 462, BIG, WHITE, say("yolluyorsunuz?", "brown box?")),
+              (16.5, None, 190, BIG, YELLOW, say("Çok basit", "There's an")), (16.5, None, 326, BIG, YELLOW, say("bir yolu var.", "easy way.")), (19, None, 190, BIG, WHITE, say("Kes.", "Cut.")), (22.5, 26.85, 190, BIG, WHITE, say("Katla.", "Fold.")), (26.85, None, 190, BIG, YELLOW, say("Hazır.", "Done.")),
+              (28.5, None, 190, BIG, WHITE, say("Yorumlarınız", "Watch your")), (28.7, None, 326, BIG, WHITE, say("uçsun.", "reviews fly.")), (33, None, 190, BIG, WHITE, say("50'den fazla şablon.", "50+ templates.")), (34.5, None, 326, BIG, YELLOW, say("İstediğiniz ölçüde.", "Any size you need.")), *end(37)],
 }[name]
 CUTS = [(n, b * BEAT, a, w) for n, b, a, w, *_ in FILMS]; LEAST = {b * BEAT: r[0] for n, b, a, w, *r in FILMS if r}; END = CUTS[-1][1]; N = int(END * FPS); STOPS = {"get": -.15, "cut": -.1, "hexcut": -.1, "drawercut": -.1, "roundcut": -.1}
 part = lambda t, a, b: min(1, max(0, (t - a) / (b - a)))
@@ -70,7 +72,7 @@ def score(path):
     at = {}
     for q, b, a, w in CUTS[:-1]: at.setdefault(q, []).append(b)
     if name == "koli": T.bed(BEAT, n, [(0, "b"), (6, "pbs"), (10, "pbsk"), (14, "pbskc"), (32, "pbsc"), (36, "pbskc"), (40, "p")], 60, .85)
-    else: T.bed(BEAT, n, [(0, "ps"), (5, "pbs"), (9, "b"), (14, "pbsk"), (17, "pbskc"), (32, "pbskc"), (36, "p")], 60, .85)
+    else: T.bed(BEAT, n, [(0, "ps"), (4, "pbs"), (12, "b"), (19, "pbsk"), (22, "pbskc"), (37, "pbskc"), (41, "p")], 60, .85)
     for q in ("hook", "plain"):
         for b in at.get(q, []): T.put(b + .02, s.swish(.2, 200, 900, .2)); T.put(b + .22, s.thud(1.25, 62)); T.put(b + .225, s.knock(.9, 105)); T.put(b + .38, s.knock(.35, 130))
     if name == "koli": T.put(1.18, s.paper(.16, .3)); T.put(1.2, s.knock(.16, 500))
@@ -81,7 +83,8 @@ def score(path):
         if q == "fold" and w > 0: T.put(b + .15, s.paper(1.55, .5)); T.put(b + 1.8, s.swish(.6, 250, 1800, .24)); T.put(b + 2.40, s.thud(.95, 86)); T.put(b + 2.42, s.pluck(84, .3)); T.put(b + 2.5, s.pluck(88, .24))
         if q == "fold" and w < 0: T.put(b + .25, s.swish(.7, 300, 2200, .26)); T.put(b + .9, s.pluck(84, .28)); T.put(b + .98, s.pluck(88, .22))
         if q == "drawer" and w < 0: T.put(b + .2, s.swish(.75, 500, 4200, .26)); T.put(b + .85, s.pluck(86, .26)); T.put(b + .93, s.pluck(91, .2))
-        if q in ("hex", "round"): T.put(b + .02, s.paper(.75, .45)); T.put(b + .8, s.swish(.42, 250, 1800, .2)); T.put(b + 1.20, s.thud(.85, 92)); T.put(b + 1.22, s.pluck(86 if q == "hex" else 91, .28))
+        if q in ("hex", "round") and w < 0: T.put(b + .1, s.swish(.6, 300, 2200, .26)); T.put(b + .6, s.pluck(86, .27)); T.put(b + .68, s.pluck(90, .21))
+        if q in ("hex", "round") and w > 0: T.put(b + .02, s.paper(.75, .45)); T.put(b + .8, s.swish(.42, 250, 1800, .2)); T.put(b + 1.20, s.thud(.85, 92)); T.put(b + 1.22, s.pluck(86 if q == "hex" else 91, .28))
         if q == "drawer" and w > 0: T.put(b + .02, s.paper(.6, .45)); T.put(b + .6, s.swish(.6, 500, 4200, .26)); T.put(b + 1.20, s.knock(.6, 170)); T.put(b + 1.22, s.pluck(88, .28))
         if q == "stars":
             for i in range(5): T.put(b + .60 + .20 * i, s.pluck((84, 86, 88, 91, 96)[i], .32, .9), .5 - .25 * i); T.put(b + .10 + .20 * i, s.swish(.4, 1500, 8000, .08))
