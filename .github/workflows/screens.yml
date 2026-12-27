@@ -43,17 +43,17 @@ jobs:
           SLOW=1; [ $(uname -m) = x86_64 ] && SLOW=2
           # scenes <device type> <list of scenes> <name>
           limit() { perl -e 'alarm shift; exec @ARGV' "$@"; }
-          # start <seconds>: starts the app with its log and leaves it that long once it is there, however slow the machine is
+          # start <seconds> [arguments]: starts the app with its log and leaves it that long once it is there, however slow the machine is
           start() {
             perl -MTime::HiRes=time -e 'printf "MARK %.3f launch\n", time'; : > app.log
-            limit 150 xcrun simctl launch --console-pty $U $ID < /dev/null > app.log 2>&1 & A=$!
+            N=$1; shift; limit 150 xcrun simctl launch --console-pty $U $ID "$@" < /dev/null > app.log 2>&1 & A=$!
             for i in $(seq 1 120); do grep -q MARK app.log && break; sleep 1; done
-            sleep $1; grep MARK app.log || echo "MARK 0 did not start"; xcrun simctl terminate $U $ID > /dev/null 2>&1; kill $A 2> /dev/null
+            sleep $N; grep MARK app.log || echo "MARK 0 did not start"; xcrun simctl terminate $U $ID > /dev/null 2>&1; kill $A 2> /dev/null
           }
-          # the opening as a film: the first time in full, then the short greeting
+          # the opening as a film: the first time in full, then the short greeting, and that again for somebody who has bought the app
           opening() {
             xcrun simctl io $U recordVideo --codec h264 --force shots/opening-$1.mp4 > /dev/null 2>&1 & V=$!
-            sleep 4; { start $((9 * SLOW)); sleep 2; start $((7 * SLOW)); } | tr -d '\r' | awk '$3=="launch"{t=$2} {printf "%6.2f ", $2-t; $1="";$2="";print}' >> shots/build.txt
+            sleep 4; { start $((9 * SLOW)); sleep 2; start $((7 * SLOW)); sleep 2; start $((7 * SLOW)) -owner YES; } | tr -d '\r' | awk '$3=="launch"{t=$2} {printf "%6.2f ", $2-t; $1="";$2="";print}' >> shots/build.txt
             kill -INT $V; for i in 1 2 3 4 5 6 7 8; do kill -0 $V 2> /dev/null || break; sleep 2; done; kill -9 $V 2> /dev/null
           }
           scenes() {
@@ -69,7 +69,7 @@ jobs:
             if [ "${{ inputs.only }}" = shelves ]; then
               limit 60 xcrun simctl launch $U $ID < /dev/null > /dev/null || echo "$3: first launch failed" >> shots/build.txt; sleep $((8 * SLOW)); limit 20 xcrun simctl terminate $U $ID
               xcrun simctl io $U recordVideo --codec h264 --force shots/shelves-$3.mp4 > /dev/null 2>&1 & V=$!
-              sleep 3; limit 90 xcrun simctl launch --console-pty $U $ID -tap gift,gift,food,paper,party < /dev/null >> shots/build.txt 2>&1 & sleep $((14 + 12 * SLOW))
+              sleep 3; limit 90 xcrun simctl launch --console-pty $U $ID -owner YES -tap gift,gift,food,paper,party,home,home < /dev/null >> shots/build.txt 2>&1 & sleep $((22 + 12 * SLOW))
               limit 30 xcrun simctl io $U screenshot shots/shelves-$3.png < /dev/null > /dev/null 2>&1
               kill -INT $V; sleep 8; kill -9 $V 2> /dev/null; limit 20 xcrun simctl terminate $U $ID; echo "$3: filmed" >> shots/build.txt
               # the same in a hurry: a tap while the page still comes up, and one while the sheet before it still opens

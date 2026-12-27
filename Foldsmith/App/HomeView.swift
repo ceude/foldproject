@@ -80,7 +80,8 @@ struct HomeView: View {
     private func open(_ f: Fit) { open(Project(spec: f.spec, art: Catalog.art(f.style))) }
     private func drop(_ b: Project) { withAnimation(Theme.spring) { library.boxes.removeAll { $0.id == b.id } } }
     private var beyond: some View {
-        let foot: Color = shop.unlocked ? Card.of(Shelf.allCases.last ?? .paper).color : Theme.mat
+        // the opening is still coming up over it: until it is over nothing but the table may show through
+        let foot: Color = shop.unlocked && curtain.over ? Card.of(Shelf.allCases.last ?? .paper).color : Theme.mat
         return VStack(spacing: 0) { Theme.mat; foot }
     }
 
@@ -120,9 +121,9 @@ struct HomeView: View {
     }
 
     private func shelf(_ s: Shelf, _ wide: CGFloat) -> some View {
-        let folds = ShelfView.folds(s), shown = !folds || ShelfView.wide(wide) != moved.contains(s), n: Int = ShelfView.boxes(s).count
+        let shown = ShelfView.wide(wide) != moved.contains(s), n: Int = ShelfView.boxes(s).count
         let turn: () -> Void = { move(s, opens: !shown) }
-        return CardSheet(title: loc("shelf." + s.rawValue), card: Card.of(s), count: n, open: shown, toggle: folds ? turn : nil) {
+        return CardSheet(title: loc("shelf." + s.rawValue), card: Card.of(s), count: n, open: shown, toggle: turn) {
             ShelfView(shelf: s, width: wide, mirrored: (Shelf.allCases.firstIndex(of: s) ?? 0) % 2 == 1, open: shown, whole: shown || touched.contains(s), toggle: turn) { open(Catalog.fresh($0)) }
         }
     }
@@ -310,10 +311,8 @@ struct ShelfView: View {
         let lines: Int = (left + most - 1) / most
         return (0..<lines).map { (i: Int) -> Int in left / lines + (i < left % lines ? 1 : 0) }
     }
-    /// Every sheet can be covered by the next one; nothing lies on the last.
-    static func folds(_ s: Shelf) -> Bool { s != Shelf.allCases.last }
-    /// How much can be seen while the next sheet lies on it. Its tab takes the lower part.
-    static func peek(_ w: CGFloat) -> CGFloat { Card.tab + (wide(w) ? 174 : 120) }
+    /// How much is left of a closed sheet. The tab of the next one takes the lower part; nothing lies on the last.
+    private var peek: CGFloat { (shelf == Shelf.allCases.last ? 18 : Card.tab) + (Self.wide(width) ? 174 : 120) }
     /// Where a box stands in the window: half of them at the back, the others in the gaps in front.
     struct Spot: Sendable { var x: CGFloat, foot: CGFloat, room: CGSize }
     static let window = "window"
@@ -353,20 +352,16 @@ struct ShelfView: View {
         let all: [StyleID] = Self.boxes(shelf), side: Int = Self.beside(all.count, width), rows: [Int] = Self.rows(all.count, width)
         let from: Int = side > 0 ? side + 1 : 0
         VStack(spacing: 0) {
-            if Self.folds(shelf) {
-                Drape(open: open, peek: Self.peek(width)) {
-                    VStack(spacing: 0) {
-                        if side > 0 { lead(all[0], Array(all[1...side])) }
-                        ForEach(whole ? Array(rows.indices) : [0], id: \.self) { r in row(all, rows, r, from) }
-                    }
+            Drape(open: open, peek: peek) {
+                VStack(spacing: 0) {
+                    if side > 0 { lead(all[0], Array(all[1...side])) }
+                    // the window needs the first six
+                    ForEach(whole ? Array(rows.indices) : Array(rows.indices.prefix(side > 0 ? 1 : 2)), id: \.self) { r in row(all, rows, r, from) }
                 }
-                .coordinateSpace(.named(Self.window))
-                .allowsHitTesting(open).accessibilityHidden(!open)
-                .overlay { if !open { Color.clear.contentShape(Rectangle()).onTapGesture(perform: toggle).accessibilityHidden(true) } }
-            } else {
-                if side > 0 { lead(all[0], Array(all[1...side])) }
-                ForEach(rows.indices, id: \.self) { r in row(all, rows, r, from) }
             }
+            .coordinateSpace(.named(Self.window))
+            .allowsHitTesting(open).accessibilityHidden(!open)
+            .overlay { if !open { Color.clear.contentShape(Rectangle()).onTapGesture(perform: toggle).accessibilityHidden(true) } }
         }
     }
     private func lead(_ first: StyleID, _ others: [StyleID]) -> some View {
