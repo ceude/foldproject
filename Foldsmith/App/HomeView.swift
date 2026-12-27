@@ -469,21 +469,26 @@ struct OwnShelf: View {
         return ShelfView.Seat(k: k, row: r, x: width / CGFloat(columns) * (CGFloat(c) + 0.5) + out * CGFloat(r))
     }
     var body: some View {
-        let n: Int = min(ShelfView.most(width), boxes.count), lines: Int = ((whole ? boxes.count : n) + columns - 1) / columns
+        let n: Int = min(ShelfView.most(width), boxes.count), front: Int = (n + columns - 1) / columns, lines: Int = whole ? (boxes.count + columns - 1) / columns : front
         Drape(open: open, peek: Card.tab + (ShelfView.wide(width) ? 174 : 120)) {
-            // each has a picture of its own to be taken: only those that come into sight are
-            LazyVStack(alignment: .leading, spacing: 0) {
-                ForEach(0..<lines, id: \.self) { r in
-                    HStack(alignment: .top, spacing: 0) {
-                        ForEach(boxes[(r * columns)..<min(boxes.count, (r + 1) * columns)]) { b in box(b, n) }
-                    }
-                }
+            VStack(alignment: .leading, spacing: 0) {
+                // The boxes in the window are always there: their rows are lower than the closed window, where a lazy stack would leave them out.
+                rows(0..<front, n)
+                // Each has a picture of its own to be taken: of the others, only those that come into sight are.
+                if lines > front { LazyVStack(alignment: .leading, spacing: 0) { rows(front..<lines, n) } }
             }
             .padding(.top, 14)
         }
         .coordinateSpace(.named(ShelfView.window))
         .allowsHitTesting(open).accessibilityHidden(!open)
         .overlay { if !open { Color.clear.contentShape(Rectangle()).onTapGesture(perform: toggle).accessibilityHidden(true) } }
+    }
+    private func rows(_ r: Range<Int>, _ n: Int) -> some View {
+        ForEach(r, id: \.self) { r in
+            HStack(alignment: .top, spacing: 0) {
+                ForEach(boxes[min(boxes.count, r * columns)..<min(boxes.count, (r + 1) * columns)]) { b in box(b, n) }
+            }
+        }
     }
     private func box(_ b: Project, _ n: Int) -> some View {
         let k: Int = boxes.firstIndex { $0.id == b.id } ?? 0, spot: ShelfView.Spot? = open || k >= n ? nil : ShelfView.spot(k, (0..<n).map(seat), width, false)
