@@ -100,13 +100,14 @@ def cookies():
     man = body[::-1][:-1] + [body[0]]; man = [(0, -.020), (.010, -.039), (.022, -.034), (.012, -.012), (.011, .000), (.029, .002), (.028, .013), (.008, .015)] + m[0:] + [(-.008, .015), (-.028, .013), (-.029, .002), (-.011, .000), (-.012, -.012), (-.022, -.034), (-.010, -.039)]
     make(man, [([(-.0045, .0235), (-.002, .0215), (.002, .0215), (.0045, .0235)], False), ([(.0235, .012), (.0225, .003)], False), ([(-.0235, .012), (-.0225, .003)], False), ([(.0165, -.0285), (.010, -.0315)], False), ([(-.0165, -.0285), (-.010, -.0315)], False)], [(-.0035, .0305), (.0035, .0305), (0, .009), (0, .001), (0, -.007)])
     return out
+SCENT = ["winter", "orange + clove"]
 def candle(at, r=.033, h=.074):
     top = bpy.data.objects.new("candle", None); link(top); top.location = at; cup = Mat("clay", Roughness=.38, Coat_Weight=.4); n = cup.n("TexNoise", Vector=cup.n("TexCoord", 3), Scale=700.0, Detail=2.0); cup.set(cup.b, "Base_Color", cup.ramp(n, (.60, (.74, .68, .58)), (.68, (.30, .22, .16)))); w = Mat("wax", Base_Color=(.88, .74, .52, 1), Roughness=.45, Subsurface_Weight=.5, Subsurface_Radius=(.012, .007, .004), Subsurface_Scale=1.0).m
     for m, q in ((lathe([(0, .0005), (r - .004, .0005), (r - .001, .002), (r, .006), (r, h - .002), (r - .001, h), (r - .0028, h - .0006), (r - .0034, h - .003), (r - .0034, .006), (0, .006)], 72), cup.m), (lathe([(0, h - .0125), (r * .3, h - .0128), (r - .006, h - .012), (r - .0036, h - .0112)], 64), w), (tube([(0, 0, h - .014), (.0004, 0, h - .006), (.0016, .0004, h - .0015)], .0009, 7), paint("wick", (.60, .52, .40), .9))): obj("candle", m, q).parent = top
     # a paper label, a third of the way round
     lab = Mat("label", Roughness=.7); from PIL import Image, ImageDraw, ImageFont
     im = Image.new("RGB", (760, 420), (238, 228, 208)); d = ImageDraw.Draw(im); F = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../Foldsmith/Fonts/FunnelDisplay-Medium.ttf"); a, b = ImageFont.truetype(F, 128), ImageFont.truetype(F, 50); ink = (60, 38, 24); d.rectangle((16, 16, 743, 403), outline=ink, width=5)
-    for t, y, ft in (("winter", 82, a), ("orange + clove", 262, b)): d.text((380 - d.textlength(t, font=ft) / 2, y), t, font=ft, fill=ink)
+    for t, y, ft in ((SCENT[0], 82, a), (SCENT[1], 262, b)): d.text((380 - d.textlength(t, font=ft) / 2, y), t, font=ft, fill=ink)
     px = np.asarray(im.convert("RGBA"), np.float32)[::-1] / 255; g = bpy.data.images.new("label", *im.size); g.pixels.foreach_set(np.ascontiguousarray(px).ravel()); g.pack(); lab.set(lab.b, "Base_Color", lab.n("TexImage", 0, {"image": g}, Vector=lab.n("UVMap"))); N = 40; wide = 1.55
     v = [((r + .00025) * math.sin(wide * (i / N - .5)), -(r + .00025) * math.cos(wide * (i / N - .5)), z) for i in range(N + 1) for z in (.022, .022 + r * wide * 420 / 760)]; fs = [(2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1) for i in range(N)]; m = mesh("label", v, fs); m.uv_layers.new(name="UVMap").data.foreach_set("uv", np.array([(i // 2 / N, i % 2) for ff in fs for i in ff], np.float32).ravel()); obj("label", m, lab.m, smooth=True).parent = top; return top
 def ring(at, r=.0088):

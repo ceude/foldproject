@@ -2,10 +2,12 @@
 The work folder holds mesh/ from `foldtool mesh <folder> parcel` and ui-en.png, ui-tr.png, a picture of the app with the free gift box."""
 from shots import *
 from PIL import Image, ImageDraw, ImageFont
+import room
 from shapely.geometry import Polygon, box as rect
 from shapely.ops import unary_union
 import shapely
 FONT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../Foldsmith/Fonts/FunnelDisplay-Medium.ttf")
+room.SCENT[:] = "linen", "sage + salt"
 LANG = os.environ.get("LANG_OF_FILM", "en")
 
 def texture(name, im):
@@ -92,7 +94,7 @@ def baked(o):
 def perfume():
     """A small bottle that lies on its back."""
     glass = paint("glass", (.96, .98, .97), 0.02, Alpha=.10, Coat_Weight=1.0, Coat_Roughness=0.0, Specular_IOR_Level=1.0); juice = paint("perfume", (.80, .30, .055), .12, Subsurface_Weight=.5, Subsurface_Radius=(.012, .006, .002), Coat_Weight=.6); cap = paint("cap gold", (.86, .62, .34), .22, Metallic=1.0); w, h, d = .046, .050, .021
-    b = obj("bottle", slab(w, h, d, .0055, 5), glass, smooth=True); i = obj("juice", slab(w - .008, h - .013, d - .008, .0035, 4), juice, (0, -.0028, .004), smooth=True); n = obj("neck", slab(.013, .008, .013, .002, 3), cap, (0, h / 2 + .0036, (d - .013) / 2), smooth=True); c = lathe([(0, 0), (.0090, 0), (.0096, .0006), (.0096, .0152), (.0088, .0160), (0, .0160)], 48); c.transform(Matrix.Rotation(-math.pi / 2, 4, "X"))
+    b = obj("bottle", slab(w, h, d, .0055, 5), glass, smooth=True); i = obj("juice", slab(w - .006, h - .012, d - .0045, .0035, 4), juice, (0, -.0028, .0036), smooth=True); n = obj("neck", slab(.013, .008, .013, .002, 3), cap, (0, h / 2 + .0036, (d - .013) / 2), smooth=True); c = lathe([(0, 0), (.0090, 0), (.0096, .0006), (.0096, .0152), (.0088, .0160), (0, .0160)], 48); c.transform(Matrix.Rotation(-math.pi / 2, 4, "X"))
     k = obj("cap", c, cap, (0, h / 2 + .0076, d / 2)); im = Image.new("RGB", (420, 420), (240, 232, 216)); q = ImageDraw.Draw(im); q.rectangle((14, 14, 405, 405), outline=(40, 32, 26), width=4); a, s = ImageFont.truetype(FONT, 132), ImageFont.truetype(FONT, 44)
     for t, y, ft in (("fig", 92, a), ("+ cedar", 268, s)): q.text((210 - q.textlength(t, font=ft) / 2, y), t, font=ft, fill=(40, 32, 26))
     l = Mat("scent label", Roughness=.7); l.set(l.b, "Base_Color", l.n("TexImage", 0, {"image": texture("scent", im)}, Vector=l.n("UVMap"))); e = .0125; m = mesh("scent label", [(-e, -e, 0), (e, -e, 0), (e, e, 0), (-e, e, 0)], [(0, 1, 2, 3)]); m.uv_layers.new(name="UVMap").data.foreach_set("uv", [0, 0, 1, 0, 1, 1, 0, 1])
@@ -206,7 +208,7 @@ class Table(Shot):
     def hook_(self): vase((-.40, .47, 0)); self.cam((.02, -1.02, .56), (0, .06, .135), 38, 5.6, (0, -.1, .1))
     def plain(self): self.parcel = carton(); self.move(self.parcel); self.hook_()
     def get(self):
-        self.box("gift", False); b = self.boxes["gift"]; self.page = Page(b, (210, 297), {0: (105, 210, 0), 1: (105, 74, 0)}); b.show(False); self.sheet = group("sheet", self.page.rest, *self.page.net); p = phone(f"{work}/ui-{LANG}.png"); p.location = (-.108, .045, .0008); p.rotation_euler = (0, 0, math.radians(8)); self.move(self.sheet); vase((-.27, .47, 0)); self.cam((.010, -.56, .42), (0, .26, 0), 40, 5.6, (0, .04, 0))
+        self.box("gift", False); b = self.boxes["gift"]; self.page = Page(b, (210, 297), {0: (105, 210, 0), 1: (105, 74, 0)}); b.show(False); self.sheet = group("sheet", self.page.rest, *self.page.net); p = phone(f"{work}/ui-{LANG}.png"); p.location = (-.054, -.050, .0008); p.rotation_euler = (0, 0, math.radians(7)); self.move(self.sheet); vase((-.27, .47, 0)); self.cam((.010, -.47, .37), (.012, .160, 0), 40, 5.6, (0, .02, 0))
     def cut(self):
         self.box("gift", False); b = self.boxes["gift"]; self.page = Page(b, (210, 297), {0: (105, 210, 0), 1: (105, 74, 0)}); b.show(False); self.mat = mat((0, .07, 0), .44, .36); self.sheet = group("sheet", *self.page.net); self.waste = group("waste", self.page.rest); self.line = Cut(self.page.way(0)); self.line.o.parent = self.sheet; self.knife = knife(); self.move(self.waste, self.knife, self.line.o); vase((-.30, .50, 0)); self.cam((.03, -.42, .36), (.0, .235, 0), 42, 4.0, (0, .07, 0))
     def packed(self, n, turn, d=.44, up=.215, to=.052):
@@ -225,17 +227,17 @@ class Table(Shot):
     PLACES = {"gift": ((-.030, -.055, 0), -22), "hex": ((.085, .045, 0), 10), "drawer": ((-.085, .060, 0), 24), "round": ((.075, -.075, 0), 0)}
     def all(self):
         for n, p in self.PLACES.items(): self.box(n, False); self.boxes[n].place(*p)
-        vase((-.27, .45, 0)); self.near(.50, .27, .050)
-    def card(self): self.all(); self.near(.52, .22, .085, 40, 2.4)
+        vase((-.27, .45, 0)); self.near(.55, .29, .050)
+    def card(self): self.all(); self.near(.56, .235, .088, 40, 2.4)
     def stars(self):
-        self.b = self.box("gift", False); self.turn = -24; self.gift = self.goods("gift"); self.b.show(False, [1]); vase((-.27, .45, 0)); self.near(.365, .21, .062); M = self.b.place((0, 0, 0), self.turn); self.gift.matrix_world = Matrix.Translation((0, 0, .0006)) @ Matrix.Rotation(math.radians(self.turn), 4, "Z"); gold = Mat("gold paper", Base_Color=(.90, .58, .16, 1), Metallic=.9, Roughness=.30); gold.bump(gold.n("TexNoise", Vector=gold.n("TexCoord", 3), Scale=600.0), .2, .0002); self.stars_ = []
-        for i in range(5): o = obj("star", biscuit(star2(.0165, .5), .0011, .0002), gold.m); self.stars_.append(o)
+        self.b = self.box("gift", False); self.turn = -24; self.gift = self.goods("gift"); self.b.show(False, [1]); vase((-.27, .45, 0)); self.near(.365, .21, .062); M = self.b.place((0, 0, 0), self.turn); self.gift.matrix_world = Matrix.Translation((0, 0, .0006)) @ Matrix.Rotation(math.radians(self.turn), 4, "Z"); gold = Mat("gold paper", Base_Color=(.98, .60, .085, 1), Metallic=.35, Roughness=.34); gold.bump(gold.n("TexNoise", Vector=gold.n("TexCoord", 3), Scale=600.0), .2, .0002); self.stars_ = []
+        for i in range(5): o = obj("star", biscuit(star2(.0128, .5), .0010, .0002), gold.m); self.stars_.append(o)
         self.move(*self.stars_)
     def pose(self, t):
         n = self.name
         if n in ("hook", "plain"):
-            # it falls from 30 cm, tips over one edge, and lies; the bow comes after it
-            z = FALL(t, -.02, .30); hit = math.sqrt(.30 / 4.9) - .02; r = 0
+            # it falls the last 12 cm, tips over one edge, and lies; the bow comes after it
+            z = FALL(t, 0, .12); hit = math.sqrt(.12 / 4.9); r = 0
             if z < 0: u = t - hit; z = 0; r = math.radians(3.4) * abs(math.sin(math.pi * u / .16)) * math.exp(-u * 9) if u < .48 else 0
             w = .15; edge = Matrix.Translation((w, 0, 0)) @ Matrix.Rotation(r, 4, "Y") @ Matrix.Translation((-w, 0, 0)); self.parcel.matrix_world = Matrix.Translation((0, 0, z)) @ Matrix.Rotation(math.radians(-17), 4, "Z") @ edge
             if n == "plain": return
@@ -243,18 +245,20 @@ class Table(Shot):
             if z < 0: u = t - hit; z = .006 * abs(math.sin(math.pi * u / .13)) * math.exp(-u * 12) if u < .39 else 0
             self.bow.matrix_world = Matrix.Translation((-.010, -.012, .1570 + z)) @ Matrix.Rotation(math.radians(20 + 26 * (1 - part(t, .98, hit))), 4, "Z")
             for o in self.bow.children: o.hide_render = t < .8
-        if n == "get": g = 1 - (1 - part(t, .45, 1.15)) ** 3; self.sheet.matrix_world = Matrix.Translation((.048 + .46 * (1 - g), .085 + .05 * (1 - g), .0004)) @ Matrix.Rotation(math.radians(-5 - 16 * (1 - g)), 4, "Z") @ Matrix.Scale(1, 4)
+        if n == "get": g = 1 - (1 - part(t, .45, 1.15)) ** 3; self.sheet.matrix_world = Matrix.Translation((.066 + .44 * (1 - g), .165 + .05 * (1 - g), .0004)) @ Matrix.Rotation(math.radians(-9 - 16 * (1 - g)), 4, "Z") @ Matrix.Scale(1, 4)
         if n == "cut":
             M = Matrix.Translation((0, .085, .0032)) @ Matrix.Rotation(math.radians(4), 4, "Z") @ Matrix.Translation((0, -.0315, 0)); self.sheet.matrix_world = M; k = .74 + .26 * soft(part(t, 0, 1.45)); self.line.to(k); p, d = self.line.at(k); self.kd = getattr(self, "kd", d); a = 0; w = 0
-            for j in range(-6, 7): q = self.line.at(min(1, max(0, k + j * .0035)))[1]; a += q.x; w += q.y # it turns before the corner, not in it
+            for j in range(-6, 7): q = self.line.at(min(1, max(0, k + j * .011)))[1]; a += q.x; w += q.y # it turns long before the corner, not in it
             a = math.atan2(w, a); lift = part(t, 1.47, 1.8); self.knife.matrix_world = M @ Matrix.Translation(p + Vector((0, 0, -.0002 + .16 * lift ** 1.5))) @ Matrix.Rotation(a, 4, "Z") @ Matrix.Rotation(math.radians(28), 4, "X") @ Matrix.Rotation(math.radians(-38), 4, "Y") @ Matrix.Rotation(math.pi, 4, "Z")
             for o in self.knife.children: o.hide_render = lift >= 1
             g = part(t, 1.72, 2.25) ** 1.8; self.waste.matrix_world = M @ Matrix.Translation((.55 * g, 0, .0005 + .035 * min(1, g * 12))) @ Matrix.Rotation(math.radians(-7 * min(1, g * 6)), 4, "Y")
         if n in ("fold", "hex", "drawer", "round"): self.pack(n, t)
         if n.endswith("cut") and n != "cut": g = part(t, .03, .50) ** 1.5; self.waste.matrix_world = self.P @ Matrix.Translation((.62 * g, 0, .0004 + .04 * min(1, g * 10))) @ Matrix.Rotation(math.radians(-6 * min(1, g * 6)), 4, "Y")
-        if n == "stars":
+        if n == "stars": # five stars lie in the box; one after the other they fly up and stand in a row
+            C = Vector((self.s.camera.location)); g = random.Random(6)
             for i, o in enumerate(self.stars_):
-                a = .12 + .19 * i; u = max(0, t - a); an = (2.2, .9, 1.6, .3, 2.8)[i]; o.hide_render = t < a or u > 1.55; z = .034 + .30 * u - .02 * math.exp(-u * 6); o.matrix_world = Matrix.Translation((.012 * (i - 2) + .085 * math.cos(an) * u * .9, -.004 + .03 * math.sin(an) * u, z)) @ Matrix.Rotation(u * 4.4 + i, 4, "Z") @ Matrix.Rotation(1.1 + u * 3.1 + i, 4, "X")
+                side, turn, spin = g.uniform(-.016, .016), g.uniform(0, 6), g.choice((-1, 1)) * g.uniform(3, 5); a = .10 + .20 * (4 - i); u = part(t, a, a + .75); k = 1 - (1 - u) ** 2.6; A = Vector((.010 * (i - 2) * .8, side * .5, .0338 + .0013 * (4 - i) * 0 + .0013 * i)); B = Vector((-.0045 + .0252 * (i - 2), .012, .1460 + .0012 * math.sin(t * 2.4 + i * 1.3) * u))
+                P = A.lerp(B, k); P.z = A.z + (B.z - A.z) * (1 - (1 - min(1, u * 1.15)) ** 2.2); F = (C - P).normalized().to_track_quat("Z", "Y"); q = Matrix.Rotation(turn, 3, "Z").to_quaternion(); w = soft(min(1, u * 1.1)); o.matrix_world = Matrix.Translation(P) @ (q.slerp(F @ Matrix.Rotation(math.radians((-6, 4, -3, 5, -4)[i]), 3, "Z").to_quaternion(), w) @ Matrix.Rotation(spin * (1 - w) * w * 4 * .35, 3, "Y").to_quaternion()).to_matrix().to_4x4()
     def pack(self, n, u):
         """The box folds around what is in it, and the lid lands."""
         M = self.b.place((0, 0, 0), self.turn); self.gift.matrix_world = Matrix.Translation((0, 0, .0006 if n != "round" else .0022)) @ Matrix.Rotation(math.radians(self.turn), 4, "Z")
