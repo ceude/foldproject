@@ -58,19 +58,19 @@ jobs:
           }
           scenes() {
             echo "$RT $1" >> shots/build.txt
-            U=$(xcrun simctl create shots "$1" "$RT"); xcrun simctl boot $U; xcrun simctl bootstatus $U -b > /dev/null
+            U=$(xcrun simctl create shots "$1" "$RT"); xcrun simctl boot $U; limit 240 xcrun simctl bootstatus $U -b > /dev/null || { echo "$3: did not start" >> shots/build.txt; xcrun simctl shutdown $U; return; }
             xcrun simctl status_bar $U override --time 9:41 --batteryState discharging --batteryLevel 100 --cellularMode active --cellularBars 4 --wifiBars 3
-            xcrun simctl install $U $APP
+            limit 120 xcrun simctl install $U $APP
             if [ "${{ inputs.only }}" = steps ]; then
               xcrun simctl launch $U $ID -screen along -style tuck -from 3 -owner YES < /dev/null > /dev/null; sleep $((6 * SLOW))
               xcrun simctl io $U recordVideo --codec h264 --force shots/steps-$3.mp4 > /dev/null 2>&1 & V=$!
               sleep 24; kill -INT $V; sleep 8; kill -9 $V 2> /dev/null; xcrun simctl shutdown $U; return
             fi
             if [ "${{ inputs.only }}" = shelves ]; then
-              xcrun simctl launch $U $ID < /dev/null > /dev/null; sleep $((8 * SLOW)); xcrun simctl terminate $U $ID
+              xcrun simctl launch $U $ID < /dev/null > /dev/null; sleep $((8 * SLOW)); limit 20 xcrun simctl terminate $U $ID
               xcrun simctl io $U recordVideo --codec h264 --force shots/shelves-$3.mp4 > /dev/null 2>&1 & V=$!
-              sleep 3; limit 90 xcrun simctl launch --console-pty $U $ID -tap gift,gift,paper,food < /dev/null >> shots/build.txt 2>&1 & sleep $((14 + 12 * SLOW))
-              xcrun simctl io $U screenshot shots/shelves-$3.png < /dev/null > /dev/null 2>&1
+              sleep 3; limit 90 xcrun simctl launch --console-pty $U $ID -tap gift,gift,food,paper,party < /dev/null >> shots/build.txt 2>&1 & sleep $((14 + 12 * SLOW))
+              limit 30 xcrun simctl io $U screenshot shots/shelves-$3.png < /dev/null > /dev/null 2>&1
               kill -INT $V; sleep 8; kill -9 $V 2> /dev/null; xcrun simctl shutdown $U; return
             fi
             opening $3

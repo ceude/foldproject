@@ -150,6 +150,32 @@ final class Projector: UIView {
     func roll(_ speed: Double) { if !rolls { rolls = true; mark("film rolls"); player.playImmediately(atRate: Float(speed)) } }
 }
 
+/// Where the sheets on the home screen begin. SwiftUI's own way of scrolling to a view finds none of them there, so the page is moved by its scroll view.
+@MainActor final class Posts {
+    private struct Held { weak var view: UIView? }
+    private var held: [Shelf: Held] = [:]
+    func set(_ v: UIView, _ s: Shelf) { held[s] = Held(view: v) }
+    /// Moves the page until this sheet begins so far below the top of the screen, as fast as the sheets slide (Theme.slide).
+    func raise(_ s: Shelf, to high: CGFloat, calm: Bool) {
+        guard let v = held[s]?.view else { return }
+        var up = v.superview
+        while let u = up, !(u is UIScrollView) { up = u.superview }
+        guard let page = up as? UIScrollView, !page.isTracking else { return }
+        let y = max(0, v.convert(CGPoint.zero, to: page).y - high)
+        if calm { page.contentOffset.y = y; return }
+        UIView.animate(springDuration: 0.52, bounce: 0.06, options: .allowUserInteraction) { page.contentOffset.y = y } completion: { _ in
+            // a page that ends sooner goes no further than its end
+            let end = max(0, page.contentSize.height + page.adjustedContentInset.bottom - page.bounds.height)
+            if page.contentOffset.y > end + 1, !page.isTracking, !page.isDecelerating { page.setContentOffset(CGPoint(x: 0, y: end), animated: true) }
+        }
+    }
+}
+struct Post: UIViewRepresentable {
+    var posts: Posts, shelf: Shelf
+    func makeUIView(context: Context) -> UIView { let v = UIView(); v.isUserInteractionEnabled = false; posts.set(v, shelf); return v }
+    func updateUIView(_ v: UIView, context: Context) { posts.set(v, shelf) }
+}
+
 /// The feel of a ruler that is pushed along with a finger: the system's own scrolling, which always comes to rest on a mark. It draws nothing itself.
 struct Glide: UIViewRepresentable {
     /// The mark it stands on, and the first and the last one.

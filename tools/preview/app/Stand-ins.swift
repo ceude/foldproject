@@ -42,4 +42,6 @@ struct Drape<C: View>: View {
     var body: some View { if open { content } else { Color.clear.frame(height: peek).overlay(alignment: .top) { content.fixedSize(horizontal: false, vertical: true) }.clipped() } }
 }
 struct FilmView: View { var name: String, speed: Double, rolling: Bool; var ready: () -> Void; var body: some View { Color.clear } }
+@MainActor final class Posts { func raise(_ s: Shelf, to high: CGFloat, calm: Bool) {} }
+struct Post: View { var posts: Posts, shelf: Shelf; var body: some View { Color.clear } }
 struct Glide: View { var mark: Int, first: Int, last: Int, pitch: CGFloat, moved: (Double) -> Void, picked: (Int) -> Void; var body: some View { Color.clear } }
