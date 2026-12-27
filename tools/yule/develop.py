@@ -44,7 +44,9 @@ def moving(work, n, f):
 def cover(a, empty, m):
     """The moving thing `m` over the finished picture `a`: its shadow darkens what is there, the thing itself covers it."""
     if m is None: return a
-    (x, y), c, al = m; h, w = al.shape; s = (slice(y, y + h), slice(x, x + w)); B = empty[s]; P = a[s]; Q = a.shape[0] / 1920; q = np.clip(1 - al, 0, 1); r = np.clip(c / np.maximum(B, 1e-4), 0, 1.25); k = (al < .02).astype(np.float32); g = max(1.0, 2.2 * Q)
+    (x, y), c, al = m; h, w = al.shape; near = lambda gap: int(gap) if 0 < gap <= 3 else 0; p = (near(y), near(a.shape[0] - y - h)), (near(x), near(a.shape[1] - x - w)) # a piece that all but reaches the rim goes up to it
+    if any(sum(p, ())): c = np.pad(c, (*p, (0, 0)), "edge"); al = np.pad(al, p, "edge"); x -= p[1][0]; y -= p[0][0]; h, w = al.shape
+    s = (slice(y, y + h), slice(x, x + w)); B = empty[s]; P = a[s]; Q = a.shape[0] / 1920; q = np.clip(1 - al, 0, 1); r = np.clip(c / np.maximum(B, 1e-4), 0, 1.25); k = (al < .02).astype(np.float32); g = max(1.0, 2.2 * Q)
     soft = np.stack([gaussian_filter(r[..., z] * k, g) for z in range(3)], -1) / np.maximum(gaussian_filter(k, g), 1e-3)[..., None]; r = np.where(al[..., None] < .02, r, np.minimum(soft, 1.25))
     e = np.ones((h, w), np.float32); z = max(2, int(14 * Q)); ramp = np.linspace(0, 1, z) # nothing may be seen of the edge of the piece
     if y > 0: e[:z] *= ramp[:, None]
