@@ -1,0 +1,19 @@
+/Applications/Xcode_26.6.0.app exit 0
+** BUILD SUCCEEDED **
+/Users/runner/work/foldproject/foldproject/Foldsmith/Core/Spec.swift:85:42: warning: expression took 3145ms to type-check (limit: 400ms)
+/Users/runner/work/foldproject/foldproject/Foldsmith/Core/Spec.swift:85:42: warning: expression took 4414ms to type-check (limit: 400ms)
+com.apple.CoreSimulator.SimRuntime.iOS-26-5 com.apple.CoreSimulator.SimDeviceType.iPhone-16-Pro-Max
+  0.00   launch
+ 20.26   app starts
+ 21.45   pictures unpacked
+ 23.64   page there, speed: 1.0
+ 25.77   film ready
+ 26.00   film rolls
+ 29.31   film over
+  0.00   launch
+ 25.01   app starts
+ 28.23   pictures unpacked
+ 30.13   page there, speed: 1.5
+ 31.46   film ready
+ 31.74   film rolls
+ 33.83   film over
