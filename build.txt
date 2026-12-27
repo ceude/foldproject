@@ -1,0 +1,88 @@
+/Applications/Xcode_26.6.0.app exit 0
+** BUILD SUCCEEDED **
+/Users/runner/work/foldproject/foldproject/Foldsmith/Core/Spec.swift:85:42: warning: expression took 1536ms to type-check (limit: 400ms)
+/Users/runner/work/foldproject/foldproject/Foldsmith/Core/Spec.swift:85:42: warning: expression took 1617ms to type-check (limit: 400ms)
+com.apple.CoreSimulator.SimRuntime.iOS-26-5 com.apple.CoreSimulator.SimDeviceType.iPhone-16-Pro-Max
+MARK 1798354172.475 app starts
+MARK 1798354172.935 pictures unpacked
+MARK 1798354173.556 page there, speed: 1.5
+MARK 1798354174.333 film ready
+MARK 1798354174.555 film rolls
+MARK 1798354176.575 film over
+MARK 1798354179.340 tap mine
+MARK 1798354180.173 sheet at 118, wanted 118
+MARK 1798354182.468 tap mine
+MARK 1798354185.525 tap gift
+MARK 1798354186.308 sheet at 118, wanted 118
+MARK 1798354188.675 tap gift
+MARK 1798354191.873 tap food
+MARK 1798354192.590 sheet at 118, wanted 118
+MARK 1798354195.068 tap paper
+MARK 1798354195.805 sheet at 224, wanted 118
+MARK 1798354198.243 tap party
+MARK 1798354198.989 sheet at 118, wanted 118
+MARK 1798354201.253 tap home
+MARK 1798354201.988 sheet at 489, wanted 118
+MARK 1798354204.440 tap home
+phone: filmed
+com.ceude.foldsmith: 16534
+MARK 1798354275.493 app starts
+MARK 1798354275.966 pictures unpacked
+MARK 1798354277.230 page there, speed: 1.5
+MARK 1798354278.026 film ready
+MARK 1798354278.252 film rolls
+MARK 1798354280.073 tap gift
+MARK 1798354280.309 film over
+MARK 1798354280.334 tap food
+MARK 1798354280.589 tap paper
+MARK 1798354281.388 sheet at 118, wanted 118
+com.ceude.foldsmith: 18797
+com.apple.CoreSimulator.SimRuntime.iOS-26-5 com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation
+com.ceude.foldsmith: 21676
+small: filmed
+MARK 1798354594.985 app starts
+MARK 1798354595.554 pictures unpacked
+MARK 1798354596.193 page there, speed: 1.5
+MARK 1798354596.806 film ready
+MARK 1798354597.030 film rolls
+MARK 1798354598.891 tap gift
+MARK 1798354599.060 film over
+MARK 1798354599.160 tap food
+MARK 1798354599.435 tap paper
+MARK 1798354600.137 sheet at 76, wanted 76
+com.ceude.foldsmith: 24311
+com.apple.CoreSimulator.SimRuntime.iOS-26-5 com.apple.CoreSimulator.SimDeviceType.iPad-Pro-13-inch-M4-8GB
+MARK 1798354839.177 app starts
+MARK 1798354840.774 pictures unpacked
+MARK 1798354843.310 page there, speed: 1.5
+MARK 1798354844.993 film ready
+MARK 1798354845.240 film rolls
+MARK 1798354847.292 film over
+MARK 1798354850.092 tap mine
+MARK 1798354851.346 sheet at 88, wanted 88
+MARK 1798354853.131 tap mine
+MARK 1798354856.316 tap gift
+MARK 1798354857.033 sheet at 88, wanted 88
+MARK 1798354859.573 tap gift
+MARK 1798354862.638 tap food
+MARK 1798354863.589 sheet at 88, wanted 88
+MARK 1798354865.786 tap paper
+MARK 1798354866.690 sheet at 717, wanted 88
+MARK 1798354868.840 tap party
+MARK 1798354870.107 sheet at 494, wanted 88
+MARK 1798354871.919 tap home
+MARK 1798354873.225 sheet at 1165, wanted 88
+MARK 1798354875.246 tap home
+com.ceude.foldsmith: 27282
+pad: filmed
+MARK 1798354916.710 app starts
+MARK 1798354917.231 pictures unpacked
+MARK 1798354917.868 page there, speed: 1.5
+MARK 1798354919.046 film ready
+MARK 1798354919.267 film rolls
+MARK 1798354921.062 tap gift
+MARK 1798354921.324 film over
+MARK 1798354921.326 tap food
+MARK 1798354921.591 tap paper
+MARK 1798354922.454 sheet at 471, wanted 88
+com.ceude.foldsmith: 28555
