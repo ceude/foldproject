@@ -132,7 +132,7 @@ class Craft(Shot):
         if n == "pyramid": o = macaron((.86, .34, .40), .0172); self.gifts = [(o, Matrix.Translation((0, 0, .0006)), P["goods"], .11, (0, 0))]
         if n == "cracker":
             foil = Mat("gold foil", Base_Color=(.95, .62, .26, 1), Metallic=1.0, Roughness=.24); foil.bump(foil.n("TexVoronoi", Vector=foil.n("TexCoord", 3), Scale=260.0), .8, .0012); r = .0140
-            for k in range(3): m = lathe([(0, -r)] + [(r * math.sin(a), -r * math.cos(a)) for a in [math.pi * i / 26 for i in range(1, 26)]] + [(0, r)], 48); self.gifts.append((obj("ball", m, foil.m), Matrix.Translation(((.031, 0, -.031)[k], 0, r + .0005)), P["goods"] + .15 * k, -r, (-.20, 0)))
+            for k in range(3): m = lathe([(0, -r)] + [(r * math.sin(a), -r * math.cos(a)) for a in [math.pi * i / 26 for i in range(1, 26)]] + [(0, r)], 48); self.gifts.append((obj("ball", m, foil.m), Matrix.Translation(((.031, 0, -.031)[k], 0, r + .0005)), P["goods"] + .22 * k, -r, (-.168 - (.031, 0, -.031)[k], 0)))
         if n == "milk":
             for k in range(3): self.gifts.append((choc(seed=k), Matrix.Translation((.002 * (k - 1), .0015 * (1 - k), .0022 + .0083 * k)) @ Matrix.Rotation(k * 1.3, 4, "Z"), P["goods"] + .13 * k, .16, (0, 0)))
         if n == "house":
@@ -207,7 +207,7 @@ class Craft(Shot):
         for o, at, a, how in self.ribbons:
             k = 1 - (1 - part(u, a, a + .16)) ** 2; hide = u < a; s = 1 + (.10 if how == 1 else .0) * (1 - k); o.matrix_world = M @ (Matrix.Diagonal((s, 1, 1, 1)) if how == 1 else Matrix()) @ at @ (Matrix() if how else Matrix.Translation((0, 0, .014 * (1 - k))))
             for c in [o] + o.children_recursive: c.hide_render = hide
-        _, _, w0, up0, w1, up1 = LOOK[self.name]; k = near; a, e, wide = P.get("closer", (0, 1, w0)); w0 += (wide - w0) * ease(part(u, a, e)); m = M @ Vector((self.middle[0] * .001, self.middle[1] * .001, 0)); to = m.lerp(Vector((0, 0, b.hi * .45)), k); w = w0 * (w1 / w0) ** k; self.see(w, up0 + (up1 - up0) * k, to)
+        _, _, w0, up0, w1, up1 = LOOK[self.name]; k = near; a, e, wide = P.get("closer", (0, 1, w0)); w0 += (wide - w0) * ease(part(u, a, e)); m = M @ Vector((self.middle[0] * .001, self.middle[1] * .001, 0)); to = m.lerp(Vector((0, 0, b.hi * .45)), k); w = w0 * (w1 / w0) ** k; a, e, x, y = P.get("aside", (0, 9, 0, 1)); q = ease(part(u, a, a + .6)) * (1 - ease(part(u, e, e + .5))); to.x -= x * .001 * q; w *= 1 + (y - 1) * q; self.see(w, up0 + (up1 - up0) * k, to)
     def root(self, t):
         """Where the bottom of the box has gone."""
         b = self.b; i = b.parts[0]["root"]

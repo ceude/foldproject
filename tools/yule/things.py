@@ -195,6 +195,14 @@ class Box:
                 l = math.dist(a, c)
                 if l > 1e-6 and abs((c[0] - a[0]) * (v[1] - a[1]) - (c[1] - a[1]) * (v[0] - a[0])) / l < .05 and -.1 < ((v[0] - a[0]) * (c[0] - a[0]) + (v[1] - a[1]) * (c[1] - a[1])) / l < l + .1: return o
             return j
+        # a round face is made of narrow strips: where two of them meet the sheet goes on, without an edge
+        meet, key = {}, lambda a, c: tuple(sorted(tuple(round(x * 20) for x in v) for v in (a, c)))
+        for j, q in enumerate(pan):
+            for a, c in zip(q["poly"], q["poly"][1:] + q["poly"][:1]): meet.setdefault(key(a, c), []).append((j, a, c))
+        def goes_on(j, k):
+            if any(o == k for o, _ in kids.get(j, [])): return True
+            u, v = pan[j]["parent"], pan[k]["parent"]; return u >= 0 and v >= 0 and any(o == v for o, _ in kids.get(u, []))
+        meet = {e: q for e, q in meet.items() if len(q) == 2 and goes_on(q[0][0], q[1][0])}
         for j, q in enumerate(pan):
             zi = q["layer"] * t; loops = [q["poly"]] + q["holes"]; flatv = [v for l in loops for v in l]; tri = tessellate_polygon([[Vector((*v, 0)) for v in l] for l in loops])
             for z, sign, m in ((zi, 1, 1), (zi - t, -1, 0)):
@@ -205,8 +213,12 @@ class Box:
             for l in loops:
                 area = sum(a[0] * c[1] - a[1] * c[0] for a, c in zip(l, l[1:] + l[:1])); turn = 1 if (area > 0) == (l is loops[0]) else -1
                 for a, c in zip(l, l[1:] + l[:1]):
-                    if math.dist(a, c) < .05: continue
+                    if math.dist(a, c) < .05 or key(a, c) in meet: continue
                     s = ((c[1] - a[1]) * turn / math.dist(a, c), -(c[0] - a[0]) * turn / math.dist(a, c)); o = len(P); P += [(j, *a, zi - t), (j, *c, zi - t), (j, *c, zi), (j, *a, zi)]; N += [("s", j, s, 0)] * 4; uv += [flat(a), flat(c), flat(c), flat(a)]; faces.append((o, o + 1, o + 2, o + 3)); mat.append(2)
+        for (j, a, c), (k, e, g) in meet.values():
+            if math.dist(a, e) > math.dist(a, g): e, g = g, e
+            for sign, m in ((1, 1), (-1, 0)):
+                o = len(P); P += [(i_, *v, pan[i_]["layer"] * t - (t if sign < 0 else 0)) for i_, v in ((j, a), (k, e), (k, g), (j, c))]; N += [("n", j, k, sign)] * 4; uv += [flat(v) for v in (a, e, g, c)]; faces.append((o, o + 1, o + 2, o + 3)); mat.append(m)
         arcs = []; S = 5
         for j, q in enumerate(pan):
             if q["parent"] < 0 or not q["folds"]: continue

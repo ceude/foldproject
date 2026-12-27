@@ -13,7 +13,7 @@ work, out = sys.argv[1:3]; K = float(sys.argv[3]) if len(sys.argv) > 3 else 1; S
 W, H = round(1080 * K), round(1920 * K); N = int(END * BEAT * FPS); WHITE, YELLOW = (255, 253, 247), (255, 214, 92); HUGE, BIG, SMALL, TINY = 200, 134, 60, 34
 part = lambda t, a, b: min(1, max(0, (t - a) / (b - a)))
 # before anything else: all seven, as they close
-PEEK = HOOK * BEAT / 7; SHUT = {"gift": 4.80, "pillow": 3.12, "popcorn": 3.30, "pyramid": 2.52, "cracker": 3.10, "milk": 3.94, "house": 3.56}; FIRST = ["popcorn", "pyramid", "house", "cracker", "milk", "pillow", "gift"]
+PEEK = HOOK * BEAT / 7; SHUT = {"gift": 4.80, "pillow": 3.12, "popcorn": 3.30, "pyramid": 2.52, "cracker": 3.16, "milk": 3.94, "house": 3.56}; FIRST = ["popcorn", "pyramid", "house", "cracker", "milk", "pillow", "gift"]
 A, C = END - CARD - ALL, END - CARD
 CUTS = [(n, i * PEEK, SHUT[n]) for i, n in enumerate(FIRST)] + [(n, start(n) * BEAT, 0) for n in ORDER] + [("all", A * BEAT, 0), ("card", C * BEAT, 0)]
 WORDS = [(0, HOOK, 168, HUGE, WHITE, "7 DIY boxes"), (0, HOOK, 372, BIG, YELLOW, "1 sheet each")] # from beat, to beat, y, size, colour, line
@@ -70,7 +70,7 @@ def score(path):
             for k in range(60): T.put(g + .20 + 1.15 * (k / 60) ** .8, s.knock(float(r.uniform(.10, .26)), float(r.uniform(420, 900))), float(r.uniform(-.4, .4)))
         if n == "pyramid": T.put(g + .15, s.thud(.45, 150)); T.put(g + .16, s.pluck(86, .2))
         if n == "cracker":
-            for k in range(3): T.put(g + .15 * k, s.swish(.5, 200, 1200, .16), -.3); T.put(g + .15 * k + .46, s.knock(.42, 330 + 60 * k))
+            for k in range(3): T.put(g + .22 * k, s.swish(.5, 200, 1200, .16), -.3); T.put(g + .22 * k + .50, s.knock(.42, 330 + 60 * k))
         if n in ("milk", "house"):
             for k in range(3): T.put(g + (.13 if n == "milk" else .15) * k + .17, s.knock(.40, 210 + 45 * k))
         if "tie" in P: T.put(b + P["tie"], s.swish(.22, 1200, 7000, .18)); T.put(b + P["tie"] + .10, s.pluck(88, .22)); T.put(b + P["tie"] + .18, s.pluck(91, .2))
@@ -85,7 +85,7 @@ if __name__ == "__main__":
     wav = out[:-4] + ".wav"; score(wav)
     if out.endswith(".wav"): sys.exit()
     enc = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS / STEP), "-i", "-", "-i", wav, "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-c:v", "libx264", "-profile:v", "high", "-pix_fmt", "yuv420p",
-        "-crf", "17", "-preset", "medium", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv", "-af", "loudnorm=I=-15:TP=-1.5:LRA=11", "-ar", "48000", "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", out], stdin=subprocess.PIPE)
+        "-crf", "19", "-preset", "medium", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv", "-af", "loudnorm=I=-15:TP=-1.5:LRA=11", "-ar", "48000", "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", out], stdin=subprocess.PIPE)
     with ProcessPoolExecutor(4) as pool:
         for b in pool.map(frame, range(0, N, STEP), chunksize=8): enc.stdin.write(b)
     enc.stdin.close(); assert enc.wait() == 0; print(out, os.path.getsize(out) // 1024, "KB", round(N / FPS, 2), "s")
