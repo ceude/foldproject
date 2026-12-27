@@ -224,7 +224,7 @@ class Table(Shot):
     def hexcut(self): self.left("hex", (250, 252), {0: (125, 126, 0)})
     def drawercut(self): self.left("drawer", (190, 232), {1: (95, 116, 0)})
     def roundcut(self): self.left("round", (300, 196), {0: (150, 170, 0), 2: (150, 134, 0), 1: (88, 58, 0), 3: (204, 58, 0)})
-    PLACES = {"gift": ((-.030, -.055, 0), -22), "hex": ((.085, .045, 0), 10), "drawer": ((-.085, .060, 0), 24), "round": ((.075, -.075, 0), 0)}
+    PLACES = {"gift": ((-.030, -.076, 0), -18), "hex": ((.085, .045, 0), 10), "drawer": ((-.082, .076, 0), 16), "round": ((.075, -.075, 0), 0)}
     def all(self):
         for n, p in self.PLACES.items(): self.box(n, False); self.boxes[n].place(*p)
         vase((-.27, .45, 0)); self.near(.55, .29, .050)
