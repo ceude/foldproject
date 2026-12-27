@@ -265,7 +265,10 @@ def previews(folder):
     pages = {l["attributes"]["locale"]: l["id"] for l in every("/v1/appStoreVersions/%s/appStoreVersionLocalizations" % V)}
     def film(l):
         s = films(pages[l]).get(FILM) or make("appPreviewSets", {"previewType": FILM}, appStoreVersionLocalization=ref("appStoreVersionLocalizations", pages[l]))["id"]
-        old = [p["id"] for p in every("/v1/appPreviewSets/%s/appPreviews" % s)]
+        there = list(every("/v1/appPreviewSets/%s/appPreviews" % s)); same = hashlib.md5(open(os.path.join(folder, l + ".mp4"), "rb").read()).hexdigest()
+        for p in there:
+            if p["attributes"].get("sourceFileChecksum") == same and (p["attributes"].get("assetDeliveryState") or p["attributes"].get("videoDeliveryState") or {}).get("state") == "COMPLETE": return p["id"]
+        old = [p["id"] for p in there]
         while len(old) > 2: call("DELETE", "/v1/appPreviews/" + old.pop())  # three is the most that Apple keeps
         new = upload("appPreviews", os.path.join(folder, l + ".mp4"), {"mimeType": "video/mp4", "previewFrameTimeCode": STILL}, appPreviewSet=ref("appPreviewSets", s))
         for o in old: call("DELETE", "/v1/appPreviews/" + o)
@@ -280,6 +283,7 @@ def previews(folder):
             if x.get("state") in ("COMPLETE", "FAILED"): break
             time.sleep(10)
         if x.get("state") == "FAILED": raise Refused(json.dumps(x))
+        if x.get("state") == "COMPLETE" and a.get("previewFrameTimeCode") != STILL: a = change("appPreviews", ids[l], {"previewFrameTimeCode": STILL})["attributes"]  # only now, before that Apple forgets it
         return "%s, still at %s" % (x.get("state"), a.get("previewFrameTimeCode"))
     for l in LOCALES:
         if l in ids: step("film looked at " + l, lambda: seen(l))
