@@ -294,7 +294,32 @@ def rules():
             for x in d["attributes"][k]:
                 if set(ART.values()) & set(x["compatiblePlacementTypes"]): print(k, json.dumps(x))
 
+def submit():
+    """Sends the version to the review, and only when nothing is missing. Run it only when the owner of the app has asked for it."""
+    a = get("/v1/appStoreVersions/" + V)["data"]["attributes"]; b = get("/v1/appStoreVersions/%s/build" % V)["data"]; missing = []
+    if a["appStoreState"] != "PREPARE_FOR_SUBMISSION": sys.exit("version %s is %s already" % (a["versionString"], a["appStoreState"]))
+    if not b or b["attributes"]["version"] != max((x["attributes"]["version"] for x in builds()), key=int): missing.append("the newest build")
+    pages = {l["attributes"]["locale"]: l for l in every("/v1/appStoreVersions/%s/appStoreVersionLocalizations" % V)}
+    done = lambda g: (g["attributes"].get("assetDeliveryState") or g["attributes"].get("videoDeliveryState") or {}).get("state") == "COMPLETE"
+    for l in LOCALES:
+        if l not in pages: missing.append(l); continue
+        t, x, page = texts(l), pages[l]["attributes"], pages[l]["id"]
+        for k, n in (("description", "DESCRIPTION"), ("keywords", "KEYWORDS"), ("promotionalText", "PROMOTIONAL TEXT"), ("whatsNew", "WHAT'S NEW")):
+            if (x[k] or "").strip() != t[n].strip(): missing.append("%s: %s is not the text of the project" % (l, k))
+        have = {q["attributes"]["screenshotDisplayType"]: [done(g) for g in every("/v1/appScreenshotSets/%s/appScreenshots" % q["id"])] for q in every("/v1/appStoreVersionLocalizations/%s/appScreenshotSets" % page)}
+        for k in ("APP_IPHONE_67", "APP_IPAD_PRO_3GEN_129"):
+            if not have.get(k) or not all(have[k]): missing.append("%s: pictures %s" % (l, k))
+        film = [done(g) for q in films(page).values() for g in every("/v1/appPreviewSets/%s/appPreviews" % q)]
+        if not film or not all(film): missing.append("%s: film" % l)
+    if missing: sys.exit("not sent, missing: " + "; ".join(missing))
+    print("ok    nothing missing in", len(LOCALES), "languages, build", b["attributes"]["version"], flush=True)
+    r = next((r for r in every("/v1/reviewSubmissions?filter[app]=%s&filter[platform]=IOS" % A) if r["attributes"]["state"] == "READY_FOR_REVIEW"), None) or make("reviewSubmissions", {"platform": "IOS"}, app=ref("apps", A))
+    if not list(every("/v1/reviewSubmissions/%s/items" % r["id"])): make("reviewSubmissionItems", reviewSubmission=ref("reviewSubmissions", r["id"]), appStoreVersion=ref("appStoreVersions", V))
+    change("reviewSubmissions", r["id"], {"submitted": True}); time.sleep(5)
+    print("ok    sent:", get("/v1/reviewSubmissions/" + r["id"])["data"]["attributes"]["state"], flush=True)
+
 if sys.argv[1] == "rules": rules(); sys.exit()
+if sys.argv[1] == "submit": submit()
 if sys.argv[1] == "art": art(sys.argv[2])
 if sys.argv[1] == "previews": previews(sys.argv[2])
 if sys.argv[1] == "fill": fill(sys.argv[2])
