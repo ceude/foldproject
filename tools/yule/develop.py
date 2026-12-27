@@ -30,6 +30,29 @@ def picture(a, stops=0.0, k=1.0, look="AgX - Medium High Contrast", sat=1.0, gra
     b = np.ascontiguousarray(a, np.float32).copy(); curve(look).applyRGB(b)
     if grain is not None: b = b + grain
     return (np.clip(b, 0, 1) * 255 + .5).astype(np.uint8)
+def moving(work, n, f):
+    """What moves in this picture: where, colour, how much of it covers. The last one that was drawn stays."""
+    f0 = f
+    while f >= 0:
+        q = f"{work}/{n}/{f:03d}.npz"
+        if os.path.exists(q):
+            z = np.load(q)
+            if "none" in z: return None
+            if "rgb" in z: return z["at"], z["rgb"].astype(np.float32), z["a"].astype(np.float32)
+        f -= 1
+    return None
+def cover(a, empty, m):
+    """The moving thing `m` over the finished picture `a`: its shadow darkens what is there, the thing itself covers it."""
+    if m is None: return a
+    (x, y), c, al = m; h, w = al.shape; s = (slice(y, y + h), slice(x, x + w)); B = empty[s]; P = a[s]; Q = a.shape[0] / 1920; q = np.clip(1 - al, 0, 1); r = np.clip(c / np.maximum(B, 1e-4), 0, 1.25); k = (al < .02).astype(np.float32); g = max(1.0, 2.2 * Q)
+    soft = np.stack([gaussian_filter(r[..., z] * k, g) for z in range(3)], -1) / np.maximum(gaussian_filter(k, g), 1e-3)[..., None]; r = np.where(al[..., None] < .02, r, np.minimum(soft, 1.25))
+    e = np.ones((h, w), np.float32); z = max(2, int(14 * Q)); ramp = np.linspace(0, 1, z) # nothing may be seen of the edge of the piece
+    if y > 0: e[:z] *= ramp[:, None]
+    if y + h < a.shape[0]: e[-z:] *= ramp[::-1, None]
+    if x > 0: e[:, :z] *= ramp[None]
+    if x + w < a.shape[1]: e[:, -z:] *= ramp[None, ::-1]
+    r = 1 + (r - 1) * e[..., None]; a = a.copy(); a[s] = np.maximum(c + q[..., None] * r * (P - B), 0) * e[..., None] + P * (1 - e[..., None])
+    return a
 if __name__ == "__main__":
     from PIL import Image
     c = read(sys.argv[1]); a = sum(c.values()) if "steady" in c else c.get("Combined", c.get("RGBA", c.get("ViewLayer.Combined", c.get("RGB")))); a = a if a is not None else next(iter(c.values())); Image.fromarray(picture(a[..., :3], float(sys.argv[3]) if len(sys.argv) > 3 else 0, sat=float(sys.argv[4]) if len(sys.argv) > 4 else 1)).save(sys.argv[2])

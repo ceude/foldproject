@@ -72,7 +72,7 @@ extension Cue {
     func roll() async {
         let n = Int((Cue.long * 30).rounded()), inch = Locale.current.measurementSystem == .us
         func wait(_ ms: Int) async { try? await Task.sleep(for: .milliseconds(ms)) }
-        cue = Cue.at(0, inch: inch); await wait(2500)
+        cue = Cue.at(0, inch: inch); await wait(9000) // the simulator takes its time before it records
         for i in 0..<n {
             let c = Cue.at(Double(i) / 30, inch: inch)
             show(0); await wait(20)

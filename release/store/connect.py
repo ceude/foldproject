@@ -3,6 +3,7 @@
 #   connect.py texts                 texts, categories, age rating, price, countries, build, in-app purchase
 #   connect.py fill <picture folder> the same and the pictures
 #   connect.py art <picture folder>  the header of the page and the picture among the search results
+#   connect.py previews <film folder> the film of the app, <language>.mp4, above the pictures of the iPhone
 #   connect.py rules                 what Apple accepts for those two
 # The log of a public repository can be read by anyone: nothing personal and no key is ever printed.
 import base64, hashlib, json, os, re, sys, time, urllib.error, urllib.request
@@ -68,10 +69,10 @@ def texts(locale):
     t = open(os.path.join(here, locale + ".txt"), encoding="utf-8").read()
     parts = re.split(r"^(NAME|SUBTITLE|KEYWORDS|PROMOTIONAL TEXT|DESCRIPTION|WHAT'S NEW)\n", t, flags=re.M)
     return {parts[i]: parts[i + 1].strip() for i in range(1, len(parts), 2)}
-def upload(kind, file, **links):
+def upload(kind, file, more={}, **links):
     """Reserve, send, commit, as Apple wants it for every picture."""
     data = open(file, "rb").read()
-    p = make(kind, {"fileName": os.path.basename(file), "fileSize": len(data)}, **links)
+    p = make(kind, {"fileName": os.path.basename(file), "fileSize": len(data), **more}, **links)
     for o in p["attributes"]["uploadOperations"]:
         q = urllib.request.Request(o["url"], method=o["method"], data=data[o["offset"]:o["offset"] + o["length"]], headers={h["name"]: h["value"] for h in o["requestHeaders"]})
         urllib.request.urlopen(q, timeout=120).read()
@@ -115,6 +116,7 @@ def check():
         for s in sets:
             got = every("/v1/appScreenshotSets/%s/appScreenshots" % s["id"])
             shots[s["attributes"]["screenshotDisplayType"]] = "%d (%s)" % (len(got), ",".join(sorted({(g["attributes"].get("assetDeliveryState") or {}).get("state", "?") for g in got})))
+        for t, s in films(l["id"]).items(): shots["film " + t] = [((g["attributes"].get("assetDeliveryState") or g["attributes"].get("videoDeliveryState") or {}).get("state", "?")) for g in every("/v1/appPreviewSets/%s/appPreviews" % s)]
         print("  page", x["locale"], {k: len(x[k] or "") for k in ("description", "keywords", "promotionalText", "whatsNew")}, "support:", x["supportUrl"], shots, {k: [p["attributes"].get("state") for p in placed(l["id"], k)] for k in ART})
     for l in every("/v1/appInfos/%s/appInfoLocalizations" % I): x = l["attributes"]; print("  name", x["locale"], x["name"], "|", x["subtitle"], "|", x["privacyPolicyUrl"])
     for c in ("primaryCategory", "secondaryCategory"):
@@ -256,6 +258,31 @@ def art(folder):
                 for old in placed(pages[l], kind): call("DELETE", "/v1/appAssetLibraryPlacements/" + old["id"])
                 return make("appAssetLibraryPlacements", {"placementType": ART[kind], "placementGroup": "DEFAULT_PROFILE"}, image=ref("appAssetLibraryImages", ids[file]), appStoreVersionLocalization=ref("appStoreVersionLocalizations", pages[l]))["attributes"].get("state")
             step("%s %s" % (kind, l), place)
+FILM, STILL = "IPHONE_67", "00:00:01:15"  # the size of the pictures too; the moment that stands there until the film runs (hours, minutes, seconds, pictures)
+def films(page): return {s["attributes"]["previewType"]: s["id"] for s in every("/v1/appStoreVersionLocalizations/%s/appPreviewSets" % page)}
+def previews(folder):
+    """The film of the app, for every language that has one in the folder. The old one goes only after the new one has arrived."""
+    pages = {l["attributes"]["locale"]: l["id"] for l in every("/v1/appStoreVersions/%s/appStoreVersionLocalizations" % V)}
+    def film(l):
+        s = films(pages[l]).get(FILM) or make("appPreviewSets", {"previewType": FILM}, appStoreVersionLocalization=ref("appStoreVersionLocalizations", pages[l]))["id"]
+        old = [p["id"] for p in every("/v1/appPreviewSets/%s/appPreviews" % s)]
+        while len(old) > 2: call("DELETE", "/v1/appPreviews/" + old.pop())  # three is the most that Apple keeps
+        new = upload("appPreviews", os.path.join(folder, l + ".mp4"), {"mimeType": "video/mp4", "previewFrameTimeCode": STILL}, appPreviewSet=ref("appPreviewSets", s))
+        for o in old: call("DELETE", "/v1/appPreviews/" + o)
+        return new
+    ids = {}
+    def send(l): ids[l] = film(l)
+    for l in LOCALES: step("film " + l, lambda: send(l))
+    def seen(l):
+        """Apple looks at every film; that takes a few minutes."""
+        for _ in range(60):
+            a = get("/v1/appPreviews/" + ids[l])["data"]["attributes"]; x = a.get("assetDeliveryState") or a.get("videoDeliveryState") or {}
+            if x.get("state") in ("COMPLETE", "FAILED"): break
+            time.sleep(10)
+        if x.get("state") == "FAILED": raise Refused(json.dumps(x))
+        return "%s, still at %s" % (x.get("state"), a.get("previewFrameTimeCode"))
+    for l in LOCALES:
+        if l in ids: step("film looked at " + l, lambda: seen(l))
 def rules():
     """What Apple accepts for the two."""
     for d in every("/v1/appAssetLibraryRefData"):
@@ -265,6 +292,7 @@ def rules():
 
 if sys.argv[1] == "rules": rules(); sys.exit()
 if sys.argv[1] == "art": art(sys.argv[2])
+if sys.argv[1] == "previews": previews(sys.argv[2])
 if sys.argv[1] == "fill": fill(sys.argv[2])
 if sys.argv[1] == "texts": fill(None)
 check()

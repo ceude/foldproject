@@ -1,11 +1,11 @@
 name: App Store
 # Run by hand. "screens" photographs the app in seven languages, "check" says what the App Store page still lacks,
-# "texts" writes texts and settings into it, "fill" the pictures as well, "art" the header and the search results. Nothing here submits the app for review.
+# "texts" writes texts and settings into it, "fill" the pictures as well, "art" the header and the search results, "previews" the films (branch previews). Nothing here submits the app for review.
 # No artifacts: pictures go to branches, so the Actions storage stays empty.
 on:
   workflow_dispatch:
     inputs:
-      what: { type: choice, options: [check, screens, texts, fill, art, rules], default: check }
+      what: { type: choice, options: [check, screens, texts, fill, art, previews, rules], default: check }
       runner: { type: string, default: 'macos-26', description: 'macos-26 or, when none is free, macos-26-intel' }
       device: { type: choice, options: [both, phone, pad], default: both, description: 'iPads do not start on the Intel machines' }
       locales: { type: string, default: 'en-US de-DE fr-FR es-ES tr ja ko', description: 'languages of the screens, texts and pictures; tr:shelf takes one picture only' }
@@ -21,6 +21,9 @@ jobs:
       - uses: actions/checkout@v4
         if: inputs.what == 'fill' || inputs.what == 'art'
         with: { ref: store, path: pictures }
+      - uses: actions/checkout@v4
+        if: inputs.what == 'previews'
+        with: { ref: previews, path: pictures }
       - run: pip install -q cryptography && python3 release/store/connect.py ${{ inputs.what }} pictures
         env:
           LOCALES: ${{ inputs.locales }}

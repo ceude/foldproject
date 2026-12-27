@@ -81,6 +81,7 @@ class Shot:
         if n == "rest":
             for k, a in zip(self.LATE, self.BEAT):
                 (p, w), b = HOME[k], self.boxes[k]; g = pow(1 - part(t, a, a + .5), 2.6); b.place(Vector(p).lerp(Vector((self.FROM[k], -1.50, 0)), g), w + 24 * g * (1 if p[0] > 0 else -1)); b.show(t > a)
+    GROUPS = ("steady", "gold", "red", "blue", "window")
     LONG = {"car": 3.6, "cookies": 3.7, "candle": 3.45, "rest": 2.8, "ring": 3.9, "hook": 2.9, "midnight": 3.0, "card": 3.4}
     # What moves is drawn without the tree, once with and once without the moving things, and only the difference goes over the finished picture.
     LAMPS = [Vector((1.9, -1.7, 1.9)), Vector((-1.5, -2.3, 1.7))]
@@ -157,11 +158,11 @@ class Shot:
                     if h: bad.add((a, b, len(h), round(t, 2)))
             t += step
         print(self.name, "passes through:", len(bad), sorted(bad, key=lambda q: q[3])[:12], flush=True)
-if __name__ == "__main__":
-    shot, what = sys.argv[2:4]; scale = float(sys.argv[4]); spp = int(sys.argv[5]); s = Shot(shot); print("built", round(time.process_time(), 1), len(bpy.data.objects), flush=True)
+def run(kind):
+    shot, what = sys.argv[2:4]; scale = float(sys.argv[4]); spp = int(sys.argv[5]); s = kind(shot); print("built", round(time.process_time(), 1), len(bpy.data.objects), flush=True)
     if what == "plate":
         for o in s.moving: o.hide_render = True
-        s.s.cycles.adaptive_threshold = .03; go(s.s, f"{work}/{shot}-plate.exr", scale, spp, groups=("steady", "gold", "red", "blue", "window"))
+        s.s.cycles.adaptive_threshold = .03; go(s.s, f"{work}/{shot}-plate.exr", scale, spp, groups=s.GROUPS)
     if what == "pane": # which part of the picture is the window
         from develop import read
         s.moving = [o for o in bpy.data.objects if o.name.startswith("pane")]; bpy.context.view_layer.use_pass_cryptomatte_object = True; tmp = f"{work}/pane-tmp.exr"; s.s.cycles.max_bounces = 0; go(s.s, tmp, scale, spp, layers=True); a = s.cover(tmp, read(tmp)); np.savez(f"{work}/{shot}-pane.npz", a=a.astype(np.float16)); os.remove(tmp)
@@ -181,3 +182,4 @@ if __name__ == "__main__":
     if what == "check": s.check(float(sys.argv[6]) if len(sys.argv) > 6 else .1)
     if what == "look":
         for t in sys.argv[6:]: s.pose(float(t)); go(s.s, f"{work}/{shot}-look{t}.exr", scale, spp)
+if __name__ == "__main__": run(Shot)

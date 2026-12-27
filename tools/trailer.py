@@ -17,7 +17,7 @@ WORDS = {  # hook, size, print, cut, fold, look, home, end, note
     "de-DE": ["Box zu groß?", "Stell deine\nMaße ein.", "Drucken.", "Oder plotten.", "Dann falten.", "In deinen\nFarben.", "58 Boxen.\nJede Größe.", "Boxen, die passen.", "Die meisten Boxen, SVG und DXF gibt es\nin der Vollversion (In-App-Kauf)."],
     "fr-FR": ["Boîte trop\ngrande ?", "Réglez vos\ndimensions.", "Imprimez.", "Ou découpez.", "Puis pliez.", "À vos\ncouleurs.", "58 modèles.\nToute taille.", "La boîte qui va.", "La plupart des boîtes, SVG et DXF : version\ncomplète (achat intégré)."],
     "es-ES": ["¿Caja muy\ngrande?", "Ajusta tus\nmedidas.", "Imprime.", "O corta.", "Y pliega.", "Con tus\ncolores.", "58 modelos.\nA tu medida.", "Cajas a medida.", "La mayoría de las cajas, SVG y DXF: versión\ncompleta (compra dentro de la app)."],
-    "tr": ["Kutu büyük\nmü geldi?", "Kendi ölçünü\ngir.", "Yazdır.", "Ya da kestir.", "Sonra katla.", "Kendi\nrenklerinle.", "58 kutu.\nHer ölçüde.", "Tam oturan kutular.", "Kutuların çoğu, SVG ve DXF tam sürümde\n(uygulama içi satın alma)."],
+    "tr": ["Kutu büyük mü\ngeldi?", "Kendi\nölçünü gir.", "Yazdır.", "Ya da kestir.", "Sonra katla.", "Kendi\nrenklerinle.", "58 kutu.\nHer ölçüde.", "Tam oturan kutular.", "Kutuların çoğu, SVG ve DXF tam sürümde\n(uygulama içi satın alma)."],
     "ja": ["箱、大きすぎ\nませんか？", "サイズは\n思いのまま。", "印刷でも、", "カットでも。", "あとは折るだけ。", "色も柄も\n選べる。", "58種類の箱。\nサイズは自由。", "ぴったりの箱を。", "多くの箱とSVG・DXFはフルバージョン\n（App内課金）で使えます。"],
     "ko": ["상자가 너무\n크지 않나요?", "원하는 크기로\n맞추세요.", "인쇄해도,", "재단해도.", "이제 접기만.", "색과 무늬도\n고르세요.", "상자 58종.\n크기는 자유.", "딱 맞는 상자.", "대부분의 상자와 SVG·DXF는 정식 버전\n(앱 내 구입)에서 쓸 수 있어요."],
 }
@@ -35,10 +35,12 @@ STEP = round(BIG * 1.06); TOP = 50
 # MARK: the recordings
 def codes(path):
     """What the row of fields at the foot says in every recorded picture; 0 when it can't be read."""
-    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-vf", "crop=960:48:180:2682,scale=16:1:flags=area,format=gray", "-fps_mode", "passthrough", "-f", "rawvideo", "-"], stdout=subprocess.PIPE, check=True).stdout
+    keep = path + ".npy"
+    if os.path.exists(keep) and os.path.getmtime(keep) > os.path.getmtime(path): return np.load(keep)
+    raw = subprocess.run(["ffmpeg", "-v", "fatal", "-i", path, "-vf", "crop=960:48:180:2682,scale=16:1:flags=area,format=gray", "-fps_mode", "passthrough", "-f", "rawvideo", "-"], stdout=subprocess.PIPE, check=True).stdout
     a = np.frombuffer(raw, np.uint8).reshape(-1, 16); b = a > 128; good = ((a < 70) | (a > 185)).all(1) & b[:, 0] & ~b[:, 1]
     n = (b[:, 2:15] * (1 << np.arange(12, -1, -1))).sum(1); odd = b[:, 2:15].sum(1) % 2 == 1
-    return np.where(good & (odd == b[:, 15]), n, 0)
+    n = np.where(good & (odd == b[:, 15]), n, 0); np.save(keep, n); return n
 def film(name):
     p = f"{src}/{locale}-{name}.mp4"
     parts = sorted(glob.glob(p + ".part-*"))
@@ -62,12 +64,12 @@ def plan():
         if len(w): one.append(int(w[-1]))
         else: lost.append(i); one.append(one[-1] if one else int(np.flatnonzero(c)[0]))
     print(locale, "studio:", len(c), "recorded,", n - len(lost), "of", n, "found", lost[:12])
-    def real(name, start, length):
-        c = codes(film(name)); w = np.flatnonzero(c); r = [int(w[min(len(w) - 1, np.searchsorted(np.maximum.accumulate(c[w]), (start + i / FPS) * 60))]) for i in range(round(length * FPS))]
+    def real(name, start, count):
+        c = codes(film(name)); w = np.flatnonzero((c > 0) & (c < 8000)); r = [int(w[min(len(w) - 1, np.searchsorted(np.maximum.accumulate(c[w]), (start + i / FPS) * 60))]) for i in range(count)]
         print(locale, name + ":", len(c), "recorded,", len(set(r)), "different of", len(r)); return r
     log = open(f"{src}/{locale}-home.txt").read(); marks = {m[1].strip(): float(m[0]) for m in re.findall(r"MARK ([\d.]+) (.*)", log)}
     there = next(v for a, v in marks.items() if a.startswith("page there")); tap = marks["tap gift"] - there
-    return [("studio", one), ("home", real("home", tap - TAP, OPEN - HOME)), ("open", real("open", .62, END - OPEN))]
+    return [("studio", one), ("home", real("home", tap - TAP, round(OPEN * FPS) - n)), ("open", real("open", .62, round(END * FPS) - round(OPEN * FPS)))]
 TAP = .625  # the first shelf is tapped so long after its part begins
 
 # MARK: what is laid over it
@@ -106,7 +108,7 @@ def words(img, t, y):
             for i, l in enumerate(TEXT[8].split("\n")): line(img, l, 62, y + STEP + 26 + i * round(SMALL * 1.35), face(SMALL, False), t - OPEN - .8)
 # a finger: from, to, from where to where (points on a screen 440 wide)
 TOUCH = [(2.78, 3.12, (120, 640), (330, 640)), (3.98, 4.12, (167, 556), (167, 556)), (4.2, 4.5, (130, 640), (310, 640)), (5.08, 5.22, (271, 556), (271, 556)), (5.3, 5.58, (150, 640), (300, 640)),
-         (8.6, 8.8, (303, 101), (303, 101))]
+         (8.6, 8.8, (303, 101), (303, 101)), (HOME + .28, HOME + .46, (122, 686), (122, 686))]
 def finger(img, t):
     for a, b, p, q in TOUCH:
         on = min(1, part(t, a - .09, a), 1 - part(t, b, b + .12))
@@ -135,9 +137,10 @@ def score(path):
 if __name__ == "__main__":
     clips = plan(); every = [(name, i) for name, l in clips for i in l]; assert len(every) == round(END * FPS), len(every)
     if out.endswith(".png"):
-        want = [float(x) for x in sys.argv[4:]]; tiles = []
-        for t in want:
-            name, i = every[min(len(every) - 1, round(t * FPS))]; tiles.append(picture(next(pictures(film(name), [i])), t))
+        want = sorted(float(x) for x in sys.argv[4:]); tiles = []
+        for part_ in ("studio", "home", "open"):
+            some = [(t, i) for t in want for name, i in [every[min(len(every) - 1, round(t * FPS))]] if name == part_]
+            if some: tiles += [picture(a, t) for a, (t, i) in zip(pictures(film(part_), [i for t, i in some]), some)]
         n = min(len(tiles), 7); s = Image.new("RGB", (n * 443, -(-len(tiles) // n) * 960)); [s.paste(q.resize((443, 960), Image.LANCZOS), (i % n * 443, i // n * 960)) for i, q in enumerate(tiles)]; s.save(out); sys.exit()
     wav = out[:-4] + ".wav"; score(wav)
     enc = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-i", wav, "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-c:v", "libx264", "-profile:v", "high", "-level", "4.0",

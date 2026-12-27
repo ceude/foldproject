@@ -5,7 +5,7 @@ from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from scipy.ndimage import gaussian_filter
-from develop import read, picture
+from develop import cover, moving, picture, read
 
 HERE = os.path.dirname(os.path.abspath(__file__)); FONTS = HERE + "/../../Foldsmith/Fonts/FunnelDisplay-"; FPS = 30
 work, out = sys.argv[1:3]; K = float(sys.argv[3]) if len(sys.argv) > 3 else 1; W, H = round(1080 * K), round(1920 * K); STEP = int(sys.argv[4]) if len(sys.argv) > 4 and sys.argv[4].isdigit() else 1
@@ -37,18 +37,6 @@ def plate(n):
         c = read(f"{work}/{n}-plate.exr"); p = {k: c[k][..., :3] for k in ("steady", "gold", "red", "blue", "window")}; e = f"{work}/{n}-empty.exr"
         _have[n] = p, (next(iter(read(e).values()))[..., :3] if os.path.exists(e) else None), {}, (np.load(f"{work}/{n}-pane.npz")["a"].astype(np.float32) if os.path.exists(f"{work}/{n}-pane.npz") else None)
     return _have[n]
-def moving(n, f):
-    """What moves in this picture: where, colour, how much of it covers. The last one that was drawn stays."""
-    f0 = f
-    while f >= 0:
-        q = f"{work}/{n}/{f:03d}.npz"
-        if os.path.exists(q):
-            z = np.load(q)
-            if "none" in z: return None
-            if "rgb" in z: return z["at"], z["rgb"].astype(np.float32), z["a"].astype(np.float32)
-        f -= 1
-    return None
-
 # MARK: midnight behind the window
 ROCKETS = [(.02, .085, .20, 1.0, (1, .62, .22)), (.42, .135, .10, .85, (.95, .25, .35)), (.80, .045, .11, .8, (.45, .72, 1)), (1.22, .115, .23, 1.05, (1, .80, .42)), (1.65, .06, .07, .8, (.98, .35, .6)), (2.05, .13, .14, .95, (.5, 1, .68)), (2.42, .05, .22, .9, (1, .62, .25))]
 def sky(t, shape):
@@ -77,16 +65,8 @@ def shade(n, h):
 def frame(f):
     t = f / FPS; n = [q for q, b in CUTS if b * BEAT <= t + 1e-6][-1]; i = [q for q, _ in CUTS].index(n); d = t - AT[n]; long = (CUTS[i + 1][1] * BEAT if i + 1 < len(CUTS) else END) - AT[n]
     p, empty, _, pane = plate(n); L = lamps(t); a = sum(L[k] * p[k] for k in p)
-    m = moving(n, int(round(d * FPS))) if empty is not None else None
-    if m is not None: # the shadow darkens the finished picture, the thing itself is laid over it
-        (x, y), c, al = m; h, w = al.shape; s = (slice(y, y + h), slice(x, x + w)); B = empty[s]; P = a[s]; Q = a.shape[0] / 1920; q = np.clip(1 - al, 0, 1); r = np.clip(c / np.maximum(B, 1e-4), 0, 1.25); k = (al < .02).astype(np.float32); g = max(1.0, 2.2 * Q)
-        soft = np.stack([gaussian_filter(r[..., z] * k, g) for z in range(3)], -1) / np.maximum(gaussian_filter(k, g), 1e-3)[..., None]; r = np.where(al[..., None] < .02, r, np.minimum(soft, 1.25))
-        e = np.ones((h, w), np.float32); z = max(2, int(14 * Q)); ramp = np.linspace(0, 1, z) # nothing may be seen of the edge of the piece
-        if y > 0: e[:z] *= ramp[:, None]
-        if y + h < a.shape[0]: e[-z:] *= ramp[::-1, None]
-        if x > 0: e[:, :z] *= ramp[None]
-        if x + w < a.shape[1]: e[:, -z:] *= ramp[None, ::-1]
-        r = 1 + (r - 1) * e[..., None]; a = a.copy(); a[s] = np.maximum(c + q[..., None] * r * (P - B), 0) * e[..., None] + P * (1 - e[..., None])
+    m = moving(work, n, int(round(d * FPS))) if empty is not None else None
+    a = cover(a, empty, m)
     if n == "midnight" and pane is not None: s, light = sky(d, a.shape[:2]); a = a + s * pane[..., None] + p["window"] * (light * 1.1).astype(np.float32)
     stops = STOPS[n]; a = a * shade(n, a.shape[0]).astype(np.float32);
     img = Image.fromarray(picture(a.astype(np.float32), stops, sat=1.06)); k = img.height / H # drawn a little smaller than shown
