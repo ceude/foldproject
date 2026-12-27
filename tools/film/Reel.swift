@@ -6,7 +6,7 @@ import FoldCore
 public enum Reel {
     public static let w = 1080.0, h = 1920.0, fps = 30.0
     public static let names = ["etsy", "cricut", "gift", "order"]
-    public static func seconds(_ name: String) -> Double { ["etsy": 16, "gift": 23.5, "order": 20][name] ?? 16.5 }
+    public static func seconds(_ name: String) -> Double { ["etsy": 16, "gift": 24.2, "order": 21.4][name] ?? 16.5 }
 
     /// What is drawn over a picture, in its points.
     public struct Mark: Codable { public var kind: String, p: [[Double]], text: String?, on: Double }
@@ -58,7 +58,7 @@ public enum Reel {
     public static func shot(_ name: String, _ t: Double, _ k: Double) -> (photo: Photo, marks: [Mark]) {
         switch name {
         case "gift": t < 20.5 ? Story.gift(t, k) : (end(t - 20.5, k), [])
-        case "order": t < 17 ? Story.order(t, k) : (end(t - 17, k), [])
+        case "order": t < 17.7 ? Story.order(t, k) : (end(t - 17.7, k), [])
         case "etsy": etsy(t, k)
         default: cricut(t, k)
         }

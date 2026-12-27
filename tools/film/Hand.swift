@@ -3,9 +3,9 @@ import FoldCore
 
 /// Words written with a pen. The letters are Nanum Pen Script (SIL Open Font License); made by tools/hand.py.
 enum Hand {
-    /// Outlines of a line, its middle at `at`, its x-height resting there. `size` is the size of the font.
-    static func write(_ s: String, _ size: Double, _ at: V2, tilt: Double = 0) -> [[V2]] {
-        let k = size / 1000, all = s.unicodeScalars.map { letters[Int($0.value)]! }, wide = all.reduce(0) { $0 + $1.w } * k, c = cos(rad(tilt)), n = sin(rad(tilt))
+    /// Outlines of a line, its middle at `at`, its x-height resting there. `size` is the size of the font, smaller where the line would be longer than `within`.
+    static func write(_ s: String, _ size: Double, _ at: V2, tilt: Double = 0, within: Double = .infinity) -> [[V2]] {
+        let all = s.unicodeScalars.map { letters[Int($0.value)]! }, one = all.reduce(0) { $0 + $1.w }, k = min(size / 1000, within / one), wide = one * k, c = cos(rad(tilt)), n = sin(rad(tilt))
         var x = -wide / 2, out: [[V2]] = []
         for l in all { out += l.p.map { $0.map { let q = V2(x + $0.x * k, $0.y * k); return at + V2(q.x * c - q.y * n, q.x * n + q.y * c) } }; x += l.w * k }
         return out

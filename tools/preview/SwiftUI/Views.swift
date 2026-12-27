@@ -118,7 +118,14 @@ public struct ScrollView<C: View>: View, Prim { public typealias Body = Never; l
     func nodes(_ e: EnvironmentValues) -> [Node] { let n = build(c, e.down("s").with { $0.axis = nil; if ax == .vertical { $0.scrolled = 0 } }); return [ScrollNode(n.count == 1 ? n[0] : StackNode(n, ax == .horizontal ? .horizontal : .vertical, 8, .center, .center, e), ax, e.path, e)] } }
 public struct ScrollViewProxy { public func scrollTo<T: Hashable>(_ i: T, anchor: UnitPoint? = nil) {} }
 public struct ScrollViewReader<C: View>: View { let c: (ScrollViewProxy) -> C; public init(@ViewBuilder content: @escaping (ScrollViewProxy) -> C) { c = content }; public var body: some View { c(ScrollViewProxy()) } }
-public struct GeometryProxy: Sendable { public var size: CGSize, safeAreaInsets: EdgeInsets; let box: CGRect; public enum Space: Sendable { case global, local }; public func frame(in s: Space) -> CGRect { s == .global ? box : CGRect(origin: .zero, size: size) } }
+public struct GeometryProxy: Sendable { public var size: CGSize, safeAreaInsets: EdgeInsets; let box: CGRect; public enum Space: Sendable, Hashable { case global, local, named(String) }
+    public func frame(in s: Space) -> CGRect { switch s { case .global: box; case .local: CGRect(origin: .zero, size: size); case .named(let n): box.offsetBy(dx: -(Spaces.at[n]?.x ?? 0), dy: -(Spaces.at[n]?.y ?? 0)) } } }
+/// Where the named spaces begin. Whoever names one is drawn before what is in it.
+enum Spaces { nonisolated(unsafe) static var at: [String: CGPoint] = [:] }
+public struct NamedSpace { let n: String; public static func named(_ n: String) -> NamedSpace { NamedSpace(n: n) } }
+public struct VisualEffect: Sendable { var k: CGFloat = 1, a = UnitPoint.center, x: CGFloat = 0, y: CGFloat = 0
+    public func scaleEffect(_ k: CGFloat, anchor: UnitPoint = .center) -> VisualEffect { var v = self; v.k = k; v.a = anchor; return v }
+    public func offset(x: CGFloat = 0, y: CGFloat = 0) -> VisualEffect { var v = self; v.x += x; v.y += y; return v } }
 public struct GeometryReader<C: View>: View, Prim { public typealias Body = Never; let c: (GeometryProxy) -> C; public init(@ViewBuilder content: @escaping (GeometryProxy) -> C) { c = content }
     func nodes(_ e: EnvironmentValues) -> [Node] { let e2 = e.down("geo"); return [Reader(e) { [c] p in Pile(build(c(p), e2), .topLeading, e2) }] } }
 public struct Spacer: View, Prim { public typealias Body = Never; let m: CGFloat?; public init(minLength: CGFloat? = nil) { m = minLength }; func nodes(_ e: EnvironmentValues) -> [Node] { [SpaceNode(m ?? 8, e)] } }

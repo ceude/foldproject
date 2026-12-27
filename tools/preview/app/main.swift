@@ -83,6 +83,19 @@ let words = try! JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURL
         s.take(String(format: "typing-%02d", i), StudioView(Project(spec: BoxSpec(.gift, v[0], v[1], v[2], lid: 15), art: Art(.sun))), press: on == 0 ? [] : [loc(on == 1 ? "dim.d" : "dim.h")])
     }
 }
+/// For the films with a story: a box is chosen, measured and coloured (tools/reel.py).
+@MainActor func story() {
+    Words.all = words.mapValues { $0["en"] ?? "?" }
+    for k in ["boxes", "unit", "sheet"] { UserDefaults.standard.removeObject(forKey: k) }
+    let s = Shot(); s.library.unit = .inch; s.shop.unlocked = true
+    let explosion = BoxSpec(.explosion, 101.6, 0, 101.6, lid: 28), round = Limits.fix(BoxSpec(.round, 76.2, 0, 88.9, lid: 30))
+    for (n, a) in [Art(.white, .none, .rose), Art(.black, .none, .rose), Art(.black, .hearts, .rose)].enumerated() { s.take("gift-\(n)", StudioView(Project(spec: explosion, art: a)), press: [loc("tab.look")]) }
+    for (n, a) in [Art(.white), Art(.sun), Art(.sun, .hearts, .white)].enumerated() { s.take("order-\(n + 9)", StudioView(Project(spec: round, art: a)), press: [loc("tab.look")]) }
+    for i in 0..<9 { // the size is dragged to the one of the candle
+        let u = Double(i) / 8, e = u * u * (3 - 2 * u), w = ((4.5 - 1.5 * e) * 16).rounded() / 16 * 25.4
+        s.take("order-\(i)", StudioView(Project(spec: Limits.fix(BoxSpec(.round, w, 0, 88.9, lid: 30)), art: Art(.white))))
+    }
+}
 /// The page of every box, its materials, and the longest instructions on the smallest phone: preview … all:de
 @MainActor func everyBox(_ lang: String) {
     Words.all = words.mapValues { $0[lang] ?? "?" }
@@ -97,6 +110,6 @@ let words = try! JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURL
 }
 MainActor.assumeIsolated {
     Type.folder = a[1]; Type.symbols = a[2]; Image.names = _names
-    if langs == ["typing"] { typing(54) } else if a.count > 5, a[5].hasPrefix("all:") { everyBox(String(a[5].dropFirst(4))) } else { for l in langs { shots(l) } }
+    if langs == ["typing"] { typing(54) } else if langs == ["story"] { story() } else if a.count > 5, a[5].hasPrefix("all:") { everyBox(String(a[5].dropFirst(4))) } else { for l in langs { shots(l) } }
     if !Words.missing.isEmpty { print("no words for: \(Words.missing.sorted())") }
 }

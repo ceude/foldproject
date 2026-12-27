@@ -65,9 +65,9 @@ public enum Story {
     static func ringed(_ x: Double, _ y: Double, _ r: Double, _ q: Double) -> [V2] { ring(disc(x, y, r), disc(x, y, q).reversed()) }
 
     static let coupons: [Leaf] = [
-        ("breakfast", "in bed", Paper.sun), ("your movie,", "no comments", .sky), ("no dishes", "tonight", .mint), ("back rub,", "20 minutes", .blush),
-    ].map { leaf(82, 62, $0.2, pen, Hand.write("good for one", 12, V2(0, 17)) + Hand.write($0.0, 22, V2(0, -1)) + Hand.write($0.1, 22, V2(0, -18)) + [rect(0, 12.4, 62, 0.7)], []) }
-    static let note = leaf(80, 80, .white, RGB(0xC2274F), Hand.write("I didn't", 27, V2(0, 17), tilt: 2) + Hand.write("buy", 27, V2(0, -2), tilt: 2) + Hand.write("anything.", 27, V2(0, -21), tilt: 2) + [heart(29, -31, 4.4)], [])
+        ("breakfast", "in bed", Paper.sun), ("your movie", "tonight", .sky), ("no dishes", "all week", .mint), ("back rub,", "20 minutes", .blush),
+    ].map { leaf(82, 62, $0.2, pen, Hand.write("good for one", 12, V2(0, 17)) + Hand.write($0.0, 22, V2(0, -1), within: 68) + Hand.write($0.1, 22, V2(0, -18), within: 68) + [rect(0, 12.4, 62, 0.7)], []) }
+    static let note = leaf(80, 80, .white, RGB(0xC2274F), Hand.write("I didn't", 25, V2(-2, 16), tilt: 2) + Hand.write("buy", 25, V2(-2, -3), tilt: 2) + Hand.write("anything.", 25, V2(-2, -22), tilt: 2, within: 64) + [heart(29, 1, 4.4)], [])
 
     // MARK: the box that falls open
 
@@ -149,7 +149,7 @@ public enum Story {
         all += second([0.06, 0, 0.1, 0.03].map { fall(then - $0, 0.55) }, up: 0)
         if off < 1 { let e = off * off * (3 - 2 * off); all.append(lid(V3(330 * pow(off, 2.6), 60 * pow(off, 2), 150 * e), tilt: 12 * e)) }
         return (Reel.photo(all, pink, k, yaw: mix(mix(26 - 2 * min(u, 0.8), 9, back), 0, near), pitch: mix(mix(32, 50, back), 66, near), look: V3(0, 0, mix(mix(46, 24, back), 0, near)),
-                           scale: mix(mix(5.0 + 0.1 * min(u, 0.8), 3.15, back) + 0.05 * max(0, min(u, 3.3) - 1.9), 4.3, near), at: V2(540, mix(1080, 1090, near)), dist: 1300), [])
+                           scale: mix(mix(5.0 + 0.1 * min(u, 0.8), 3.15, back) + 0.05 * max(0, min(u, 3.3) - 1.9), 3.55, near), at: V2(mix(540, 525, near), mix(1080, 1090, near)), dist: 1300), [])
     }
     /// The box inside the box, with four coupons and the note.
     static func second(_ angles: [Double], up: Double) -> [Prop] {
@@ -169,46 +169,50 @@ public enum Story {
     }
     static let jar: [(rig: Rig, art: Art, print: Print?, ink: RGB?, z: Double)] = {
         let wall = Rig([tube(jarR, jarH)]), long = 2 * jarR * .pi, b = V2(long / 2, 0)
-        let label = Hand.write("honey + fig", 27, b + V2(0, 33)) + [rect(b.x, 27, 44, 0.9)] + Hand.write("poured by hand", 13, b + V2(0, 17))
+        let label = Hand.write("honey", 27, b + V2(0, 42)) + Hand.write("+ fig", 24, b + V2(0, 27)) + [rect(b.x, 21, 30, 0.8)] + Hand.write("poured by hand", 10.5, b + V2(0, 12))
         let words = Print(wall) { _, _, _ in (label.map { $0.map { V2(long - $0.x, $0.y) } }, []) }
         func flat(_ r: Double, hole: Double) -> Rig { var p = Piece("ring"); p.root(Poly.arc(V2(0, 0), r, 0, 2 * .pi, steps: 60).dropLast()); if hole > 0 { p.panels[0].holes = [Array(Poly.arc(V2(0, 0), hole, 0, 2 * .pi, steps: 60).dropLast().reversed())] }; return Rig([p]) }
         return [(wall, Art(.cream), words, RGB(0x7A4A22), 0), (Rig([tube(jarR - 2.6, jarH - 0.2)]), Art(.cream), nil, nil, 0), (flat(jarR + 0.2, hole: jarR - 2.7), Art(.cream), nil, nil, jarH + 0.3),
-                (flat(jarR - 2.8, hole: 0), Art(.white), nil, nil, jarH - 9), (Rig([tube(0.9, 8, 8)]), Art(.black), nil, nil, jarH - 8.6)]
+                (flat(jarR - 2.8, hole: 0), Art(.cream), nil, nil, jarH - 8), (Rig([tube(0.9, 7, 8)]), Art(.black), nil, nil, jarH - 7.6)]
     }()
-    static func candle(_ at: V3, turn: Double = 0) -> [Prop] { jar.map { var p = Prop($0.rig, $0.art, .card, fold: 1, at: at + V3(0, 0, $0.z), turn: turn + 180, print: $0.print); p.ink = $0.ink; p.through = true; return p } }
+    static func candle(_ at: V3, turn: Double = 0) -> [Prop] { jar.map { var p = Prop($0.rig, $0.art, .card, fold: 1, at: at + V3(0, 0, $0.z), turn: turn - 8, print: $0.print); p.ink = $0.ink; p.through = true; return p } }
 
-    static let round = BoxSpec(.round, 2 * jarR + 9, 0, jarH + 11, lid: 30), roundArt = Art(.sun, .hearts, .white)
+    static let round = BoxSpec(.round, 76.2, 0, 88.9, lid: 30), roundArt = Art(.sun, .hearts, .white)
     static let roundRig = Rig(Drafter.build(round)), roundPrint = Print(roundRig, roundArt)
     static let brown = Rig(Drafter.build(BoxSpec(.gift, 96, 96, 92, lid: 34, stock: .kraft)))
-    static let tag = leaf(52, 34, r: 3, .white, RGB(0xC2274F), Hand.write("Happy 70th,", 13.5, V2(0, 3)) + Hand.write("Mum", 16, V2(0, -10)), [])
+    static let tag = leaf(60, 38, r: 3, .white, RGB(0xC2274F), Hand.write("Happy 70th,", 14, V2(0, 4)) + Hand.write("Mom", 18, V2(0, -11)), [])
     /// Three more orders. Only boxes that the app had from the start.
     static let next: [(rig: Rig, art: Art, print: Print?, stock: Stock, show: Double, yaw: Double, ground: RGB)] = [
-        (BoxSpec(.drawer, 66, 92, 30), Art(.navy, .stars, .sun), 0xF2C14E), (BoxSpec(.hex, 86, 0, 46, lid: 24, count: 6), Art(.white, .hearts, .blush), 0x8FB59A), (BoxSpec(.pillow, 92, 34, 120), Art(.white, .stripes, .rose), 0xC3B1E8),
+        (BoxSpec(.drawer, 66, 92, 30), Art(.navy, .stars, .sun), 0xF2C14E), (BoxSpec(.hex, 86, 0, 46, lid: 24, count: 6), Art(.white, .hearts, .rose), 0x8FB59A), (BoxSpec(.pillow, 92, 34, 120), Art(.white, .stripes, .rose), 0xC3B1E8),
     ].map { let i = Catalog.info($0.0.style), r = Rig(Drafter.build($0.0)); return (r, $0.1, Print(r, $0.1), $0.0.stock, i.show, i.yaw, RGB(UInt32($0.2))) }
 
+    /// The candle, the note, the lid: when they are down.
+    public static let packed = [11.5, 12.0, 13.0]
     static func order(_ t: Double, _ k: Double) -> (Photo, [Reel.Mark]) {
-        if t < 8.5 { // the candle; a brown box stands next to it for a moment
+        if t < 9.2 { // the candle; a brown box stands next to it for a moment
             let come = part(t, 3.35, 3.95), go = part(t, 5.1, 5.6), x = 46 + 330 * pow(1 - come, 2.4) + 420 * pow(go, 2.2), side = soft(part(t, 3.3, 4.0)) * (1 - soft(part(t, 5.1, 5.9)))
             var all = candle(V3(-48 * side, 0, 0.5), turn: 8 - 2 * min(t, 6))
             if come > 0, go < 1 { all.append(Prop(brown, Art(.kraft), .kraft, fold: 1, at: V3(x + 6, 6, 0.5), turn: 10, print: nil)) }
-            return (Reel.photo(all, blue, k, yaw: 14, pitch: 24, look: V3(0, 0, 38), scale: mix(5.2 + 0.08 * min(t, 3), 4.4, side), at: V2(540, mix(1240, 1180, side)), dist: 900), [])
+            return (Reel.photo(all, blue, k, yaw: 14, pitch: 24, look: V3(0, 0, 38), scale: mix(5.2 + 0.08 * min(t, 3), 3.95, side), at: V2(540, mix(1240, 1180, side)), dist: 900), [])
         }
-        if t < 14.5 { // the box for it
-            let u = t - 8.5, f = u < 1.7 ? 0.7 * part(u, 0, 1.6) : 0.7, shut = part(u, 3.0, 3.8), m = soft(part(u, 0.2, 1.9)), over = soft(part(u, 1.5, 2.2)), c = part(u, 1.75, 2.3), d = part(u, 2.35, 2.8), near = soft(part(u, 3.0, 4.2))
+        if t < 15.2 { // the box for it
+            let u = t - 9.2, f = u < 1.7 ? 0.7 * part(u, 0, 1.6) : 0.7, shut = part(u, 3.0, 3.8), m = soft(part(u, 0.2, 1.9)), over = soft(part(u, 1.5, 2.2)), c = part(u, 1.75, 2.3), d = part(u, 2.35, 2.8), near = soft(part(u, 3.0, 4.2))
             let fold = shut > 0 ? 0.72 + 0.28 * shut : f
             var b = Prop(roundRig, roundArt, round.stock, fold: fold, print: roundPrint); b.through = true
             let space = roundRig.panels(at: fold, hand: round.stock.hand)[0].flatMap { $0 }, mid = V3((space.map(\.x).min()! + space.map(\.x).max()!) / 2, (space.map(\.y).min()! + space.map(\.y).max()!) / 2, 0)
             b.at = V3(-mid.x, -mid.y, 0.5)
             var all = [b]
             if c > 0 { all += candle(V3(0, 0, 2.6 + 260 * pow(1 - c, 2.2)), turn: 0) }
-            if d > 0 { all.append(lay(tag, drop(Move.shift(V3(0, 0, jarH + 3.6)).after(.around(V3(0, 0, 1), rad(20))), d), 0.1)) }
-            return (Reel.photo(all, blue, k, yaw: mix(8, 24, m) + 1.4 * u, pitch: mix(mix(62, 42, m), 30, near), look: V3(mix(0, 0, over), 0, mix(10, 44, m)), scale: mix(mix(2.3, 3.9, over), 6.2, near) , at: V2(540, 1130), dist: 1300), [])
+            if d > 0 { all.append(lay(tag, drop(Move.shift(V3(0, 0, jarH + 3.7)).after(.around(V3(0, 0, 1), rad(25))), d), 0.1)) }
+            return (Reel.photo(all, blue, k, yaw: mix(8, 24, m) + 1.4 * u, pitch: mix(mix(62, 42, m), 30, near), look: V3(mix(0, 0, over), 0, mix(10, 44, m)), scale: mix(mix(2.3, 4.7, over), 6.2, near) , at: V2(540, 1130), dist: 1300), [])
         }
-        let u = min(t - 14.5, 2.549) / 2.55 * 3, i = Int(u), v = u - Double(i), s = next[i], e = 1 - pow(1 - v, 3)
+        let u = min(t - 15.2, 2.499) / 2.5 * 3, i = Int(u), v = u - Double(i), s = next[i], e = 1 - pow(1 - v, 3)
         var p = Photo([Prop(s.rig, s.art, s.stock, fold: mix(max(0.3, s.show - 0.16), s.show, e), print: s.print)], w: Int(1080 * k), h: Int(1920 * k), room: Box2(V2(120, 640) * k, V2(960, 1500) * k))
         p.ground = .sheet(s.ground); p.camera = Camera(yaw: s.yaw - 10 + 14 * v, pitch: 27); p.margin = 0.02
         return (p, [])
     }
-    /// Everything at one moment, for measuring.
-    public static func scene(_ name: String, _ t: Double) -> [Prop] { (name == "gift" ? gift(t, 1) : order(t, 1)).0.props }
+    /// Everything at one moment, for measuring. What lies on each other has a gap of its own, so nothing may touch.
+    public static func scene(_ name: String, _ t: Double) -> [(name: String, prop: Prop)] {
+        (name == "gift" ? gift(t, 1) : order(t, 1)).0.props.enumerated().map { ("\($0.offset) \($0.element.rig.pieces[0].name)", $0.element) }
+    }
 }

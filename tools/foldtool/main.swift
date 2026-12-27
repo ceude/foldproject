@@ -179,6 +179,11 @@ case "film":
 case "reel":
     // reel - etsy|cricut scale from step [to]: raw pictures on standard output
     for i in stride(from: Int(arg(4, 0)), through: Int(arg(6, Reel.seconds(a[2]) * Reel.fps - 1)), by: Int(arg(5, 1))) { FileHandle.standardOutput.write(Data(Reel.shot(a[2], Double(i) / Reel.fps, arg(3, 1)).photo.take().px)) }
+case "touch":
+    // touch - gift|order: what goes through something else in a film, ten times a second
+    var worst = 99.0
+    for i in 0..<Int(a[2] == "gift" ? 205 : 177) { let t = Double(i) / 10; for p in Touch.pairs(Story.scene(a[2], t), within: 1) { worst = min(worst, p.gap); if p.gap < 0 { print(t, p.pair) } } }
+    print(a[2], "closest", worst)
 case "batch":
     // when each box of the batch lands, and how far to the side
     print("[" + Reel.batch.map { String(format: "[%.3f, %.2f]", 7.5 + 4.05 + $0.from, $0.at.x / 260) }.joined(separator: ", ") + "]")

@@ -44,6 +44,10 @@ extension View {
     public func fixedSize(horizontal: Bool = true, vertical: Bool = true) -> some View { each { n, e in FixedNode(n, horizontal, vertical, e) } }
     public func layoutPriority(_ p: Double) -> some View { mod { c, e in build(c, e).map { let w = Wrap($0, e); w.priority = p; return w } } }
     public func aspectRatio(_ k: CGFloat? = nil, contentMode: ContentMode) -> some View { each { n, e in AspectNode(n, k ?? 1, contentMode, e) } }
+    public func coordinateSpace(_ s: NamedSpace) -> some View { around { a, _ in a.before = { r, _ in Spaces.at[s.n] = r.origin } } }
+    public func visualEffect(_ f: @escaping @Sendable (VisualEffect, GeometryProxy) -> VisualEffect) -> some View { around { a, _ in
+        a.before = { r, o in let v = f(VisualEffect(), GeometryProxy(size: r.size, safeAreaInsets: EdgeInsets(), box: r)), x = r.minX + r.width * v.a.x, y = r.minY + r.height * v.a.y; o.put("<g transform='translate(\(num(x + v.x)) \(num(y + v.y))) scale(\(num3(v.k))) translate(\(num(-x)) \(num(-y)))'>") }
+        a.after = { _, o in o.put("</g>") } } }
     public func geometryGroup() -> some View { around { _, _ in } }
     public func offset(x: CGFloat = 0, y: CGFloat = 0) -> some View { around { a, _ in a.map = { r, _ in r.offsetBy(dx: x, dy: y) } } }
     public func offset(_ s: CGSize) -> some View { offset(x: s.width, y: s.height) }

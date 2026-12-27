@@ -277,7 +277,8 @@ struct CardSheet<C: View>: View {
     }
 }
 
-/// One part of the catalogue: a large box with smaller ones beside it, and the rest in rows below. On a phone the sheet that follows lies on them and lets only the uppermost look out, until it is moved.
+/// One part of the catalogue: a large box with smaller ones beside it, and the rest in rows below.
+/// While it is closed, as on a phone from the start, the first of them stand close together as in a shop window, without their names, and the next sheet lies on the rest. When it opens each goes to its place.
 struct ShelfView: View {
     var shelf: Shelf
     var width: CGFloat
@@ -309,7 +310,17 @@ struct ShelfView: View {
     /// Every sheet can be covered by the next one; nothing lies on the last.
     static func folds(_ s: Shelf) -> Bool { s != Shelf.allCases.last }
     /// How much can be seen while the next sheet lies on it. Its tab takes the lower part.
-    static func peek(_ w: CGFloat) -> CGFloat { Card.tab + (wide(w) ? 130 : 96) }
+    static func peek(_ w: CGFloat) -> CGFloat { Card.tab + (wide(w) ? 174 : 120) }
+    /// Where a box stands in the window: half of them at the back, the others in the gaps in front.
+    struct Spot: Sendable { var x: CGFloat, foot: CGFloat, room: CGSize }
+    static let window = "window"
+    private func spot(_ i: StyleID) -> Spot? {
+        let all: [StyleID] = Self.boxes(shelf), wide = Self.wide(width), n: Int = min(wide ? 10 : 6, all.count)
+        guard !open, let k = all.firstIndex(of: i), k < n else { return nil }
+        let back: Int = (n + 1) / 2, front: Bool = k >= back, place: Int = front ? 2 * (k - back) + 1 : 2 * k, big: CGFloat = wide ? 1.45 : 1
+        let left: CGFloat = 54 * big, step: CGFloat = (width - 2 * left - 4) / CGFloat(max(1, n - 1)), at: Int = mirrored ? n - 1 - place : place
+        return Spot(x: left + step * CGFloat(at), foot: (front ? 108 : 87) * big, room: CGSize(width: (front ? 90 : 96) * big, height: (front ? 68 : 74) * big))
+    }
 
     var body: some View {
         let all: [StyleID] = Self.boxes(shelf), side: Int = Self.beside(all.count, width), rows: [Int] = Self.rows(all.count, width)
@@ -319,9 +330,10 @@ struct ShelfView: View {
                 Drape(open: open, peek: Self.peek(width)) {
                     VStack(spacing: 0) {
                         if side > 0 { lead(all[0], Array(all[1...side])) }
-                        ForEach(whole ? Array(rows.indices) : side > 0 ? [] : [0], id: \.self) { r in row(all, rows, r, from) }
+                        ForEach(whole ? Array(rows.indices) : [0], id: \.self) { r in row(all, rows, r, from) }
                     }
                 }
+                .coordinateSpace(.named(Self.window))
                 .allowsHitTesting(open).accessibilityHidden(!open)
                 .overlay { if !open { Color.clear.contentShape(Rectangle()).onTapGesture(perform: toggle).accessibilityHidden(true) } }
             } else {
@@ -347,7 +359,7 @@ struct ShelfView: View {
                 }
             }
         }
-        return HStack(alignment: tall ? .center : .top, spacing: 0) { if mirrored { small; hero } else { hero; small } }
+        return HStack(alignment: tall ? .center : .top, spacing: 0) { if mirrored { small; hero.zIndex(-1) } else { hero; small } }
     }
     private func row(_ all: [StyleID], _ rows: [Int], _ r: Int, _ start: Int) -> some View {
         let from: Int = start + rows[..<r].reduce(0, +), these: [StyleID] = Array(all[from..<(from + rows[r])])
@@ -359,7 +371,7 @@ struct ShelfView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
     private func box(_ i: StyleID, _ room: CGSize, _ size: ShelfBox.Size, _ cell: CGFloat, side: Bool) -> some View {
-        Button { pick(i) } label: { ShelfBox(style: i, room: room, size: size, side: side, named: open) }.buttonStyle(Press()).frame(width: cell)
+        Button { pick(i) } label: { ShelfBox(style: i, room: room, size: size, side: side, named: open, spot: spot(i)) }.buttonStyle(Press()).frame(width: cell)
             // as high as it needs to be: a name is never made smaller to save a line
             .fixedSize(horizontal: false, vertical: true)
     }
@@ -376,23 +388,37 @@ struct ShelfBox: View {
     var size: Size
     /// It stands at the edge of the screen.
     var side: Bool
-    /// Its name can be read. Half covered by the next sheet it would only be a few letters.
+    /// Its name can be read.
     var named: Bool
+    /// Its place in the window while the sheet is closed.
+    var spot: ShelfView.Spot?
     @Environment(Shop.self) private var shop
     var body: some View {
         let name: CGFloat = size == .large ? 23 : size == .middle ? 18 : 16, left: CGFloat = side ? Theme.side + 2 : 12, free = !shop.unlocked && Catalog.info(style).free
         VStack(alignment: .leading, spacing: 0) {
-            PlateView(name: style.rawValue).frame(width: room.width, height: room.height).frame(maxWidth: .infinity).padding(.top, size == .large ? 26 : 22)
+            picture.frame(maxWidth: .infinity).padding(.top, size == .large ? 26 : 22)
             VStack(alignment: .leading, spacing: 1) {
                 Text(style.title).font(.funnel(name, size == .small ? .subheadline : .headline)).lineLimit(size == .small ? 2 : 1).minimumScaleFactor(0.7).multilineTextAlignment(.leading)
                 if free { Text(loc("home.free")).font(.subheadline.weight(.medium)).opacity(0.82) }
             }
             .padding(.leading, left).padding(.trailing, 6).padding(.top, size == .large ? 18 : 12).padding(.bottom, 6)
-            .opacity(named ? 1 : 0)
+            .opacity(named ? 1 : 0).animation(named ? .easeOut(duration: 0.22).delay(0.24) : .easeOut(duration: 0.1), value: named)
         }
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityHint(shop.can(style) ? "" : loc("home.locked"))
+    }
+}
+
+extension ShelfBox {
+    private var picture: some View {
+        let p = Plate.of(style.rawValue), k: CGFloat = p.fit(room), to: ShelfView.Spot? = spot
+        let less: CGFloat = to.map { min($0.room.width / (p.wide * k), $0.room.height / (p.high * k)) } ?? 1
+        return PlateView(name: style.rawValue).frame(width: room.width, height: room.height)
+            .visualEffect { c, g in
+                let f: CGRect = g.frame(in: .named(ShelfView.window)), by: CGFloat = to.map { $0.x - f.midX } ?? 0, up: CGFloat = to.map { $0.foot - f.maxY } ?? 0
+                return c.scaleEffect(less, anchor: .bottom).offset(x: by, y: up)
+            }
     }
 }
 
