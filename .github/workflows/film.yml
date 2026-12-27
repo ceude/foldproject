@@ -1,0 +1,54 @@
+name: Film
+# Records the app while it plays the film for the App Store by itself. Every part goes to a branch ci-film-<first language>;
+# tools/trailer.py picks the pictures out of it and adds the words.
+on:
+  workflow_dispatch:
+    inputs:
+      locales: { type: string, default: '["en-US", "tr de-DE", "fr-FR es-ES", "ja ko"]', description: 'one machine for each group' }
+      parts: { type: string, default: 'studio home open' }
+concurrency: { group: film, cancel-in-progress: true }
+permissions: { contents: write }
+jobs:
+  film:
+    strategy: { fail-fast: false, matrix: { group: "${{ fromJSON(inputs.locales) }}" } }
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          X=$(ls -d /Applications/Xcode_2[67]*.app | grep -vi 'candidate\|beta' | sort -V | tail -n 1); sudo xcode-select -s "$X"
+          xcodebuild build -project Foldsmith.xcodeproj -scheme Foldsmith -configuration Debug -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath dd CODE_SIGNING_ALLOWED=NO ARCHS=$(uname -m) SWIFT_OPTIMIZATION_LEVEL=-O > build.log 2>&1 || { grep -E "error:" build.log | sort -u | head; exit 1; }
+      - name: Record
+        run: |
+          limit() { perl -e 'alarm shift; exec @ARGV' "$@"; }
+          set +e; mkdir -p shots; ID=com.ceude.foldsmith
+          RT=$(xcrun simctl list runtimes | grep -o 'com.apple.CoreSimulator.SimRuntime.iOS-[0-9-]*' | tail -n 1)
+          T=$(xcrun simctl list devicetypes | grep -o 'com.apple.CoreSimulator.SimDeviceType.[A-Za-z0-9-]*' | grep -E 'iPhone-1[678]-Pro-Max$' | tail -n 1)
+          U=$(xcrun simctl create film "$T" "$RT"); limit 300 xcrun simctl boot $U; limit 600 xcrun simctl bootstatus $U -b > /dev/null
+          xcrun simctl status_bar $U override --time 9:41 --batteryState discharging --batteryLevel 100 --cellularMode active --cellularBars 4 --wifiBars 3
+          xcrun simctl install $U dd/Build/Products/Debug-iphonesimulator/Foldsmith.app
+          # the first start of all is slow
+          limit 60 xcrun simctl launch $U $ID < /dev/null > /dev/null; sleep 20; xcrun simctl terminate $U $ID
+          # part <locale> <name> <seconds at most> <what the log says at the end> [arguments]
+          part() {
+            L=$1; N=$2; M=$3; E=$4; shift 4; R=${L/-/_}; case $L in tr) R=tr_TR;; ja) R=ja_JP;; ko) R=ko_KR;; esac
+            F=shots/$L-$N; xcrun simctl io $U recordVideo --codec h264 --force $F.mp4 > /dev/null 2>&1 & V=$!
+            sleep 3; limit $M xcrun simctl launch --console-pty $U $ID -film $N -owner YES "$@" -AppleLanguages "(${L%-*})" -AppleLocale $R < /dev/null > $F.txt 2>&1 & A=$!
+            for i in $(seq 1 $M); do grep -q "$E" $F.txt && break; sleep 1; done; sleep 6
+            kill -INT $V; for i in $(seq 1 20); do kill -0 $V 2> /dev/null || break; sleep 1; done; kill -9 $V 2> /dev/null
+            xcrun simctl terminate $U $ID; kill $A 2> /dev/null; echo "$L $N: $(tail -1 $F.txt)"
+          }
+          for L in ${{ matrix.group }}; do for P in ${{ inputs.parts }}; do case $P in
+            studio) part $L studio 420 'film done';;
+            home) part $L home 40 'tap food' -opened YES -tap gift,food -pace 1.6;;
+            open) part $L open 40 'film over' -opened NO;;
+          esac; done; done
+          # nothing larger than 100 MB goes onto a branch
+          cd shots; for f in *.mp4; do [ $(stat -f %z $f) -gt 90000000 ] && split -b 90m $f $f.part- && rm $f; done; ls -la
+      - name: Keep
+        if: always()
+        run: |
+          cd shots; G="${{ matrix.group }}"; git init -q -b raw; git config user.name screens-bot; git config user.email screens-bot@users.noreply.github.com
+          git add -A; git commit -qm "Film of the app, ${G}"; git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "raw:ci-film-${G%% *}"

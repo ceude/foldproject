@@ -50,6 +50,7 @@ struct SizeTab: View {
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) { Spacer(); Button(loc("done")) { field = nil } }
         }
+        .cued { now = $0.dim }
     }
     /// Sizes for things people make this box for.
     @ViewBuilder private var ready: some View {
@@ -194,7 +195,7 @@ struct Ruler: View {
     @State private var at: Double?
 
     var body: some View {
-        let mark: Double = at ?? scale.mark(value), me = self
+        let mark: Double = Cue.rolling ? scale.mark(value) : at ?? scale.mark(value), me = self
         Canvas { g, size in me.draw(&g, size, mark) }
             .overlay { Glide(mark: Int(scale.mark(value).rounded()), first: scale.first, last: scale.last, pitch: scale.pitch, moved: { at = $0 }, picked: { set($0) }) }
             .background { steel }

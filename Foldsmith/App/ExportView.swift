@@ -40,6 +40,7 @@ struct ExportView: View {
         }
         .background(Color.white)
         .sheet(isPresented: $pay) { PaywallView() }
+        .cued { cutter = $0.cutter }
         .sheet(item: $file) { ShareSheet(file: $0) }
     }
 

@@ -60,6 +60,7 @@ struct FoldAlongView: View {
         }
         .background { Theme.mat.ignoresSafeArea() }
         .task(id: at) { await show() }
+        .cued { at = $0.step; fold = $0.fold; camera = $0.camera }
         .onAppear { Device.awake(true) }
         .onDisappear { Device.awake(false) }
     }
@@ -80,7 +81,7 @@ struct FoldAlongView: View {
         #if DEBUG
         if UserDefaults.standard.integer(forKey: "step") > 0 { return }
         #endif
-        guard !Preview.on else { return }
+        guard !Preview.on, !Cue.rolling else { return }
         guard !still else { fold = to; return }
         let long = max(1.5, (to - from) * 7)
         func move(_ v: Double, _ s: Double, rest: Double) async -> Bool {

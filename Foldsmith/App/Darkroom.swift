@@ -100,6 +100,7 @@ struct BoxPhoto: View, Animatable {
     }
     private func picture(_ o: Order) -> Image {
         if Preview.on { return Darkroom.now(o, Double(density)) }
+        if Cue.rolling { return Darkroom.now(o, 2.4) }
         if let r = ready, r.order == o { return r.image }
         return Darkroom.quick(o)
     }

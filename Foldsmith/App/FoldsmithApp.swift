@@ -11,7 +11,7 @@ import SwiftUI
     }
     @ViewBuilder private var root: some View {
         #if DEBUG
-        if let s = Demo.screen { Demo.view(s) } else { HomeView() }
+        if Cue.rolling { Trailer() } else if let s = Demo.screen { Demo.view(s) } else { HomeView() }
         #else
         HomeView()
         #endif

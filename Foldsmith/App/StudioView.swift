@@ -49,6 +49,7 @@ struct StudioView: View {
         .sheet(isPresented: $export) { ExportView(bench: bench) }
         .fullScreenCover(isPresented: $along) { FoldAlongView(bench: bench) }
         .sheet(isPresented: $pay) { PaywallView() }
+        .cued { c in c.show(on: bench); tab = c.tab; export = c.page == .print; along = c.page == .along }
     }
     /// Not paid for yet: the box can be turned and folded, but its template is not laid open.
     private var locked: Bool { !shop.can(bench.spec.style) }

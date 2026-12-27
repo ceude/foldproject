@@ -110,8 +110,8 @@ case "dump":
         }
         try! JSONSerialization.data(withJSONObject: boxes).write(to: URL(fileURLWithPath: "\(dir)/\(i.id.rawValue).json"))
     }
-case "mesh":
-    for b in Mesh.yule where a.count < 3 || a.contains(b.name) { try! JSONSerialization.data(withJSONObject: Mesh.json(b.spec, b.art, moments: b.moments)).write(to: URL(fileURLWithPath: "\(dir)/\(b.name).json")) }
+case "mesh": // foldtool mesh <folder> [parcel]
+    for b in (a.contains("parcel") ? Mesh.parcel : Mesh.yule) { try! JSONSerialization.data(withJSONObject: Mesh.json(b.spec, b.art, moments: b.moments)).write(to: URL(fileURLWithPath: "\(dir)/\(b.name).json")) }
 case "proof":
     // for tools/proof.py: the files as somebody gets them, and next to each what should come out when it is folded
     let all = Catalog.all.flatMap { i in Bench.sizes(i).enumerated().map { (i.id, $0.offset, $0.element) } }

@@ -27,6 +27,7 @@
 		25EA624B9D56F98D8C16BA4F /* Tabs.swift in Sources */ = {isa = PBXBuildFile; fileRef = 049760E8C32EFD365D2A01E5 /* Tabs.swift */; };
 		26D427403DBDF21837C253DE /* box-basket.webp in Resources */ = {isa = PBXBuildFile; fileRef = E9A520B1E23BC2BCDA086EDC /* box-basket.webp */; };
 		2954A09FE781F5AA49D4EF52 /* box-round.webp in Resources */ = {isa = PBXBuildFile; fileRef = 280A5893728372C26D895D9E /* box-round.webp */; };
+		2A11F8513E1049157217DC56 /* Trailer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D23CC7582EF4AD59221E203 /* Trailer.swift */; };
 		2EC1F34BC62C9CE881B2B726 /* FoldAlongView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78B4F357405028910AACB53A /* FoldAlongView.swift */; };
 		2ECD03F0D86C62B8DC49221D /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 5CFA2B76D84B0979123FCBA6 /* Localizable.xcstrings */; };
 		2FD7C5903FE42C5E64656A6C /* Files.swift in Sources */ = {isa = PBXBuildFile; fileRef = B416AA55C9F5C48B21937D90 /* Files.swift */; };
@@ -187,6 +188,7 @@
 		8F5CFE9ED92964F16542A4B8 /* box-bookwrap.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "box-bookwrap.webp"; sourceTree = "<group>"; };
 		97B9A5F03179FC72D0C7FB4E /* Grain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Grain.swift"; sourceTree = "<group>"; };
 		9AC8134B2ACD55E8C450C602 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "HomeView.swift"; sourceTree = "<group>"; };
+		9D23CC7582EF4AD59221E203 /* Trailer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Trailer.swift"; sourceTree = "<group>"; };
 		9EEF5228F6456F0C2013638E /* FoldsmithApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FoldsmithApp.swift"; sourceTree = "<group>"; };
 		A0BE08B6A5502B0716A4372A /* box-tray.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "box-tray.webp"; sourceTree = "<group>"; };
 		A3D85D3E15C191AF7BBC9424 /* box-flower.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "box-flower.webp"; sourceTree = "<group>"; };
@@ -375,6 +377,7 @@
 				2C85B688EEB9D6AC60D4226A /* StudioView.swift */,
 				049760E8C32EFD365D2A01E5 /* Tabs.swift */,
 				A426A7D9F46554B4CDA8DE1B /* Theme.swift */,
+				9D23CC7582EF4AD59221E203 /* Trailer.swift */,
 				46FF84929EC576A45D1961C3 /* Words.swift */,
 			);
 			path = "App";
@@ -548,6 +551,7 @@
 				A12EC0BF144FE7B3571E3569 /* StudioView.swift in Sources */,
 				25EA624B9D56F98D8C16BA4F /* Tabs.swift in Sources */,
 				5C2553FA6D5D91A6FB07FC22 /* Theme.swift in Sources */,
+				2A11F8513E1049157217DC56 /* Trailer.swift in Sources */,
 				E00913718F0554B48E513F2B /* Words.swift in Sources */,
 				6FF613DD6C91D0C7E365EF07 /* Art.swift in Sources */,
 				87A0A1488AB98F0A868C762C /* Boxes.swift in Sources */,

@@ -15,6 +15,13 @@ public enum Mesh {
         ("pyramid", BoxSpec(.pyramid, 92, 0, 120, count: 4), Art(.white, .gingham, .rose), 1),
         ("chest", BoxSpec(.chest, 120, 82, 48, lid: 34), Art(.lilac, .dots, .white), 1),
     ]
+    /// The boxes of the film about the brown parcel.
+    public static let parcel: [(name: String, spec: BoxSpec, art: Art, moments: Int)] = [
+        ("gift", BoxSpec(.gift, 88, 64, 36, lid: 21), Art(.blush, .dots, .white), 120),
+        ("hex", BoxSpec(.hex, 76, 0, 80, lid: 34, count: 6), Art(.lilac, .stars, .white), 120),
+        ("drawer", BoxSpec(.drawer, 98, 142, 32), Art(.navy, .stars, .sun), 120),
+        ("round", BoxSpec(.round, 84, 0, 40, lid: 20), Art(.sun, .waves, .white), 120),
+    ]
     /// Where a panel is, from its corners: the origin of the flat sheet, its two directions and the inside.
     static func frame(_ flat: [V2], _ at: [V3]) -> [V3] {
         let i = flat.indices.dropFirst(2).max { abs((flat[1] - flat[0]).cross(flat[$0] - flat[0])) < abs((flat[1] - flat[0]).cross(flat[$1] - flat[0])) }!

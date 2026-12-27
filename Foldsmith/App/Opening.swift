@@ -4,6 +4,7 @@ import SwiftUI
 func mark(_ what: String) {
     #if DEBUG
     print(String(format: "MARK %.3f ", Date().timeIntervalSince1970) + what); fflush(stdout)
+    Stage.heard(what)
     #endif
 }
 
