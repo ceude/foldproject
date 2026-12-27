@@ -283,7 +283,7 @@ def previews(folder):
             if x.get("state") in ("COMPLETE", "FAILED"): break
             time.sleep(10)
         if x.get("state") == "FAILED": raise Refused(json.dumps(x))
-        if x.get("state") == "COMPLETE" and a.get("previewFrameTimeCode") != STILL: a = change("appPreviews", ids[l], {"previewFrameTimeCode": STILL})["attributes"]  # only now, before that Apple forgets it
+        if x.get("state") == "COMPLETE" and a.get("previewFrameTimeCode") != STILL: a = change("appPreviews", ids[l], {"previewFrameTimeCode": STILL})["data"]["attributes"]  # only now, before that Apple forgets it
         return "%s, still at %s" % (x.get("state"), a.get("previewFrameTimeCode"))
     for l in LOCALES:
         if l in ids: step("film looked at " + l, lambda: seen(l))
