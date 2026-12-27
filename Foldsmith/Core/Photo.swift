@@ -15,6 +15,20 @@ public struct Led: Sendable {
 /// A finished picture: red, green, blue, alpha for every point, already multiplied by alpha.
 public struct Raster: Sendable { public var w: Int, h: Int, px: [UInt8]; public init(w: Int, h: Int, px: [UInt8]) { self.w = w; self.h = h; self.px = px } }
 
+extension Raster {
+    /// Lets the picture end softly on the right and below.
+    mutating func runOut(_ right: Int, _ below: Int) {
+        func left(_ d: Int, _ n: Int) -> Int { d >= n ? 256 : Int(256 * ease(Double(d) / Double(n))) }
+        for y in 0..<h {
+            let v = left(h - 1 - y, below)
+            for x in (v < 256 ? 0 : max(0, w - right))..<w {
+                let k = v * left(w - 1 - x, right) / 256, i = (y * w + x) * 4
+                for c in i..<(i + 4) { px[c] = UInt8(Int(px[c]) * k / 256) }
+            }
+        }
+    }
+}
+
 /// What the boxes stand on.
 public enum Ground: Hashable, Sendable {
     /// Nothing but their shadow.
@@ -55,6 +69,8 @@ public struct Photo: Sendable {
     public var margin = 0.08
     /// More rays and smoother edges, for a picture that stays.
     public var fine = true
+    /// So many points on the right, and fewer below, in which a long shadow runs out instead of being cut off.
+    public var fade = 0
     /// Without it the camera finds its place by itself.
     public var led: Led?
 
@@ -92,7 +108,9 @@ public struct Photo: Sendable {
 
     public func take() -> Raster {
         let s = Scene(self)
-        return s.develop()
+        var r = s.develop()
+        if fade > 0 { r.runOut(fade, fade * 2 / 5) }
+        return r
     }
 }
 

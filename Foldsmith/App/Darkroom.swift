@@ -13,6 +13,8 @@ struct Order: Hashable, Sendable {
     var margin = 0.08
     /// Gray tabs where the glue goes.
     var guide = false
+    /// How far from its edge a long shadow runs out.
+    var fade = 0.0
     /// The same boxes seen the same way, only in another size.
     func shows(_ o: Order) -> Bool { stands == o.stands && camera == o.camera && ground == o.ground }
 }
@@ -29,7 +31,7 @@ struct Order: Hashable, Sendable {
         let right: Double = Double(w) - (o.side + o.right) * k, bottom: Double = Double(h) - o.bottom * k
         let room = Box2(V2(o.side * k, o.top * k), V2(right, bottom))
         var p = Photo(o.stands, w: w, h: h, room: room, rig: Rigs.of, print: { _, s in Rigs.print(s.spec, s.art) })
-        p.camera = o.camera; p.ground = o.ground; p.margin = o.margin; p.fine = fine
+        p.camera = o.camera; p.ground = o.ground; p.margin = o.margin; p.fine = fine; p.fade = Int(o.fade * k)
         for i in p.props.indices { p.props[i].guide = o.guide }
         return p
     }
@@ -108,12 +110,12 @@ struct StillPhoto: View {
     var stands: [Stand]
     var camera = Camera()
     var top = 0.0, side = 0.0, bottom = 0.0
-    var margin = 0.08
+    var margin = 0.08, fade = 0.0
     @State private var ready: (order: Order, image: Image)?
     @Environment(\.displayScale) private var density
     var body: some View {
         GeometryReader { g in
-            let o = Order(stands: stands, camera: camera, ground: .clear, size: g.size, top: top, side: side, bottom: bottom, margin: margin)
+            let o = Order(stands: stands, camera: camera, ground: .clear, size: g.size, top: top, side: side, bottom: bottom, margin: margin, fade: fade)
             ZStack {
                 Color.clear
                 if g.size.width > 10, g.size.height > 10, let p = picture(o) {

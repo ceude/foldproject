@@ -41,6 +41,9 @@ struct Project: Codable, Hashable, Identifiable {
         unit = Unit(rawValue: d.string(forKey: "unit") ?? "") ?? usual
         sheet = Sheet(rawValue: d.string(forKey: "sheet") ?? "") ?? page
         if let data = d.data(forKey: "boxes"), let b = try? JSONDecoder().decode([Project].self, from: data) { boxes = b }
+        #if DEBUG
+        if Demo.kept > 0 { boxes = (0..<Demo.kept).map { Catalog.fresh(Catalog.all[$0 * 7 % Catalog.all.count].id) } }
+        #endif
     }
     private func keep(_ v: some Encodable, _ key: String) { if let d = try? JSONEncoder().encode(v) { UserDefaults.standard.set(d, forKey: key) } }
 

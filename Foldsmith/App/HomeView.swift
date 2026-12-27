@@ -11,6 +11,9 @@ struct HomeView: View {
     /// The shelves somebody has opened, or closed where they are open from the start.
     @State private var moved: Set<Shelf> = HomeView.first
     @State private var touched: Set<Shelf> = []
+    /// The boxes somebody has kept lie open, or have done so before.
+    @State private var kept = false
+    @State private var seen = false
     /// The boxes have left the top of the screen, and the question that stands below them reaches the clock.
     @State private var past = false
     @State private var posts = Posts()
@@ -67,12 +70,15 @@ struct HomeView: View {
     /// Taps on shelves by itself, one after the other, for a film of it: -tap gift,gift,paper -pace 3
     private func rehearse() {
         #if DEBUG
-        let taps = (UserDefaults.standard.string(forKey: "tap") ?? "").split(separator: ",").compactMap { Shelf(rawValue: String($0)) }
+        let taps = (UserDefaults.standard.string(forKey: "tap") ?? "").split(separator: ",").map(String.init)
         if taps.isEmpty { return }
         let pace = UserDefaults.standard.double(forKey: "pace")
         Task { @MainActor in
             while !curtain.up { try? await Task.sleep(for: .milliseconds(100)) }
-            for s in taps { try? await Task.sleep(for: .seconds(pace > 0 ? pace : 3)); mark("tap \(s.rawValue)"); move(s, opens: !moved.contains(s)) }
+            for t in taps {
+                try? await Task.sleep(for: .seconds(pace > 0 ? pace : 3)); mark("tap \(t)")
+                if let s = Shelf(rawValue: t) { move(s, opens: !moved.contains(s)) } else { turnKept() }
+            }
         }
         #endif
     }
@@ -111,7 +117,10 @@ struct HomeView: View {
 
     private func sheets(_ wide: CGFloat) -> some View {
         VStack(spacing: 0) {
-            if !library.boxes.isEmpty { mine }
+            if !library.boxes.isEmpty {
+                Post(posts: posts, shelf: nil).frame(height: 1).padding(.bottom, -1).accessibilityHidden(true)
+                mine(wide)
+            }
             ForEach(Shelf.allCases, id: \.self) { s in
                 Post(posts: posts, shelf: s).frame(height: 1).padding(.bottom, -1).accessibilityHidden(true)
                 shelf(s, wide)
@@ -136,20 +145,16 @@ struct HomeView: View {
         if opens { Task { @MainActor in posts.raise(s, calm: calm) } }
     }
 
-    private var mine: some View {
-        CardSheet(title: loc("home.mine"), card: Card.mine) {
-            ScrollView(.horizontal) {
-                HStack(alignment: .top, spacing: 0) {
-                    ForEach(library.boxes) { b in
-                        Button { open(b) } label: { OwnBox(project: b) }
-                            .buttonStyle(Press())
-                            .contextMenu { Button(loc("home.delete"), role: .destructive) { drop(b) } }
-                    }
-                }
-                .padding(.horizontal, 8)
-            }
-            .scrollIndicators(.hidden).padding(.top, 14)
+    private func mine(_ wide: CGFloat) -> some View {
+        CardSheet(title: loc("home.mine"), card: Card.mine, count: library.boxes.count, open: kept, toggle: turnKept) {
+            OwnShelf(boxes: library.boxes, width: wide, open: kept, whole: kept || seen, toggle: turnKept, pick: open, drop: drop)
         }
+    }
+    private func turnKept() {
+        let opens = !kept
+        Haptic.tick(); seen = true
+        withAnimation(calm ? nil : Theme.slide) { kept = opens }
+        if opens { Task { @MainActor in posts.raise(nil, calm: calm) } }
     }
 
     private var offer: some View {
@@ -317,18 +322,23 @@ struct ShelfView: View {
     struct Spot: Sendable { var x: CGFloat, foot: CGFloat, room: CGSize }
     static let window = "window"
     private func spot(_ i: StyleID) -> Spot? {
-        let all: [StyleID] = Self.boxes(shelf), wide = Self.wide(width), n: Int = min(wide ? 10 : 6, all.count)
+        let all: [StyleID] = Self.boxes(shelf), n: Int = min(Self.most(width), all.count)
         guard !open, let k = all.firstIndex(of: i), k < n else { return nil }
-        // in the order in which they stand when the sheet is open, so that none has to pass another on its way
-        let seats: [Seat] = (0..<n).map { seat($0, all.count) }.sorted { ($0.row, $0.k) < ($1.row, $1.k) }
+        return Self.spot(k, (0..<n).map { seat($0, all.count) }, width, mirrored)
+    }
+    /// So many can be seen in the window.
+    static func most(_ w: CGFloat) -> Int { wide(w) ? 10 : 6 }
+    /// `all`: where the boxes of the window stand when the sheet is open. They keep that order, so that none has to pass another on its way.
+    static func spot(_ k: Int, _ all: [Seat], _ width: CGFloat, _ mirrored: Bool) -> Spot {
+        let wide = Self.wide(width), n: Int = all.count, seats: [Seat] = all.sorted { ($0.row, $0.k) < ($1.row, $1.k) }
         let half: Int = (n + 1) / 2, front: Bool = seats[half...].contains { $0.k == k }
         let line: [Seat] = Array(front ? seats[half...] : seats[..<half]).sorted { $0.x < $1.x }
         let j: Int = line.firstIndex { $0.k == k } ?? 0, first: Int = mirrored ? n - 2 * line.count + (front ? 0 : 1) : front ? 1 : 0
-        let big: CGFloat = wide ? 1.45 : 1, left: CGFloat = 54 * big, step: CGFloat = (width - 2 * left - 4) / CGFloat(max(1, n - 1))
+        let big: CGFloat = wide ? 1.45 : 1, left: CGFloat = 54 * big, step: CGFloat = (width - 2 * left - 4) / CGFloat(max(3, n - 1))
         return Spot(x: left + step * CGFloat(first + 2 * j), foot: (front ? 108 : 87) * big, room: CGSize(width: (front ? 90 : 96) * big, height: (front ? 68 : 74) * big))
     }
     /// The place of a box on the open sheet: its row, and how far to the right. Of two in one column the lower one counts as further out.
-    private struct Seat { var k: Int, row: Int, x: CGFloat }
+    struct Seat { var k: Int, row: Int, x: CGFloat }
     private func seat(_ k: Int, _ n: Int) -> Seat {
         let side: Int = Self.beside(n, width), s = split(side)
         if side > 0, k == 0 { return Seat(k: k, row: 0, x: mirrored ? width - s.big / 2 : s.big / 2) }
@@ -443,22 +453,75 @@ extension ShelfBox {
     }
 }
 
+/// What somebody has kept, the newest first. Closed, the last few stand in the window, however many there are.
+struct OwnShelf: View {
+    var boxes: [Project]
+    var width: CGFloat
+    var open: Bool
+    /// All of them have been needed before.
+    var whole: Bool
+    var toggle: () -> Void
+    var pick: (Project) -> Void
+    var drop: (Project) -> Void
+    private var columns: Int { max(2, Int(width / 190)) }
+    private func seat(_ k: Int) -> ShelfView.Seat {
+        let c: Int = k % columns, r: Int = k / columns, out: CGFloat = c * 2 < columns ? -1 : 1
+        return ShelfView.Seat(k: k, row: r, x: width / CGFloat(columns) * (CGFloat(c) + 0.5) + out * CGFloat(r))
+    }
+    var body: some View {
+        let n: Int = min(ShelfView.most(width), boxes.count), lines: Int = ((whole ? boxes.count : n) + columns - 1) / columns
+        Drape(open: open, peek: Card.tab + (ShelfView.wide(width) ? 174 : 120)) {
+            // each has a picture of its own to be taken: only those that come into sight are
+            LazyVStack(alignment: .leading, spacing: 0) {
+                ForEach(0..<lines, id: \.self) { r in
+                    HStack(alignment: .top, spacing: 0) {
+                        ForEach(boxes[(r * columns)..<min(boxes.count, (r + 1) * columns)]) { b in box(b, n) }
+                    }
+                }
+            }
+            .padding(.top, 14)
+        }
+        .coordinateSpace(.named(ShelfView.window))
+        .allowsHitTesting(open).accessibilityHidden(!open)
+        .overlay { if !open { Color.clear.contentShape(Rectangle()).onTapGesture(perform: toggle).accessibilityHidden(true) } }
+    }
+    private func box(_ b: Project, _ n: Int) -> some View {
+        let k: Int = boxes.firstIndex { $0.id == b.id } ?? 0, spot: ShelfView.Spot? = open || k >= n ? nil : ShelfView.spot(k, (0..<n).map(seat), width, false)
+        return Button { pick(b) } label: { OwnBox(project: b, named: open, spot: spot) }.buttonStyle(Press())
+            .contextMenu { Button(loc("home.delete"), role: .destructive) { drop(b) } }
+            .frame(width: width / CGFloat(columns))
+    }
+}
+
 /// A box somebody has kept, as they made it.
 struct OwnBox: View {
     var project: Project
+    var named: Bool
+    var spot: ShelfView.Spot?
     @Environment(Library.self) private var library
     var body: some View {
         let info = Catalog.info(project.spec.style), stand = Stand(project.spec, project.art, fold: info.show)
         VStack(alignment: .leading, spacing: 1) {
-            StillPhoto(stands: [stand], camera: Camera(yaw: info.yaw, pitch: 24), top: 10, side: 40, bottom: 16, margin: 0.09)
+            StillPhoto(stands: [stand], camera: Camera(yaw: info.yaw, pitch: 24), top: 10, side: 40, bottom: 16, margin: 0.09, fade: 34)
                 // room for the shadow on both sides
-                .frame(width: 244, height: 164).padding(.horizontal, -40)
+                .frame(width: 244, height: 164)
+                .visualEffect { [spot] c, g in
+                    // the box itself fills 134 by 113 points of the picture at most, and stands 28 above its lower edge
+                    let less: CGFloat = spot.map { min($0.room.width / 134, $0.room.height / 113) } ?? 1, f: CGRect = g.frame(in: .named(ShelfView.window))
+                    return c.scaleEffect(less, anchor: .bottom).offset(x: spot.map { $0.x - f.midX } ?? 0, y: spot.map { $0.foot - f.maxY + 28 * less } ?? 0)
+                }
+                .padding(.horizontal, -40)
+            words.opacity(named ? 1 : 0).animation(named ? .easeOut(duration: 0.22).delay(0.24) : .easeOut(duration: 0.1), value: named)
+        }
+        .frame(width: 164).padding(.bottom, 14)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
+    private var words: some View {
+        VStack(alignment: .leading, spacing: 1) {
             Text(project.spec.style.title).font(.funnel(18, .headline)).lineLimit(1).minimumScaleFactor(0.7).padding(.leading, 14)
             Text(library.unit.full(Rigs.outside(project.spec))).font(.subheadline).lineLimit(1).minimumScaleFactor(0.6).padding(.leading, 14).opacity(0.82)
         }
-        .frame(width: 164)
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
     }
 }
 

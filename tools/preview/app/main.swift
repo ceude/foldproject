@@ -63,7 +63,9 @@ let words = try! JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURL
         s.take(pre + "along-" + box, HomeView(), press: [loc("shelf." + i.shelf.rawValue), loc("style." + box), loc("along.title")] + [String](repeating: loc("along.next"), count: steps))
     }
     s.library.boxes = [Project(spec: Fits.all[0].spec, art: Art(.navy, .stars, .sun)), Project(spec: Catalog.info(.round).start, art: Art(.rose, .dots, .white)), Catalog.fresh(.pyramid)]
-    s.take(pre + "home-mine", HomeView())
+    s.take(pre + "home-mine", HomeView()); s.scroll = 560
+    s.library.boxes = (0..<100).map { Catalog.fresh(Catalog.all[$0 * 7 % Catalog.all.count].id) }
+    s.take(pre + "home-kept", HomeView()); s.take(pre + "home-kept-open", HomeView(), press: [loc("home.mine")]); s.scroll = 0
     if lang == "en" {
         s.library.unit = .inch; s.take("inch", HomeView(), press: [loc("style.gift")]); s.take("counts", HomeView(), press: [loc("style.divider"), loc("dim.cols")]); s.library.unit = .mm
         // the picture of all the boxes in the App Store, as appstore.yml takes it

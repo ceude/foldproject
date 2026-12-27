@@ -153,16 +153,17 @@ final class Projector: UIView {
 /// Where the sheets on the home screen begin. SwiftUI's own way of scrolling to a view finds none of them there, so the page is moved by its scroll view.
 @MainActor final class Posts: NSObject {
     private struct Held { weak var view: UIView? }
-    private var held: [Shelf: Held] = [:]
+    /// By shelf; what somebody has kept has none.
+    private var held: [Shelf?: Held] = [:]
     private weak var post: UIView?
     private weak var page: UIScrollView?
     private var link: CADisplayLink?
     /// How far below the top of the screen a sheet begins that has opened: its tab stands right under the clock.
     var high: CGFloat = 0
     private var from: CGFloat = 0, last: CGFloat = 0, began = 0.0, still = 0, calm = false
-    func set(_ v: UIView, _ s: Shelf) { held[s] = Held(view: v) }
+    func set(_ v: UIView, _ s: Shelf?) { held[s] = Held(view: v) }
     /// Brings a sheet up there, as fast as the sheets slide.
-    func raise(_ s: Shelf, calm: Bool) {
+    func raise(_ s: Shelf?, calm: Bool) {
         stop(); post = held[s]?.view
         var up = post?.superview
         while let u = up, !(u is UIScrollView) { up = u.superview }
@@ -185,7 +186,7 @@ final class Projector: UIView {
     }
 }
 struct Post: UIViewRepresentable {
-    var posts: Posts, shelf: Shelf
+    var posts: Posts, shelf: Shelf?
     func makeUIView(context: Context) -> UIView { let v = UIView(); v.isUserInteractionEnabled = false; posts.set(v, shelf); return v }
     func updateUIView(_ v: UIView, context: Context) { posts.set(v, shelf) }
 }

@@ -23,6 +23,8 @@ import SwiftUI
 @MainActor enum Demo {
     static var screen: String? { UserDefaults.standard.string(forKey: "screen") }
     static var owner: Bool { UserDefaults.standard.bool(forKey: "owner") }
+    /// So many boxes have been kept, for the pictures: -kept 100
+    static var kept: Int { UserDefaults.standard.integer(forKey: "kept") }
     static var style: StyleID { UserDefaults.standard.string(forKey: "style").flatMap(StyleID.init(rawValue:)) ?? .gift }
     @ViewBuilder static func view(_ s: String) -> some View {
         switch s {
