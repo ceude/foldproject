@@ -62,13 +62,14 @@ def font(size, heavy=True):
 def shade(n, h):
     """Darker at the top, so that words can be read over lamps."""
     y = np.linspace(0, 1920, h)[:, None, None]; low = {"hook": 640, "card": 820}.get(n, 640); k = {"card": .60}.get(n, .58); return 1 - k * np.clip(1 - (y - 330) / (low - 330), 0, 1) ** 1.3
+LIFT = .35 # a phone in daylight: the evening a little brighter than it was
 def frame(f):
     t = f / FPS; n = [q for q, b in CUTS if b * BEAT <= t + 1e-6][-1]; i = [q for q, _ in CUTS].index(n); d = t - AT[n]; long = (CUTS[i + 1][1] * BEAT if i + 1 < len(CUTS) else END) - AT[n]
     p, empty, _, pane = plate(n); L = lamps(t); a = sum(L[k] * p[k] for k in p)
     m = moving(work, n, int(round(d * FPS))) if empty is not None else None
     a = cover(a, empty, m)
     if n == "midnight" and pane is not None: s, light = sky(d, a.shape[:2]); a = a + s * pane[..., None] + p["window"] * (light * 1.1).astype(np.float32)
-    stops = STOPS[n]; a = a * shade(n, a.shape[0]).astype(np.float32);
+    stops = STOPS[n] + LIFT; a = a * shade(n, a.shape[0]).astype(np.float32);
     img = Image.fromarray(picture(a.astype(np.float32), stops, sat=1.06)); k = img.height / H # drawn a little smaller than shown
     # the camera goes in slowly, and is held in a hand
     z = 1.012 + .040 * part(d, 0, long); ox = (4.0 * math.sin(t * 1.7 + i) + 2.0 * math.sin(t * 3.1 + 2 * i)) * K; oy = (3.6 * math.sin(t * 1.3 + 1 + i) + 1.8 * math.sin(t * 2.7)) * K; cx, cy = W / 2, H * .64
@@ -77,7 +78,7 @@ def frame(f):
     for s, b, e, y, size, col, text in WORDS:
         if s != n or d < b - 1e-6: continue
         age = 9 if f < 2 or n == "hook" else d - b + 1 / FPS; u = 1 - (1 - min(1, age / .22)) ** 3; ft = font(size, size > 40); lay = Image.new("RGBA", (W, round(size * 1.5 * K)), (0, 0, 0, 0)); ImageDraw.Draw(lay).text((76 * K, size * .1 * K), text, font=ft, fill=col + (255,))
-        al = np.asarray(lay)[..., 3].astype(np.float32); sh = gaussian_filter(al, 9 * K) * .55; black = Image.fromarray(np.dstack([np.zeros_like(al)] * 3 + [np.clip(sh * u, 0, 255)]).astype(np.uint8), "RGBA"); lay.putalpha(Image.fromarray((al * u).astype(np.uint8))); at = (0, round((y - size * .1 + 26 * (1 - u)) * K)); img.alpha_composite(black, at); img.alpha_composite(lay, at)
+        al = np.asarray(lay)[..., 3].astype(np.float32); sh = np.maximum(gaussian_filter(al, 9 * K) * .55, np.minimum(gaussian_filter(al, 20 * K) * 2.1, 255 * .62) if n in ("rest", "hook") else 0); black = Image.fromarray(np.dstack([np.zeros_like(al)] * 3 + [np.clip(sh * u, 0, 255)]).astype(np.uint8), "RGBA"); lay.putalpha(Image.fromarray((al * u).astype(np.uint8))); at = (0, round((y - size * .1 + 26 * (1 - u)) * K)); img.alpha_composite(black, at); img.alpha_composite(lay, at)
     return img.convert("RGB").tobytes()
 
 # MARK: sound. "Auld Lang Syne" on a music box, paper, wood and far away fireworks: all of it made here
