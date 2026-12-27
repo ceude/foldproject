@@ -1,6 +1,7 @@
 name: Film
 # Records the app while it plays the film for the App Store by itself. Every language goes to a branch ci-film-<language>;
 # tools/trailer.py picks the pictures out of it and adds the words.
+# Two machines at a time: more of them wait in line, and are sent away after a quarter of an hour.
 on:
   workflow_dispatch:
     inputs:
@@ -10,7 +11,7 @@ concurrency: { group: "film-${{ inputs.locales }}", cancel-in-progress: true }
 permissions: { contents: write }
 jobs:
   film:
-    strategy: { fail-fast: false, matrix: { group: "${{ fromJSON(inputs.locales) }}" } }
+    strategy: { fail-fast: false, max-parallel: 2, matrix: { group: "${{ fromJSON(inputs.locales) }}" } }
     runs-on: macos-26
     timeout-minutes: 45
     steps:
