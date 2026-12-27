@@ -24,7 +24,7 @@ struct HomeView: View {
                 ScrollView {
                     VStack(spacing: 0) {
                         table(screen, e.top)
-                        Lifted(by: curtain.up ? 0 : Double(screen.height)) { sheets(g.size.width, high) }
+                        Lifted(by: curtain.up ? 0 : Double(screen.height)) { sheets(g.size.width) }
                     }
                     .offset(y: -HomeView.down)
                 }
@@ -33,7 +33,8 @@ struct HomeView: View {
                 .ignoresSafeArea(edges: .top)
                 // what shows when the page is pulled further than it goes
                 .background { beyond.ignoresSafeArea() }
-                .onAppear { rehearse(high) }
+                .onChange(of: high, initial: true) { _, h in posts.high = h }
+                .onAppear { rehearse() }
             }
             // keeps the clock readable while the sheets pass under it
             .overlay(alignment: .top) { Color.clear.frame(height: 0).background(Theme.mat).opacity(past ? 1 : 0) }
@@ -64,14 +65,14 @@ struct HomeView: View {
         #endif
     }
     /// Taps on shelves by itself, one after the other, for a film of it: -tap gift,gift,paper -pace 3
-    private func rehearse(_ high: CGFloat) {
+    private func rehearse() {
         #if DEBUG
         let taps = (UserDefaults.standard.string(forKey: "tap") ?? "").split(separator: ",").compactMap { Shelf(rawValue: String($0)) }
         if taps.isEmpty { return }
         let pace = UserDefaults.standard.double(forKey: "pace")
         Task { @MainActor in
             while !curtain.up { try? await Task.sleep(for: .milliseconds(100)) }
-            for s in taps { try? await Task.sleep(for: .seconds(pace > 0 ? pace : 3)); mark("tap \(s.rawValue)"); move(s, moved.contains(s) ? nil : high) }
+            for s in taps { try? await Task.sleep(for: .seconds(pace > 0 ? pace : 3)); mark("tap \(s.rawValue)"); move(s, opens: !moved.contains(s)) }
         }
         #endif
     }
@@ -107,31 +108,31 @@ struct HomeView: View {
         }
     }
 
-    private func sheets(_ wide: CGFloat, _ high: CGFloat) -> some View {
+    private func sheets(_ wide: CGFloat) -> some View {
         VStack(spacing: 0) {
             if !library.boxes.isEmpty { mine }
             ForEach(Shelf.allCases, id: \.self) { s in
                 Post(posts: posts, shelf: s).frame(height: 1).padding(.bottom, -1).accessibilityHidden(true)
-                shelf(s, wide, high)
+                shelf(s, wide)
             }
             if !shop.unlocked { offer }
         }
     }
 
-    private func shelf(_ s: Shelf, _ wide: CGFloat, _ high: CGFloat) -> some View {
+    private func shelf(_ s: Shelf, _ wide: CGFloat) -> some View {
         let folds = ShelfView.folds(s), shown = !folds || ShelfView.wide(wide) != moved.contains(s), n: Int = ShelfView.boxes(s).count
-        let turn: () -> Void = { move(s, shown ? nil : high) }
+        let turn: () -> Void = { move(s, opens: !shown) }
         return CardSheet(title: loc("shelf." + s.rawValue), card: Card.of(s), count: n, open: shown, toggle: folds ? turn : nil) {
             ShelfView(shelf: s, width: wide, mirrored: (Shelf.allCases.firstIndex(of: s) ?? 0) % 2 == 1, open: shown, whole: shown || touched.contains(s), toggle: turn) { open(Catalog.fresh($0)) }
         }
     }
     /// Opens or closes a shelf. One that opens comes to the top of the screen, or most of it would open out of sight.
-    private func move(_ s: Shelf, _ high: CGFloat?) {
+    private func move(_ s: Shelf, opens: Bool) {
         Haptic.tick(); touched.insert(s)
         withAnimation(calm ? nil : Theme.slide) {
             if moved.contains(s) { moved.remove(s) } else { moved.insert(s) }
         }
-        if let high { Task { @MainActor in posts.raise(s, to: high, calm: calm) } }
+        if opens { Task { @MainActor in posts.raise(s, calm: calm) } }
     }
 
     private var mine: some View {

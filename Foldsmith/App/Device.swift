@@ -157,16 +157,18 @@ final class Projector: UIView {
     private weak var post: UIView?
     private weak var page: UIScrollView?
     private var link: CADisplayLink?
-    private var high: CGFloat = 0, from: CGFloat = 0, last: CGFloat = 0, began = 0.0, still = 0, calm = false
+    /// How far below the top of the screen a sheet begins that has opened: its tab stands right under the clock.
+    var high: CGFloat = 0
+    private var from: CGFloat = 0, last: CGFloat = 0, began = 0.0, still = 0, calm = false
     func set(_ v: UIView, _ s: Shelf) { held[s] = Held(view: v) }
-    /// Moves the page until this sheet begins so far below the top of the screen, as fast as the sheets slide.
-    func raise(_ s: Shelf, to high: CGFloat, calm: Bool) {
+    /// Brings a sheet up there, as fast as the sheets slide.
+    func raise(_ s: Shelf, calm: Bool) {
         stop(); post = held[s]?.view
         var up = post?.superview
         while let u = up, !(u is UIScrollView) { up = u.superview }
         page = up as? UIScrollView
         guard let page else { return }
-        self.high = high; self.calm = calm; from = page.contentOffset.y; last = .infinity; began = CACurrentMediaTime(); still = 0
+        self.calm = calm; from = page.contentOffset.y; last = .infinity; began = CACurrentMediaTime(); still = 0
         let l = CADisplayLink(target: self, selector: #selector(step)); l.add(to: .main, forMode: .common); link = l
     }
     private func stop() { link?.invalidate(); link = nil }
@@ -179,7 +181,7 @@ final class Projector: UIView {
         still = abs(to - last) < 0.5 ? still + 1 : 0; last = to
         let done: Bool = (t > 0.7 && still > 5) || t > 3
         page.contentOffset.y = done ? to : from + (to - from) * CGFloat(p)
-        if done { stop(); mark("sheet at \(Int((post.convert(CGPoint.zero, to: nil).y - high).rounded()))") }
+        if done { stop(); mark("sheet at \(Int(post.convert(CGPoint.zero, to: nil).y.rounded())), wanted \(Int(high))") }
     }
 }
 struct Post: UIViewRepresentable {
