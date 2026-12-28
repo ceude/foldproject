@@ -5,6 +5,8 @@
 #   connect.py art <picture folder>  the header of the page and the picture among the search results
 #   connect.py previews <film folder> the film of the app, <language>.mp4, above the pictures of the iPhone
 #   connect.py rules                 what Apple accepts for those two
+#   connect.py prices                what the full version costs in every country, reads only
+#   connect.py newprices             gives it the prices of prices.json, at once and without a review: only when the owner has asked for it
 # The log of a public repository can be read by anyone: nothing personal and no key is ever printed.
 import base64, hashlib, json, os, re, sys, time, urllib.error, urllib.request
 from cryptography.hazmat.primitives import hashes, serialization
@@ -86,7 +88,7 @@ def unreleased(things, what):
     things = list(things); state = lambda t: t["attributes"].get("state", t["attributes"].get("appStoreState"))
     for t in things:
         if (t["attributes"].get("appStoreState") or state(t)) not in LIVE and state(t) not in LIVE: return t
-    if sys.argv[1:2] == ["check"]: return things[0]
+    if sys.argv[1:2] in (["check"], ["prices"], ["newprices"]): return things[0]
     if what == "version":
         # the number that the project has now; Apple copies texts and pictures of the last version into it
         number = re.search(r"MARKETING_VERSION = ([\d.]+);", open(os.path.join(here, "../../Foldsmith.xcodeproj/project.pbxproj")).read())[1]
@@ -294,6 +296,36 @@ def rules():
             for x in d["attributes"][k]:
                 if set(ART.values()) & set(x["compatiblePlacementTypes"]): print(k, json.dumps(x))
 
+def costs():
+    """What the full version costs now: the prices chosen by hand, and the ones Apple works out from the first country."""
+    s = get("/v2/inAppPurchases/%s/iapPriceSchedule" % P)["data"]["id"]; base = get("/v1/inAppPurchasePriceSchedules/%s/baseTerritory" % s)["data"]["id"]; out = {}
+    for kind in ("automaticPrices", "manualPrices"):
+        path = "/v1/inAppPurchasePriceSchedules/%s/%s?include=inAppPurchasePricePoint,territory&limit=200" % (s, kind)
+        while path:
+            d = get(path); path = d.get("links", {}).get("next"); point = {x["id"]: x["attributes"] for x in d.get("included", []) if x["type"] == "inAppPurchasePricePoints"}
+            for x in d["data"]:
+                if x["attributes"].get("endDate"): continue # over, or soon over
+                l = x["relationships"]; p = point[l["inAppPurchasePricePoint"]["data"]["id"]]; out[l["territory"]["data"]["id"]] = (float(p["customerPrice"]), float(p["proceeds"]), kind[0] == "m", x["attributes"].get("startDate"))
+    return base, out
+def prices():
+    base, now = costs(); print("full version, first country %s, %d countries, %d by hand" % (base, len(now), sum(x[2] for x in now.values())))
+    for t, (c, p, hand, since) in sorted(now.items(), key=lambda q: (not q[1][2], q[0])): print("  %s %s, for the owner %s%s%s" % (t, c, p, ", by hand" if hand else "", ", from " + since if since else ""))
+def wanted():
+    """The prices of prices.json as Apple has them: only what it offers, and never something near it without a word."""
+    want = json.load(open(os.path.join(here, "prices.json"))); points, missing = {}, []
+    for t, price in want["prices"].items():
+        have = {float(x["attributes"]["customerPrice"]): x for x in every("/v2/inAppPurchases/%s/pricePoints?filter[territory]=%s&limit=200" % (P, t))}; p = have.get(float(price))
+        if p: points[t] = p["id"]; print("  wanted %s %s, for the owner %s" % (t, price, p["attributes"]["proceeds"]))
+        else: missing.append(t); print("  wanted %s %s: Apple does not have it, near it: %s" % (t, price, sorted(sorted(have, key=lambda q: abs(q - float(price)))[:7])))
+    return want, points, missing
+def newprices():
+    want, points, missing = wanted()
+    if missing: sys.exit("nothing changed")
+    call("POST", "/v1/inAppPurchasePriceSchedules", {"data": {"type": "inAppPurchasePriceSchedules", "relationships": {"inAppPurchase": ref("inAppPurchases", P), "baseTerritory": ref("territories", want["first"]), "manualPrices": {"data": [{"type": "inAppPurchasePrices", "id": "${%s}" % t} for t in points]}}},
+         "included": [{"type": "inAppPurchasePrices", "id": "${%s}" % t, "attributes": {"startDate": None}, "relationships": {"inAppPurchaseV2": ref("inAppPurchases", P), "inAppPurchasePricePoint": ref("inAppPurchasePricePoints", i)}} for t, i in points.items()]})
+    time.sleep(5); _, now = costs(); wrong = {t: now.get(t) for t, price in want["prices"].items() if not now.get(t) or now[t][0] != float(price)}
+    print("ERROR not as wanted: %s" % wrong if wrong else "ok    all %d prices are as wanted" % len(points)); bad.extend(["prices"] if wrong else [])
+
 def submit():
     """Sends the version to the review, and only when nothing is missing. Run it only when the owner of the app has asked for it."""
     a = get("/v1/appStoreVersions/" + V)["data"]["attributes"]; b = get("/v1/appStoreVersions/%s/build" % V)["data"]; missing = []
@@ -319,6 +351,11 @@ def submit():
     print("ok    sent:", get("/v1/reviewSubmissions/" + r["id"])["data"]["attributes"]["state"], flush=True)
 
 if sys.argv[1] == "rules": rules(); sys.exit()
+if sys.argv[1] in ("prices", "newprices"):
+    prices()
+    if sys.argv[1] == "newprices": newprices(); prices()
+    else: wanted()
+    sys.exit("not done" if bad else 0)
 if sys.argv[1] == "submit": submit()
 if sys.argv[1] == "art": art(sys.argv[2])
 if sys.argv[1] == "previews": previews(sys.argv[2])
