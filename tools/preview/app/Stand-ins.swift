@@ -30,7 +30,7 @@ extension Image {
 }
 struct ShareSheet: View { var file: SharedFile; var body: some View { Text(file.url.lastPathComponent) } }
 @MainActor @Observable final class Shop {
-    var unlocked = false; var busy = false; var note: String?; var price: String? = "8,99 €"
+    var unlocked = false; var busy = false; var note: String?; var price: String? = "4,99 €"
     func can(_ s: StyleID) -> Bool { unlocked || Catalog.info(s).free }
     func thank() {}; func load() async {}; func buy() async {}; func restore() async {}
 }

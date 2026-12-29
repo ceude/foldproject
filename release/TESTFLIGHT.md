@@ -21,7 +21,7 @@ Xcode projesi hazır, şema paylaşımlı, paket bağımlılığı yok. Uygulama
 ## 4. Uygulama içi satın alma
 App Store Connect → Foldsmith → In-App Purchases → **+**
 - Tür: **Non-Consumable**, ürün kimliği: `com.ceude.foldsmith.full` (birebir aynı)
-- Fiyat: 8,99 €, Family Sharing: kapalı (açılırsa bir daha kapatılamaz)
+- Fiyat: 4,99 €, Family Sharing: kapalı (açılırsa bir daha kapatılamaz)
 - Görünen ad, açıklama ve ülke fiyatları: `release/STORE.md`
 
 ## 5. App Store sayfası
