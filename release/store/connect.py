@@ -108,6 +108,8 @@ def check():
     try: b = get("/v1/appStoreVersions/%s/build" % V)["data"]
     except Refused: b = None
     print("builds", [x["attributes"]["version"] for x in builds()], "chosen:", b and b["attributes"]["version"])
+    for x in get("/v1/builds?filter[app]=%s&sort=-uploadedDate&limit=3" % A)["data"]:
+        t = x["attributes"]; print("  build", t["version"], t["processingState"], "icon:", (t.get("iconAssetToken") or {}).get("templateUrl") or "none")
     try:
         for r in every("/v1/reviewSubmissions?filter[app]=%s" % A):
             print("review", r["attributes"]["state"], r["attributes"].get("submittedDate"), [i["attributes"]["state"] for i in every("/v1/reviewSubmissions/%s/items" % r["id"])])
