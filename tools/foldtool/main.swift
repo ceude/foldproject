@@ -4,7 +4,7 @@ import Film
 
 // Looks at the engine without a phone: swift run -c release foldtool <what> <folder> ...
 //   sheet  <folder> [style...]                                  every box in six stages of folding
-//   photo  <folder> style width zoom yaw pitch fold ground      one box; ground is mat, clear or a colour
+//   photo  <folder> style width zoom yaw pitch fold ground [paper motif ink]   one box; ground is mat, clear or a colour
 //   film   - tall|wide scale from step [to]                     the opening as raw pictures on standard output
 //   reel   - etsy|cricut scale from step [to]                   the two short films, as raw pictures; marks <file> etsy|cricut is what is drawn over them
 //   plates <folder> [name...]                                   every box alone on nothing but its shadow, the group of the offer and the first picture of the opening
@@ -30,7 +30,7 @@ func save(_ r: Raster, _ name: String) { // a plain bitmap
     try! (d + px).write(to: URL(fileURLWithPath: "\(dir)/\(name).bmp"))
 }
 func ground(_ s: String) -> Ground { s == "clear" ? .clear : UInt32(s, radix: 16).map { .sheet(RGB($0)) } ?? .mat(cell: 10) }
-func prop(_ id: StyleID, _ fold: Double) -> Prop { let i = Catalog.info(id), r = Rig(Drafter.build(i.start)), art = shop[id] ?? Art(.kraft); return Prop(r, art, i.start.stock, fold: fold, print: Print(r, art)) }
+func prop(_ id: StyleID, _ fold: Double, _ wear: Art? = nil) -> Prop { let i = Catalog.info(id), r = Rig(Drafter.build(i.start)), art = wear ?? shop[id] ?? Art(.kraft); return Prop(r, art, i.start.stock, fold: fold, print: Print(r, art)) }
 
 final class Locked<T>: @unchecked Sendable {
     private let lock = NSLock(); private(set) var value: T
@@ -130,7 +130,8 @@ case "proof":
     }
 case "photo":
     let id = StyleID(rawValue: a[2])!, info = Catalog.info(id), n = Int(arg(3, 900))
-    var p = Photo([prop(id, arg(7, info.show))], w: n, h: n * 9 / 10)
+    let wear = a.count > 11 ? Art(Paper(rawValue: a[9])!, Motif(rawValue: a[10])!, Paper(rawValue: a[11])!) : nil
+    var p = Photo([prop(id, arg(7, info.show), wear)], w: n, h: n * 9 / 10)
     p.camera = Camera(yaw: arg(5, info.yaw), pitch: arg(6, 28), zoom: arg(4, 1)); p.ground = ground(a.count > 8 ? a[8] : "mat")
     save(p.take(), id.rawValue)
 case "fits":

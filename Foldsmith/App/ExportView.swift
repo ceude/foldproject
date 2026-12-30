@@ -73,7 +73,7 @@ struct ExportView: View {
                     .padding(.horizontal, Theme.side)
                 }
                 .scrollIndicators(.hidden).padding(.horizontal, -Theme.side)
-                Option(title: loc("export.colour"), note: loc("export.colour.note"), on: $colour)
+                Option(title: loc("export.colour"), note: loc(bench.rig.pieces.allSatisfy(\.both) ? "export.colour.both" : "export.colour.note"), on: $colour)
                 if !colour { Option(title: loc("export.outside"), note: loc("export.outside.note"), on: $outside) }
             }
             .padding(.horizontal, Theme.side).padding(.top, 18).padding(.bottom, 20)

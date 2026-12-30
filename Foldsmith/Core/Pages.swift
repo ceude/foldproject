@@ -42,6 +42,26 @@ public struct Page: Sendable {
     public var frame: Box2
 }
 
+extension Page {
+    /// What lies behind this page when the sheet is turned over like the page of a book.
+    var back: Page {
+        func to(_ v: V2) -> V2 { V2(size.x - v.x, v.y) }
+        var p = self
+        p.marks = marks.map { m in
+            switch m {
+            case .cut(let l): .cut(l.map(to))
+            case .fold(let l): .fold(l.map(to))
+            case .glue(let l): .glue(l.map(to))
+            case .guide(let l): .guide(l.map(to))
+            case .cross(let v): .cross(to(v))
+            case .paint(let s, let c, let o, let shape): .paint(s.map { $0.map(to) }, c, o, inside: shape.map { $0.map(to) })
+            case .text: m
+            }
+        }
+        return p
+    }
+}
+
 public struct Plan: Sendable {
     public var pages: [Page] = []
     /// How the pages of one large piece go together: across and down.
@@ -129,6 +149,8 @@ public enum Printer {
                 plan.pages.append(page)
             } }
         }
+        // what is seen from both sides is printed on both: behind every page the same one, the other way round
+        if o.art != nil, pieces.allSatisfy(\.both) { plan.pages = plan.pages.flatMap { [$0, $0.back] } }
         for i in plan.pages.indices { finish(&plan.pages[i], i + 1, plan.pages.count) }
         return plan
     }

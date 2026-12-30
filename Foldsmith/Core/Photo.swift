@@ -92,7 +92,7 @@ public struct Photo: Sendable {
         var b0: Int, b1: Int
         var lo: F2, step: F2, gw: Int, gh: Int, light: Int
         var prop: Int, print: (o: F2, w: Int, h: Int, at: Int, dots: Float)?
-        var flat: [V2], front: Bool, gray = false
+        var flat: [V2], front: Bool, gray = false, both = false
     }
     enum Kind { case out, inn, edge, wave, arc }
     struct Face {
@@ -227,7 +227,7 @@ private final class Scene: @unchecked Sendable {
                 for (x, y) in piece.creases where Poly.contains(p.poly, (x + y) * 0.5) {
                     bends.append(Photo.Bend(a: x.f, u: (y - x).unit.f, len: Float((y - x).length), reach: 0.8, half: (n + mv.turn(V3((y - x).unit.left.x, (y - x).unit.left.y, 0)).f * 0.35).unit, soft: false, wear: 0.8))
                 }
-                s.b1 = bends.count; s.gray = prop.guide && p.part == .glue
+                s.b1 = bends.count; s.gray = prop.guide && p.part == .glue; s.both = piece.both
                 let mid3 = mv(V3(middles[j].x, middles[j].y, 0)).f + n * (s.z - t / 2)
                 s.front = n.dot(eye - mid3) > 0
                 let cell = shot.fine ? 2.2 : 3.6
@@ -574,7 +574,7 @@ private final class Scene: @unchecked Sendable {
             n = n.unit
 
             switch kind {
-            case .out, .arc:
+            case .out, .arc, .inn where kind != .inn || s.pointee.both:
                 albedo = l.pointee.out
                 if let pr = s.pointee.print, let q = ink[s.pointee.prop] {
                     let r = (uv - pr.o) * pr.dots - F2(0.5, 0.5), ix = max(0, min(pr.w - 2, Int(r.x))), iy = max(0, min(pr.h - 2, Int(r.y)))
@@ -587,7 +587,7 @@ private final class Scene: @unchecked Sendable {
                     let full = !sharp[s.pointee.prop] ? c : max(0, min(1, (c - 0.5) * k + 0.5))
                     albedo = albedo * (1 - full) + l.pointee.ink * (full * (0.97 + 0.03 * g.z))
                 }
-            case .inn: albedo = l.pointee.inn
+            case .out, .arc, .inn: albedo = l.pointee.inn
             case .edge: albedo = l.pointee.core * (0.94 + 0.10 * g.z)
             case .wave:
                 let t = f.pointee.span, m = t / 2 + sin(a / l.pointee.wave * 2 * .pi) * (t / 2 - 0.22)

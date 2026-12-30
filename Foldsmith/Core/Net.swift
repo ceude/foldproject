@@ -67,6 +67,8 @@ public struct Piece: Sendable {
     public var room: Double = 0
     public var place = Place()
     public var count = 1
+    /// Both sides are seen in the finished box, so both wear the paper and are printed.
+    public var both = false
 
     public init(_ name: String) { self.name = name; panels = [] }
 

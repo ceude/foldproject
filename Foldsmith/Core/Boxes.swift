@@ -517,6 +517,7 @@ public enum Drafter {
         let t = s.stock.mm, slot = t + 0.4, cols = max(2, s.count), rows = max(2, s.count2), w = s.w - 1, d = s.d - 1, h = s.h
         func strip(_ name: String, _ l: Double, _ cuts: Int, top: Bool) -> Piece {
             var p = Piece(name), a = [V2(0, 0)], b = [V2(l, h)]
+            p.both = true
             for i in 1..<cuts {
                 let x = l * Double(i) / Double(cuts)
                 if !top { a += [V2(x - slot / 2, 0), V2(x - slot / 2, h / 2 + 0.5), V2(x + slot / 2, h / 2 + 0.5), V2(x + slot / 2, 0)] }

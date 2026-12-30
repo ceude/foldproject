@@ -19,6 +19,26 @@ final class FileTests: XCTestCase {
         }
     }
 
+    /// Every box shows its paper from where it is first seen. What has no inside wears it on both sides, and is printed on both.
+    func testPaperShows() {
+        for i in Catalog.all {
+            let pieces = Drafter.build(i.start), rig = Rig(pieces)
+            for yaw in pieces.contains(where: \.both) ? [i.yaw, i.yaw + 90, i.yaw + 180, i.yaw + 270] : [i.yaw] {
+                func red(_ art: Art) -> (Double, [UInt8]) {
+                    var p = Photo([Prop(rig, art, i.start.stock, fold: i.show, print: Print(rig, art))], w: 120, h: 120); p.fine = false; p.camera = Camera(yaw: yaw, pitch: 28)
+                    let r = p.take(); var on = 0.0, all = 0.0
+                    for k in stride(from: 0, to: r.px.count, by: 4) where r.px[k + 3] > 250 { all += 1; if Double(r.px[k]) > Double(r.px[k + 1]) * 1.7 { on += 1 } }
+                    return (on / all, r.px)
+                }
+                let plain = red(Art(.rose)), dots = red(Art(.rose, .dots, .navy))
+                XCTAssertGreaterThan(plain.0, pieces.allSatisfy(\.both) ? 0.75 : 0.2, "\(i.id) from \(yaw)")
+                XCTAssertNotEqual(plain.1, dots.1, "\(i.id): no pattern from \(yaw)")
+            }
+            let art = Art(.sky, .dots, .white), once = Printer.plan(pieces, PageOptions(outside: true)).pages.count, dressed = Printer.plan(pieces, PageOptions(outside: true, art: art)).pages.count
+            XCTAssertEqual(dressed, pieces.allSatisfy(\.both) ? once * 2 : once, "\(i.id)")
+        }
+    }
+
     /// The pages together hold every cut, once and at full size.
     func testPagesHoldEverything() {
         for id in StyleID.allCases { for s in specs(id, 6) { for sheet in [Sheet.a4, .letter, .a3] {
