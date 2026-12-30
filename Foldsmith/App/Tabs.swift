@@ -10,7 +10,7 @@ struct SizeTab: View {
     @State private var now: Dim?
 
     var body: some View {
-        let dims = bench.info.dims, chosen: Dim = now ?? dims[0].field, unit = library.unit
+        let dims = bench.info.dims(bench.spec), chosen: Dim = dims.contains { $0.field == now } ? now! : dims[0].field, unit = library.unit
         VStack(alignment: .leading, spacing: 0) {
             // more than four do not fit side by side: what goes in above, how it is divided below
             VStack(spacing: 10) {
@@ -31,6 +31,9 @@ struct SizeTab: View {
             .padding(.top, 12)
             ready.padding(.top, 16)
             VStack(alignment: .leading, spacing: 16) {
+                if !bench.info.bare.isEmpty {
+                    Toggle(isOn: lid) { Text(loc("size.lid")).font(.body).foregroundStyle(Theme.ink) }.tint(Theme.ink)
+                }
                 if bench.info.notches {
                     Toggle(isOn: notch) { Text(loc("size.notch")).font(.body).foregroundStyle(Theme.ink) }.tint(Theme.ink)
                 }
@@ -79,6 +82,10 @@ struct SizeTab: View {
     private func isCount(_ d: Dim) -> Bool { d == .count || d == .count2 }
     private func measure(_ d: Dim) -> Binding<Double> { Binding<Double>(get: { bench.spec[d] }, set: { (v: Double) in bench.spec[d] = v }) }
     private var notch: Binding<Bool> { Binding<Bool>(get: { bench.spec.notch }, set: { (v: Bool) in bench.spec.notch = v }) }
+    /// Without its lid the box is open. It is shown finished either way.
+    private var lid: Binding<Bool> {
+        Binding<Bool>(get: { bench.spec.lid > 0 }, set: { (v: Bool) in bench.spec.lid = v ? bench.info.start.lid : 0; bench.fold = bench.info.shown(bench.spec) })
+    }
     private var window: Binding<Window> { Binding<Window>(get: { bench.spec.window }, set: { (v: Window) in bench.spec.window = v }) }
     private var shapes: [(Window, String)] { Window.allCases.map { (w: Window) -> (Window, String) in (w, loc("window." + w.rawValue)) } }
 }

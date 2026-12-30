@@ -27,6 +27,8 @@ public enum Bench {
             if i.notches { s.notch = k % 3 != 0 }
             all.append(s)
         }
+        // and without the lid, where there may be none
+        if !i.bare.isEmpty { all += all.map { var s = $0; s.lid = 0; return s } }
         return all.map(Limits.fix)
     }
     /// What card gives way without anybody noticing: it is squeezed and bends.

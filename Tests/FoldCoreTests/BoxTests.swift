@@ -17,8 +17,14 @@ func specs(_ id: StyleID, _ n: Int = 24) -> [BoxSpec] {
         s.stock = Stock.allCases.randomElement(using: &d)!
         s.notch = i.notches && Bool.random(using: &d)
         s.window = i.windows ? Window.allCases.randomElement(using: &d)! : .none
+        if !i.bare.isEmpty, Bool.random(using: &d) { s.lid = 0 }
         return Limits.fix(s)
     } + Fits.of(id).map { var s = i.start; s.w = $0.w; s.h = $0.h; if $0.d > 0 { s.d = $0.d }; return s }
+}
+
+/// Every box as it is first shown, and those that work without a lid once more without it.
+let starts: [(StyleInfo, BoxSpec)] = Catalog.all.flatMap { i in
+    [(i, i.start)] + (i.bare.isEmpty ? [] : [{ var s = i.start; s.lid = 0; return (i, s) }()])
 }
 
 /// The smallest and the largest a box can be, all measures at once and one by one.
@@ -31,6 +37,7 @@ func edges(_ id: StyleID) -> [BoxSpec] {
         all.append(Limits.fix(s))
         for d in i.dims { var s = i.start; s[d.field] = low ? d.range.lowerBound : d.range.upperBound; all.append(Limits.fix(s)) }
     }
+    if !i.bare.isEmpty { all += all.map { var s = $0; s.lid = 0; return Limits.fix(s) } }
     return all
 }
 /// How far a point is outside of a shape.
@@ -309,6 +316,39 @@ final class BoxTests: XCTestCase {
         } }
     }
 
+    /// The lid of every shape and letter goes on: all the way round there is the same air between it and the box, its top covers the box,
+    /// and the holes of a letter are over its holes. In every material, at the smallest and the largest size.
+    func testLidsFit() {
+        func off(_ p: V2, _ q: (V2, V2)) -> Double { let d = q.1 - q.0, k = clamp((p - q.0).dot(d) / max(d.dot(d), 1e-9), 0, 1); return (p - q.0 - d * k).length }
+        func points(_ l: [(V2, V2)]) -> [V2] { l.flatMap { a, b in let n = max(2, Int((b - a).length / 4)); return (0...n).map { a + (b - a) * (Double($0) / Double(n)) } } }
+        // in an inward corner the next wall is further away, that is no slack
+        func beside(_ p: V2, _ l: [(V2, V2)]) -> Bool { let q = l.min { off(p, $0) < off(p, $1) }!, d = q.1 - q.0, k = (p - q.0).dot(d) / d.dot(d); return k > 0.001 && k < 0.999 }
+        for id in outlines + signs + [.heart, .star, .flower, .oval] { for s in Bench.sizes(Catalog.info(id)) where s.lid > 0 {
+            let rig = Rig(Drafter.build(s)), end = rig.panels(at: 1), t = s.stock.mm
+            func walls(_ n: String) -> [(V2, V2)] { rig.pieces.indices.filter { rig.pieces[$0].name == n }.flatMap { i in rig.pieces[i].panels.indices.filter { rig.pieces[i].panels[$0].part == .face }.map { (V2(end[i][$0][0].x, end[i][$0][0].y), V2(end[i][$0][1].x, end[i][$0][1].y)) } } }
+            func level(_ n: String, _ up: Bool) -> Double { let z = rig.pieces.indices.filter { rig.pieces[$0].name == n }.flatMap { i in rig.pieces[i].panels.indices.filter { rig.pieces[i].panels[$0].part == .face }.flatMap { end[i][$0].map(\.z) } }; return up ? z.max()! : z.min()! }
+            let wall = walls("wall"), rim = walls("rim"), top = rig.pieces.firstIndex { $0.name == "top" }!, m = rig.moves(at: 1)
+            let cover = end[top][0].map { V2($0.x, $0.y) }, edge = cover.indices.map { (cover[$0], cover[($0 + 1) % cover.count]) }
+            // from the outside of the box to the inside of the lid
+            let air = points(wall).map { p in rim.map { off(p, $0) }.min()! - t }, tight = points(rim).map { p in wall.map { off(p, $0) }.min()! - t }.min()!
+            XCTAssertGreaterThan(min(air.min()!, tight), t + 0.3, "\(id): the lid is too tight for \(s)") // the gray end of the lid goes in between
+            XCTAssertLessThan(zip(points(wall), air).filter { beside($0.0, rim) }.map(\.1).max()!, 1.6 + 1.5 * t, "\(id): the lid is loose for \(s)")
+            // the top lies on the lid and reaches just over its walls
+            for p in points(rim) { XCTAssertTrue(Poly.contains(cover, p), "\(id): the top is too small for \(s)"); let d = edge.map { off(p, $0) }.min()!; XCTAssertTrue(d > t / 2 && (d < t * 2 + 0.8 || !beside(p, edge)), "\(id): the top is \(d) mm from the wall of the lid for \(s)") }
+            XCTAssertGreaterThan(end[top][0][0].z, level("wall", true), "\(id): the lid can't go down all the way for \(s)")
+            XCTAssertLessThan(end[top][0][0].z - level("wall", true), 1.5 + 2.5 * t, "\(id): the lid stands off for \(s)")
+            XCTAssertGreaterThanOrEqual(level("rim", false), level("wall", false) - 0.01, "\(id): the lid is higher than the box for \(s)")
+            // the bottom goes in
+            let floor = rig.pieces.firstIndex { $0.name == "bottom" || $0.name == "back" }!, base = end[floor][0].map { V2($0.x, $0.y) }
+            let slack = points(base.indices.map { (base[$0], base[($0 + 1) % base.count]) }).map { p in (wall + walls("inner")).map { off(p, $0) }.min()! - t / 2 }
+            XCTAssertGreaterThan(slack.min()!, 0.15, "\(id): the bottom is too large for \(s)"); XCTAssertLessThan(slack.max()!, 2.5 + 3 * t, "\(id): the bottom is too small for \(s)")
+            // a hole in the top is as wide as the walls of the hole leave it
+            let holes = rig.pieces[top].panels[0].holes, inner = walls("inner")
+            XCTAssertEqual(holes.count, rig.pieces[floor].panels[0].holes.count, "\(id)")
+            for h in holes { for q in h { let w = m[top][0](V3(q.x, q.y, 0)), d = inner.map { off(V2(w.x, w.y), $0) }.min()!; XCTAssertTrue(d > t / 2 - 0.01 && d < t * 0.75 + 0.01, "\(id): the hole in the lid is \(d) mm off for \(s)") } }
+        } }
+    }
+
     /// The round shapes close: the last strip meets the first.
     func testRingsClose() {
         for id in [StyleID.cone, .round, .pillow, .heart, .oval, .star, .flower, .cup, .wrapper] { for s in specs(id) {
@@ -342,7 +382,7 @@ final class BoxTests: XCTestCase {
                 var ends: [(V3, V3)] = []
                 for (i, piece) in rig.pieces.enumerated() where piece.name == name {
                     let flat = piece.panels.indices.filter { piece.panels[$0].part == .face }.sorted { Poly.middle(piece.panels[$0].poly).x < Poly.middle(piece.panels[$1].poly).x }
-                    let one = Box2(piece.panels[flat[0]].poly)!, last = Box2(piece.panels[flat[flat.count - 1]].poly)!, y = one.center.y
+                    let one = Box2(piece.panels[flat[0]].poly)!, last = Box2(piece.panels[flat[flat.count - 1]].poly)!, y = one.min.y
                     // a side that is longer than that is a strip of its own
                     XCTAssertLessThan(piece.bounds.w, flat.count == 1 ? one.w + 12 : Drafter.sheet + 0.01, "\(id) \(name) \(s)")
                     ends.append((m[i][flat[0]](V3(one.min.x, y, 0)), m[i][flat[flat.count - 1]](V3(last.max.x, y, 0))))
@@ -364,28 +404,36 @@ final class BoxTests: XCTestCase {
 
     /// Card never goes through card: not while a box is being folded, not when the lid comes, at any size and in any material.
     func testCardNeverGoesThroughCard() {
-        for i in Catalog.all { for s in Bench.sizes(i) {
-            let hits = Bench.cuts(Rig(Drafter.build(s)), (0...40).map { Double($0) / 40 }, least: Bench.give(s))
-            XCTAssertTrue(hits.isEmpty, "\(i.id): panels \(hits[0].pair) by \(hits[0].deep) mm at \(hits[0].t) for \(s)")
-        } }
+        everySize { i, s in
+            Bench.cuts(Rig(Drafter.build(s)), (0...40).map { Double($0) / 40 }, least: Bench.give(s)).first.map { "\(i.id): panels \($0.pair) by \($0.deep) mm at \($0.t) for \(s)" }
+        }
     }
 
     /// The way it is drawn, with folds that are a little off and card that is a little thicker, no sheet comes out through the one in front of it.
     func testNothingShowsThrough() {
-        for i in Catalog.all { for s in Bench.sizes(i) {
+        everySize { i, s in
             let rig = Rig(Drafter.build(s))
-            for t in Set(i.steps.map(\.until) + [i.show]) {
-                let hits = Bench.peeps(rig, s.stock, at: t)
-                XCTAssertTrue(hits.isEmpty, "\(i.id): \(hits[0].pair) by \(hits[0].deep) mm at \(t) for \(s)")
+            for t in Set(i.steps(s).map(\.until) + [i.shown(s)]) {
+                if let h = Bench.peeps(rig, s.stock, at: t).first { return "\(i.id): \(h.pair) by \(h.deep) mm at \(t) for \(s)" }
             }
-        } }
+            return nil
+        }
+    }
+    /// Looks at every size of every box, several at once.
+    func everySize(_ look: @escaping (StyleInfo, BoxSpec) -> String?) {
+        let jobs = Catalog.all.flatMap { i in Bench.sizes(i).map { (i, $0) } }, lock = NSLock()
+        var bad: [String] = []
+        DispatchQueue.concurrentPerform(iterations: jobs.count) { k in
+            if let b = look(jobs[k].0, jobs[k].1) { lock.lock(); bad.append(b); lock.unlock() }
+        }
+        XCTAssertTrue(bad.isEmpty, "\(bad.count) of \(jobs.count): " + bad.sorted().prefix(4).joined(separator: "; "))
     }
 
     /// At the end of a step nothing hangs in mid-air: what was begun is finished, except where the next step closes it.
     func testStepsEndAtRest() {
         // walls that only close all together, a sheet that is still being rolled
         let open: [StyleID: Set<String>] = [.hex: ["walls"], .pyramid: ["walls"], .cone: ["rollup"], .pillow: ["bend"], .coffin: ["walls"], .cutcorner: ["walls"], .burger: ["lidmake"], .bowl: ["walls"], .wrapper: ["rollup"]]
-        for i in Catalog.all { for piece in Drafter.build(i.start) { for s in i.steps.dropFirst().dropLast() where open[i.id]?.contains(s.key) != true {
+        for (i, one) in starts { for piece in Drafter.build(one) { for s in i.steps(one).dropFirst().dropLast() where open[i.id]?.contains(s.key) != true {
             for (j, p) in piece.panels.enumerated() where p.parent >= 0 { 
                 guard p.track.isEmpty else { XCTAssertEqual(Rig.along(p.track, s.until - 0.004), Rig.along(p.track, s.until + 0.004), accuracy: 1, "\(i.id) panel \(j) still moves after \(s.key)"); continue }
                 XCTAssertFalse(p.from < s.until - 0.02 && p.to > s.until + 0.02, "\(i.id) \(piece.name) panel \(j) is half folded after \(s.key)")
@@ -397,7 +445,7 @@ final class BoxTests: XCTestCase {
 
     /// Whoever is told to do something sees it move.
     func testEveryStepShowsSomething() {
-        for i in Catalog.all { let rig = Rig(Drafter.build(i.start)); for (a, b) in zip(i.steps, i.steps.dropFirst()) {
+        for (i, one) in starts { let rig = Rig(Drafter.build(one)), steps = i.steps(one); for (a, b) in zip(steps, steps.dropFirst()) {
             let x = rig.panels(at: a.until).flatMap { $0 }.flatMap { $0 }, y = rig.panels(at: b.until).flatMap { $0 }.flatMap { $0 }
             XCTAssertGreaterThan(zip(x, y).map { ($0 - $1).length }.max()!, 5, "\(i.id): nothing happens in \(b.key)")
         } }
@@ -406,8 +454,10 @@ final class BoxTests: XCTestCase {
     /// Each step in the instructions comes after the one before and the last one finishes the box.
     func testSteps() {
         for i in Catalog.all {
-            XCTAssertEqual(i.steps.last?.until, 1, "\(i.id)")
-            XCTAssertEqual(i.steps.map(\.until), i.steps.map(\.until).sorted(), "\(i.id)")
+            for s in [i.steps, i.bare] where !s.isEmpty {
+                XCTAssertEqual(s.last?.until, 1, "\(i.id)")
+                XCTAssertEqual(s.map(\.until), s.map(\.until).sorted(), "\(i.id)")
+            }
             for f in i.dims { XCTAssertTrue(f.range.contains(i.start[f.field]), "\(i.id) \(f.field)") }
         }
         XCTAssertEqual(Set(Catalog.all.map(\.id)).count, StyleID.allCases.count)

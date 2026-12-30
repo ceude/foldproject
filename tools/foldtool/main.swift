@@ -58,7 +58,7 @@ case "steps":
         var row = Raster(w: n * at.count, h: n, px: [UInt8](repeating: 255, count: n * n * at.count * 4))
         for (k, t) in at.enumerated() {
             var q = prop(i.id, t); q.guide = true
-            var p = Photo([q], w: n, h: n); p.camera = Camera(yaw: i.yaw, pitch: 38); p.ground = .mat(cell: 10)
+            var p = Photo([q], w: n, h: n); p.camera = Camera(yaw: i.yaw, pitch: max(38, 28 + i.tilt)); p.ground = .mat(cell: 10)
             let r = p.take()
             for y in 0..<n { row.px.replaceSubrange((y * n * at.count + k * n) * 4..<(y * n * at.count + k * n + n) * 4, with: r.px[y * n * 4..<(y + 1) * n * 4]) }
         }
@@ -82,7 +82,7 @@ case "peeps":
     let found = Locked<[Int: String]>([:])
     DispatchQueue.concurrentPerform(iterations: jobs.count) { k in
         let (i, s) = jobs[k], rig = Rig(Drafter.build(s))
-        var moments: [Double] = i.steps.map(\.until) + [i.show]
+        var moments: [Double] = i.steps(s).map(\.until) + [i.shown(s)]
         if a.contains("always") { moments += (0...50).map { Double($0) / 50 } }
         var hits = Set(moments).sorted().flatMap { Bench.peeps(rig, s.stock, at: $0) }
         hits.sort { $0.deep > $1.deep }
@@ -106,7 +106,7 @@ case "dump":
                 return ["name": p.name, "panels": panels, "cuts": l.cuts.map { $0.map(pt) }, "folds": l.folds.map { $0.map(pt) }, "from": p.place.from, "to": p.place.to, "joins": p.joins.map { [pt($0.0), pt($0.1)] }]
             }
             let frames: [Any] = (0...n).map { k in rig.panels(at: Double(k) / Double(n)).map { $0.map { $0.map(pt) } } }
-            return ["style": i.id.rawValue, "spec": ["w": s.w, "d": s.d, "h": s.h, "lid": s.lid, "count": s.count, "count2": s.count2, "stock": s.stock.rawValue, "t": s.stock.mm], "steps": i.steps.map { [$0.key, $0.until] as [Any] }, "pieces": pieces, "frames": frames]
+            return ["style": i.id.rawValue, "spec": ["w": s.w, "d": s.d, "h": s.h, "lid": s.lid, "count": s.count, "count2": s.count2, "stock": s.stock.rawValue, "t": s.stock.mm], "steps": i.steps(s).map { [$0.key, $0.until] as [Any] }, "pieces": pieces, "frames": frames]
         }
         try! JSONSerialization.data(withJSONObject: boxes).write(to: URL(fileURLWithPath: "\(dir)/\(i.id.rawValue).json"))
     }
@@ -132,7 +132,7 @@ case "photo":
     let id = StyleID(rawValue: a[2])!, info = Catalog.info(id), n = Int(arg(3, 900))
     let wear = a.count > 11 ? Art(Paper(rawValue: a[9])!, Motif(rawValue: a[10])!, Paper(rawValue: a[11])!) : nil
     var p = Photo([prop(id, arg(7, info.show), wear)], w: n, h: n * 9 / 10)
-    p.camera = Camera(yaw: arg(5, info.yaw), pitch: arg(6, 28), zoom: arg(4, 1)); p.ground = ground(a.count > 8 ? a[8] : "mat")
+    p.camera = Camera(yaw: arg(5, info.yaw), pitch: arg(6, 28 + info.tilt), zoom: arg(4, 1)); p.ground = ground(a.count > 8 ? a[8] : "mat")
     save(p.take(), id.rawValue)
 case "fits":
     // every ready-made size and the limits of every box, finished, as one contact sheet per box
@@ -204,7 +204,7 @@ case "plates":
     }
     for i in Catalog.all {
         let first = Catalog.all.first { $0.shelf == i.shelf }!.id == i.id // stands large on its sheet
-        plate(i.id.rawValue, [prop(i.id, i.show)], Camera(yaw: i.yaw, pitch: 24), first ? 720 : 420)
+        plate(i.id.rawValue, [prop(i.id, i.show)], Camera(yaw: i.yaw, pitch: 24 + i.tilt), first ? 720 : 420)
     }
     plate("offer", Still.paid.map { let r = Rig(Drafter.build($0.spec)); return Prop(r, $0.art, $0.spec.stock, fold: $0.fold, at: V3($0.x, $0.y, $0.z), turn: $0.turn, print: Print(r, $0.art)) }, Camera(yaw: 24, pitch: 21), 1100)
     for (name, cut) in [("start-tall", Opening.tall), ("start-wide", Opening.wide)] where a.count < 3 || a.contains(name) {

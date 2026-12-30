@@ -71,7 +71,7 @@ public struct Plan: Sendable {
 
 /// One piece turned the way it is printed, with its corner at zero and y going down.
 struct Laid {
-    var lines: Lines, size: V2, art: (paper: RGB?, ink: RGB, solid: [[V2]], soft: [[V2]])?
+    var lines: Lines, size: V2, art: (paper: RGB?, ink: RGB, solid: [[V2]], soft: [[V2]])?, note: (text: String, at: V2, size: Double)?
     init(_ piece: Piece, _ o: PageOptions, turned: Bool, scale: Double) {
         let b = piece.bounds, l = piece.lines()
         func to(_ v: V2) -> V2 {
@@ -80,6 +80,7 @@ struct Laid {
         }
         lines = Lines(cuts: l.cuts.map { $0.map(to) }, folds: l.folds.map { $0.map(to) }, glue: l.glue.map { $0.map(to) }, outline: l.outline.map { $0.map(to) })
         size = turned ? V2(b.h, b.w) : V2(b.w, b.h)
+        if let n = piece.note, let end = Box2(piece.panels.filter { $0.part == .glue && $0.layer > 0 }.flatMap(\.poly)) { note = (n.text, to(n.at), clamp(min(end.w, end.h) * 0.36, 2, 3.2)) }
         if o.outside, let a = o.art {
             let s = a.shapes(over: b, scale: scale)
             // whoever wants kraft or white has that paper in the printer
@@ -183,6 +184,11 @@ public enum Printer {
         for g in l.lines.glue { out.append(.glue(g.map { $0 + o })) }
         for f in l.lines.folds { for s in cut(f.map { $0 + o }) { out.append(.fold(s)) } }
         for c in l.lines.cuts { for s in cut(c.map { $0 + o }) { out.append(.cut(s)) } }
+        if let n = l.note, clip.map({ $0.min.x < n.at.x + o.x && n.at.x + o.x < $0.max.x && $0.min.y < n.at.y + o.y && n.at.y + o.y < $0.max.y }) ?? true {
+            // Helvetica: a digit is 0.56 of the size wide, a space 0.28
+            let wide = n.text.reduce(0.0) { $0 + ($1 == " " ? 0.28 : 0.57) } * n.size
+            out.append(.text(n.text, n.at + o + V2(-wide / 2, n.size * 0.36), n.size))
+        }
         return out
     }
 

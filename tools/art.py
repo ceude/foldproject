@@ -3,6 +3,7 @@ the opening (two films with their first and last pictures) and every box alone. 
   swift build -c release --product foldtool
   python3 tools/art.py <path to foldtool> <work folder> [film] [plates]"""
 import glob, os, re, subprocess, sys
+from multiprocessing import Pool
 import numpy as np
 from PIL import Image
 
@@ -41,27 +42,28 @@ def straight(a):  # colours come multiplied by their opacity
     a = a.copy(); k = np.maximum(a[..., 3:], 1) / 255; a[..., :3] = np.minimum(255, a[..., :3] / k); return a
 
 
+def save(f):
+    name = os.path.basename(f)[:-4]; a = straight(load(f)); solid = a[..., 3] > 253
+    ys, xs = np.where(solid.any(1))[0], np.where(solid.any(0))[0]
+    x0, x1, y0, y1 = xs[0], xs[-1] + 1, ys[0], ys[-1] + 1; n = max(x1 - x0, y1 - y0)
+    if name.startswith("start"): launch(name, a); return None  # the first picture of the opening, for the launch screen too
+    # only as much room as the shadow needs, and that fades out before the edge
+    l, r, t, b = [int(n * k) for k in (.18, .22, .1, .22)]
+    L, T, R, B = max(0, x0 - l), max(0, y0 - t), min(a.shape[1], x1 + r), min(a.shape[0], y1 + b)
+    e = lambda s, lo, hi, p, q: np.clip(np.minimum((np.arange(s, dtype=float) - lo) / p, (hi - 1 - np.arange(s, dtype=float)) / q), 0, 1)
+    m = np.minimum.outer(e(a.shape[0], T, B, max(1, y0 - T), max(1, B - y1)), e(a.shape[1], L, R, max(1, x0 - L), max(1, R - x1))) ; m = m * m * (3 - 2 * m)
+    a[..., 3] = np.where(solid, a[..., 3], a[..., 3] * m)
+    a = a[T:B, L:R]; h, w = a.shape[:2]
+    Image.fromarray(np.uint8(np.round(a)), "RGBA").save(f"{OUT}/box-{name}.webp", quality=88, method=6)
+    return f'        "{name}": Plate(w: {w}, h: {h}, x: {x0 - L}, y: {y0 - T}, wide: {x1 - x0}, high: {y1 - y0}),\n'
+
+
 def plates():
     folder = work + "/plates"; os.makedirs(folder, exist_ok=True)
-    names = re.findall(r"StyleInfo\(id: \.(\w+)", open(ROOT + "/Foldsmith/Core/Spec.swift").read()) + ["offer"]
+    names = re.findall(r"StyleInfo\(id: \.(\w+)", open(ROOT + "/Foldsmith/Core/Spec.swift").read()) + ["letter" + chr(65 + i) for i in range(26)] + ["digit%d" % i for i in range(10)] + ["offer"]
     groups = [names[i::os.cpu_count()] + ["start-tall", "start-wide"][i:i + 1] for i in range(os.cpu_count())] if names else [[]]
     assert not any(p.wait() for p in [subprocess.Popen([tool, "plates", folder] + g) for g in groups])
-    rows = []
-    for f in sorted(glob.glob(folder + "/*.bmp")):
-        name = os.path.basename(f)[:-4]; a = straight(load(f)); solid = a[..., 3] > 253
-        ys, xs = np.where(solid.any(1))[0], np.where(solid.any(0))[0]
-        x0, x1, y0, y1 = xs[0], xs[-1] + 1, ys[0], ys[-1] + 1; n = max(x1 - x0, y1 - y0)
-        if name.startswith("start"):  # the first picture of the opening, for the launch screen too
-            launch(name, a); continue
-        # only as much room as the shadow needs, and that fades out before the edge
-        l, r, t, b = [int(n * k) for k in (.18, .22, .1, .22)]
-        L, T, R, B = max(0, x0 - l), max(0, y0 - t), min(a.shape[1], x1 + r), min(a.shape[0], y1 + b)
-        e = lambda s, lo, hi, p, q: np.clip(np.minimum((np.arange(s, dtype=float) - lo) / p, (hi - 1 - np.arange(s, dtype=float)) / q), 0, 1)
-        m = np.minimum.outer(e(a.shape[0], T, B, max(1, y0 - T), max(1, B - y1)), e(a.shape[1], L, R, max(1, x0 - L), max(1, R - x1))) ; m = m * m * (3 - 2 * m)
-        a[..., 3] = np.where(solid, a[..., 3], a[..., 3] * m)
-        a = a[T:B, L:R]; h, w = a.shape[:2]
-        Image.fromarray(np.uint8(np.round(a)), "RGBA").save(f"{OUT}/box-{name}.webp", quality=88, method=6)
-        rows.append(f'        "{name}": Plate(w: {w}, h: {h}, x: {x0 - L}, y: {y0 - T}, wide: {x1 - x0}, high: {y1 - y0}),\n')
+    with Pool() as pool: rows = [r for r in pool.map(save, sorted(glob.glob(folder + "/*.bmp")), 1) if r]
     open(ROOT + "/Foldsmith/App/Plates.swift", "w").write(
         "// Written by tools/art.py: where the box is in its picture, in pixels. The rest of the picture is room for the shadow.\n\nextension Plate {\n    static let all: [String: Plate] = [\n" + "".join(rows) + "    ]\n}\n")
 

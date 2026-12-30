@@ -89,7 +89,7 @@ extension Drafter {
         // teeth on side `i`, whose strip starts at `x`
         func bite(_ panel: Int, _ i: Int, _ x: Double) {
             let l = length(i), k0 = slope(i), k1 = slope(i + 1), e = gap(i), deep = far[((i % n) + n) % n]
-            guard deep > 0.8, l - 2 * e > 1.5 else { return }
+            guard deep > 0.8, l - 2 * e > (run == nil ? 1.5 : 2.5) else { return } // nobody can fold a smaller one
             let q = [V2(x + s * e, 0), V2(x + s * (e + k0 * deep), -deep), V2(x + s * (l - e - k1 * deep), -deep), V2(x + s * (l - e), 0)]
             p.hang(panel, q, on: (q[0], q[3]), fold: 90, teethFrom, teethTo, .glue)
         }
@@ -177,25 +177,37 @@ extension Drafter {
         return (pieces, at)
     }
 
+    /// Strips of a ring look alike once they are cut out, so their gray ends say which one comes next.
+    static func numbered(_ p: [Piece], from: Int = 1) -> [Piece] {
+        guard p.count > 1 else { return p }
+        return p.enumerated().map { k, q in
+            var q = q
+            if let end = Box2(q.panels.filter { $0.part == .glue && $0.layer > 0 }.flatMap(\.poly)) { q.note = ("\(from + k) > \(from + (k + 1) % p.count)", end.center) }
+            return q
+        }
+    }
+
+    /// How far out the wall of a lid stands: the gray ends lie around bends between it and the wall of the box.
+    static func reach(_ t: Double) -> Double { max(1.5 * t + clearance(t) / 2 + 0.5, 2.9 * t + 0.63) }
+
     /// A box of any outline with a lid, like the one below, with walls that fit on a sheet.
     static func shaped(_ s: BoxSpec, _ o: (Double) -> [V2]) -> [Piece] {
-        let t = s.stock.mm, gap = clearance(t), lidH = min(s.lid, s.h), teeth = clamp(min(s.w, s.d > 0 ? s.d : s.w) * 0.08, 5, 9) + max(0, t - 0.5)
-        // the gray ends lie around bends between the lid and the wall
-        let far = max(1.5 * t + gap / 2 + 0.5, 2.9 * t + 0.63), floor = o(-0.3 - t * 0.2), cover = o(far + t / 2 + s.stock.drawn)
+        let t = s.stock.mm, lidH = min(s.lid, s.h), teeth = clamp(min(s.w, s.d > 0 ? s.d : s.w) * 0.08, 5, 9) + max(0, t - 0.5)
+        let far = reach(t), floor = o(-0.3 - t * 0.2), cover = o(far + t / 2 + s.stock.drawn)
         let walls = rings("wall", o(t / 2), s.h, t, seam: 0, teeth: teeth, lid: false, 0.04, 0.26, teethFrom: 0.28, teethTo: 0.36), rims = rings("rim", o(far), lidH, t, seam: 0, teeth: teeth, lid: true, 0.04, 0.26, teethFrom: 0.28, teethTo: 0.36)
         func at(_ p: V2, _ z: Double) -> V3 { V3(p.x - walls.at[0].x, p.y - walls.at[0].y, z) }
         func joined(_ k: Int, _ n: Int, _ z: Double, _ p: V2, _ high: Double, on: Int?) -> Place {
             let one = 0.15 / Double(max(1, n - 1)), a = 0.38 + one * Double(k - 1)
             return Place(at: at(p, z), from: a, to: a + one, lift: high + 12, drop: 0.5, on: on)
         }
-        var out = walls.pieces
+        var out = numbered(walls.pieces)
         for k in out.indices.dropFirst() { out[k].place = joined(k, out.count, 0, walls.at[k], s.h, on: nil) }
         var bottom = Piece("bottom")
         bottom.root(floor)
         bottom.place = Place(at: at(Box2(floor)!.center, 0.8 + t), from: 0.55, to: 0.72, lift: s.h + 8, drop: 0.45)
         out.append(bottom)
         let first = out.count, z = s.h + t + 0.8 - lidH
-        for (k, p) in rims.pieces.enumerated() {
+        for (k, p) in numbered(rims.pieces, from: walls.pieces.count + 1).enumerated() {
             var p = p
             p.place = k == 0 ? Place(at: at(rims.at[0], z), from: 0.74, to: 1, lift: lidH + 8, drop: 0.32) : joined(k, rims.pieces.count, z, rims.at[k], lidH, on: first)
             out.append(p)

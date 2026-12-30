@@ -82,7 +82,7 @@ extension Drafter {
         }
         let one = 0.5 / Double(max(1, p.count - 1))
         for k in p.indices.dropFirst() { let a = 0.5 + one * Double(k - 1); p[k].place = Place(at: V3(at[k].x - at[0].x, at[k].y - at[0].y, 0), from: a, to: a + one, lift: s.h + s.lid + 12, drop: 0.5) }
-        return p
+        return numbered(p)
     }
     /// Goes around a cupcake, with a scalloped edge.
     static func wrapper(_ s: BoxSpec) -> Piece {

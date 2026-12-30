@@ -127,5 +127,20 @@ extension Poly {
             return m + u * ((n - m).cross(v) / k)
         }
     }
+    /// The same, but a side that gets too short on the way is left out and its neighbours meet.
+    static func swell(_ p: [V2], _ d: Double) -> [V2] {
+        var e = p.indices.map { i in let u = (p[(i + 1) % p.count] - p[i]).unit; return (at: p[i] - u.left * d, u: u) }
+        while true {
+            let n = e.count
+            let c = e.indices.map { i in
+                let a = e[(i + n - 1) % n], b = e[i], k = a.u.cross(b.u)
+                return abs(k) > 1e-6 ? a.at + a.u * ((b.at - a.at).cross(b.u) / k) : b.at
+            }
+            func left(_ i: Int) -> Double { (c[(i + 1) % n] - c[i]).dot(e[i].u) }
+            let least = e.indices.min { left($0) < left($1) }!
+            if left(least) > 0.6 || n < 5 { return c }
+            e.remove(at: least)
+        }
+    }
     static func mirrored(_ p: [V2]) -> [V2] { p.reversed().map { V2($0.x, -$0.y) } }
 }

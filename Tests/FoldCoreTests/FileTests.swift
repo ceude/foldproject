@@ -94,9 +94,9 @@ final class FileTests: XCTestCase {
         for i in Catalog.all {
             let rig = Rig(Drafter.build(i.start))
             for t in [0, 0.35, 0.8, 1] { for yaw in [0.0, 215] {
-                var p = Photo([Prop(rig, Art(.sun), i.start.stock, fold: t, print: nil)], w: 60, h: 60); p.fine = false; p.camera.yaw = yaw
+                var p = Photo([Prop(rig, Art(.sun), i.start.stock, fold: t, print: nil)], w: 90, h: 90); p.fine = false; p.camera.yaw = yaw
                 let r = p.take()
-                XCTAssertEqual(r.px.count, 60 * 60 * 4)
+                XCTAssertEqual(r.px.count, 90 * 90 * 4)
                 var seen = 0
                 for k in stride(from: 0, to: r.px.count, by: 4) {
                     XCTAssertTrue(r.px[k] <= r.px[k + 3] && r.px[k + 1] <= r.px[k + 3] && r.px[k + 2] <= r.px[k + 3]) // multiplied by alpha

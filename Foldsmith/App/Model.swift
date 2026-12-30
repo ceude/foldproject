@@ -63,8 +63,8 @@ struct Project: Codable, Hashable, Identifiable {
     init(_ p: Project) {
         info = Catalog.info(p.spec.style)
         var p = p; p.spec = Limits.fix(p.spec)
-        project = p; rig = Rigs.of(p.spec); fold = info.show
-        camera = Camera(yaw: info.yaw, pitch: 28)
+        project = p; rig = Rigs.of(p.spec); fold = info.shown(p.spec)
+        camera = Camera(yaw: info.yaw, pitch: 28 + info.tilt)
     }
     var spec: BoxSpec {
         get { project.spec }
@@ -72,7 +72,8 @@ struct Project: Codable, Hashable, Identifiable {
     }
     var art: Art { get { project.art } set { project.art = newValue } }
     /// The step being done at this point of the folding.
-    var step: Int { info.steps.firstIndex { fold <= $0.until + 0.001 } ?? info.steps.count - 1 }
+    var step: Int { steps.firstIndex { fold <= $0.until + 0.001 } ?? steps.count - 1 }
+    var steps: [Step] { info.steps(spec) }
     var size: V3 { Rigs.outside(spec) }
     var flat: V2 { Files.together(rig.pieces, outside: false).size }
 }
@@ -112,4 +113,11 @@ extension Catalog {
     static var free: Int { all.filter(\.free).count }
 }
 
-extension StyleID { var title: String { loc("style." + rawValue) } }
+extension StyleID {
+    var title: String {
+        guard let c = sign else { return loc("style." + rawValue) }
+        return loc(c.isNumber ? "name.digit" : "name.letter", String(c))
+    }
+    /// On the shelf of letters and the shelf of numbers the sign says it all.
+    var short: String { sign.map(String.init) ?? title }
+}

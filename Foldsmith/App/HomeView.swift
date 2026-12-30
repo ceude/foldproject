@@ -432,7 +432,7 @@ struct ShelfBox: View {
         VStack(alignment: .leading, spacing: 0) {
             picture.frame(maxWidth: .infinity).padding(.top, size == .large ? 26 : 22)
             VStack(alignment: .leading, spacing: 1) {
-                Text(style.title).font(.funnel(name, size == .small ? .subheadline : .headline)).lineLimit(size == .small ? 2 : 1).minimumScaleFactor(0.7).multilineTextAlignment(.leading)
+                Text(style.short).font(.funnel(name, size == .small ? .subheadline : .headline)).lineLimit(size == .small ? 2 : 1).minimumScaleFactor(0.7).multilineTextAlignment(.leading)
                 if free { Text(loc("home.free")).font(.subheadline.weight(.medium)).opacity(0.82) }
             }
             .padding(.leading, left).padding(.trailing, 6).padding(.top, size == .large ? 18 : 12).padding(.bottom, 6)
@@ -508,9 +508,9 @@ struct OwnBox: View {
     var spot: ShelfView.Spot?
     @Environment(Library.self) private var library
     var body: some View {
-        let info = Catalog.info(project.spec.style), stand = Stand(project.spec, project.art, fold: info.show)
+        let info = Catalog.info(project.spec.style), stand = Stand(project.spec, project.art, fold: info.shown(project.spec))
         VStack(alignment: .leading, spacing: 1) {
-            StillPhoto(stands: [stand], camera: Camera(yaw: info.yaw, pitch: 24), top: 10, side: 40, bottom: 16, margin: 0.09, fade: 34)
+            StillPhoto(stands: [stand], camera: Camera(yaw: info.yaw, pitch: 24 + info.tilt), top: 10, side: 40, bottom: 16, margin: 0.09, fade: 34)
                 // room for the shadow on both sides
                 .frame(width: 244, height: 164)
                 .visualEffect { [spot] c, g in

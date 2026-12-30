@@ -210,7 +210,7 @@ struct FoldBar: View {
                 Image(systemName: "play.fill").font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.mat).frame(width: 44, height: 44).background(.white, in: Circle())
             }
             .buttonStyle(Press()).accessibilityLabel(loc(open ? "studio.fold" : "studio.unfold"))
-            FoldTrack(value: part(bench.fold), marks: bench.info.steps.map(\.until).filter { $0 >= least }.map(part)) { bench.fold = least + $0 * (1 - least) }
+            FoldTrack(value: part(bench.fold), marks: bench.steps.map(\.until).filter { $0 >= least }.map(part)) { bench.fold = least + $0 * (1 - least) }
             Button { start() } label: {
                 Image(systemName: "list.number").font(.system(size: 18, weight: .medium)).foregroundStyle(.white).frame(width: 44, height: 44).background(Theme.matDeep, in: Circle())
             }

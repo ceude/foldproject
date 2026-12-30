@@ -72,6 +72,8 @@ public struct Piece: Sendable {
     public var count = 1
     /// Both sides are seen in the finished box, so both wear the paper and are printed.
     public var both = false
+    /// What is printed on a part that ends up under glue: which strip comes next.
+    public var note: (text: String, at: V2)?
 
     public init(_ name: String) { self.name = name; panels = [] }
 

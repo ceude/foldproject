@@ -4,9 +4,9 @@ import Foundation
 extension Drafter {
     enum Lump { case disc(V2, Double), block([V2]) }
 
-    /// The outline of parts that overlap, every one of them drawn `d` larger. It starts near `seam`.
-    static func merged(_ all: [Lump], _ d: Double, seam: V2, bend: Double = .pi / 12) -> [V2] {
-        let parts = all.map { p -> Lump in switch p { case .disc(let c, let r): .disc(c, r + d); case .block(let q): .block(Poly.grown(q, d)) } }
+    /// The outline of parts that overlap, `d` larger all the way round. It starts near `seam`.
+    /// The sides are found once and then moved out, so a lid has the same sides as its box and the same distance to it everywhere.
+    static func merged(_ parts: [Lump], _ d: Double, seam: V2, bend: Double = .pi / 12) -> [V2] {
         func covered(_ v: V2, _ me: Int) -> Bool {
             parts.indices.contains { i in
                 guard i != me else { return false }
@@ -82,7 +82,7 @@ extension Drafter {
             let a = out[(i + out.count - 1) % out.count], b = out[i], c = out[(i + 1) % out.count], u = b - a, v = c - b
             if out.count > 4, min(u.length, v.length) < 4, abs(atan2(u.cross(v), u.dot(v))) < rad(5) { out.remove(at: i) } else { i += 1 }
         }
-        return out
+        return Poly.swell(out, d)
     }
 
     static func egg(_ w: Double, _ h: Double, _ d: Double) -> [V2] {
@@ -147,11 +147,11 @@ extension Drafter {
     static func fir(_ w: Double, _ l: Double, _ d: Double) -> [V2] {
         let half = [V2(0.09, -0.5), V2(0.09, -0.38), V2(0.5, -0.38), V2(0.23, -0.1), V2(0.39, -0.1), V2(0.17, 0.16), V2(0.29, 0.16)]
         let p = half + [V2(0, 0.5)] + half.reversed().map { V2(-$0.x, $0.y) }
-        return Poly.grown(p.map { V2($0.x * w, $0.y * l) }, d)
+        return Poly.swell(p.map { V2($0.x * w, $0.y * l) }, d)
     }
     static func cross(_ w: Double, _ l: Double, _ d: Double) -> [V2] {
         let k = min(w, l) * 0.17, a = w / 2, b = l / 2, y = l * 0.14
-        return Poly.grown([V2(-k, -b), V2(k, -b), V2(k, y - k), V2(a, y - k), V2(a, y + k), V2(k, y + k), V2(k, b), V2(-k, b), V2(-k, y + k), V2(-a, y + k), V2(-a, y - k), V2(-k, y - k)], d)
+        return Poly.swell([V2(-k, -b), V2(k, -b), V2(k, y - k), V2(a, y - k), V2(a, y + k), V2(k, y + k), V2(k, b), V2(-k, b), V2(-k, y + k), V2(-a, y + k), V2(-a, y - k), V2(-k, y - k)], d)
     }
 
     // MARK: letters and digits
@@ -202,21 +202,40 @@ extension Drafter {
             return stride(from: 0, to: v.count, by: 2).map { V2(v[$0], v[$0 + 1]) * (high / 7) }
         }
     }
-    /// A letter or a digit to fill: a back in its shape, a wall around it and one around every hole.
+    /// A letter or a digit: a back in its shape, a wall around it and one around every hole. With a lid that goes over the outer wall, or open to be filled.
     static func filled(_ s: BoxSpec, _ c: Character) -> [Piece] {
-        let t = s.stock.mm, all = glyph(c, s.d), teeth = clamp(s.d * 0.045, 5, 9) + max(0, t - 0.5)
-        func walls(_ name: String, _ p: [V2]) -> (pieces: [Piece], at: [V2]) { rings(name, Poly.grown(p, t / 2), s.h, t, seam: 0, teeth: teeth, lid: false, 0.04, 0.23, teethFrom: 0.25, teethTo: 0.33) }
-        let outer = walls("wall", all[0]), rest = all.dropFirst().map { walls("inner", $0) }, more = rest.flatMap { zip($0.pieces, $0.at) }
+        let t = s.stock.mm, all = glyph(c, s.d), teeth = clamp(s.d * 0.045, 5, 9) + max(0, t - 0.5), lidH = min(s.lid, s.h), shut = s.lid > 0
+        func walls(_ name: String, _ p: [V2], _ d: Double, _ h: Double, lid: Bool = false) -> (pieces: [Piece], at: [V2]) {
+            rings(name, Poly.swell(p, d), h, t, seam: 0, teeth: teeth, lid: lid, 0.04, 0.23, teethFrom: shut ? 0.24 : 0.25, teethTo: shut ? 0.31 : 0.33)
+        }
+        let outer = walls("wall", all[0], t / 2, s.h), rest = all.dropFirst().map { walls("inner", $0, t / 2, s.h) }
+        var used = outer.pieces.count
+        let more = rest.flatMap { r in defer { used += r.pieces.count }; return Array(zip(numbered(r.pieces, from: used + 1), r.at)) }
         func at(_ p: V2, _ z: Double) -> V3 { V3(p.x - outer.at[0].x, p.y - outer.at[0].y, z) }
-        var out = outer.pieces
-        let one = 0.17 / Double(max(1, out.count - 1)), two = 0.22 / Double(max(1, more.count))
-        for k in out.indices.dropFirst() { let a = 0.35 + one * Double(k - 1); out[k].place = Place(at: at(outer.at[k], 0), from: a, to: a + one, lift: s.h + 12, drop: 0.5) }
-        for (k, (p, m)) in more.enumerated() { var p = p; let a = 0.54 + two * Double(k); p.place = Place(at: at(m, 0), from: a, to: a + two, lift: s.h + 12, drop: 0.45); out.append(p) }
+        var out = numbered(outer.pieces)
+        let join = shut ? 0.33 : 0.35, joined = shut ? 0.46 : 0.52, hole = shut ? 0.48 : 0.54, holed = shut ? 0.59 : 0.76
+        let one = (joined - join) / Double(max(1, out.count - 1)), two = (holed - hole) / Double(max(1, more.count))
+        for k in out.indices.dropFirst() { let a = join + one * Double(k - 1); out[k].place = Place(at: at(outer.at[k], 0), from: a, to: a + one, lift: s.h + 12, drop: 0.5) }
+        for (k, (p, m)) in more.enumerated() { var p = p; let a = hole + two * Double(k); p.place = Place(at: at(m, 0), from: a, to: a + two, lift: s.h + 12, drop: 0.45); out.append(p) }
         var back = Piece("back")
-        let flat = all.map { Poly.grown($0, -0.3 - t * 0.2) }
+        let flat = all.map { Poly.swell($0, -0.3 - t * 0.2) }
         back.root(flat[0]); back.panels[0].holes = Array(flat.dropFirst())
-        back.place = Place(at: at(Box2(flat[0])!.center, 0.8 + t), from: more.isEmpty ? 0.56 : 0.79, to: 1, lift: s.h + 8, drop: 0.45)
-        return out + [back]
+        back.place = Place(at: at(Box2(flat[0])!.center, 0.8 + t), from: more.isEmpty ? joined + 0.03 : holed + 0.02, to: shut ? 0.74 : 1, lift: s.h + 8, drop: 0.45)
+        out.append(back)
+        guard shut else { return out }
+        let rims = walls("rim", all[0], reach(t), lidH, lid: true), first = out.count, z = s.h + t + 0.8 - lidH, turn = (joined - join) / Double(max(1, rims.pieces.count - 1))
+        for (k, p) in numbered(rims.pieces, from: used + 1).enumerated() {
+            var p = p
+            let a = join + turn * Double(k - 1)
+            p.place = k == 0 ? Place(at: at(rims.at[0], z), from: 0.76, to: 1, lift: lidH + 8, drop: 0.32) : Place(at: at(rims.at[k], z), from: a, to: a + turn, lift: lidH + 12, drop: 0.5, on: first)
+            out.append(p)
+        }
+        // the holes go through the lid as well, as wide as the walls below leave them
+        let cover = Poly.swell(all[0], reach(t) + t / 2 + s.stock.drawn)
+        var top = Piece("top")
+        top.root(Poly.mirrored(cover)); top.panels[0].holes = all.dropFirst().map { Poly.mirrored(Poly.swell($0, t)) } // it is turned over on its way
+        top.place = Place(at: at(Box2(cover)!.center, s.h + t + 0.95 + s.stock.drawn), turnX: 180, from: back.place.from, to: 0.74, lift: max(lidH + 8, s.d * 0.55), drop: 0.45, on: first)
+        return out + [top]
     }
 }
 

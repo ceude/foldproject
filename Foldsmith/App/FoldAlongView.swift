@@ -11,10 +11,10 @@ struct FoldAlongView: View {
     @Environment(\.accessibilityReduceMotion) private var still
 
     init(bench: Bench) {
-        self.bench = bench; _camera = State(initialValue: Camera(yaw: bench.info.yaw, pitch: 38))
+        self.bench = bench; _camera = State(initialValue: Camera(yaw: bench.info.yaw, pitch: max(38, 28 + bench.info.tilt)))
         #if DEBUG
         // a later step for the pictures: -step 3
-        let steps = bench.info.steps, n = UserDefaults.standard.integer(forKey: "step") - 1
+        let steps = bench.steps, n = UserDefaults.standard.integer(forKey: "step") - 1
         if steps.indices.contains(n) { _at = State(initialValue: n); _fold = State(initialValue: steps[n].until) }
         // or one that keeps playing: -from 3
         let k = UserDefaults.standard.integer(forKey: "from") - 1
@@ -23,7 +23,7 @@ struct FoldAlongView: View {
     }
 
     var body: some View {
-        let steps = bench.info.steps, first = at == 0, last = at == steps.count - 1
+        let steps = bench.steps, first = at == 0, last = at == steps.count - 1
         GeometryReader { g in
             let bar = Double(g.safeAreaInsets.top) + 56
             VStack(spacing: 0) {
@@ -72,12 +72,12 @@ struct FoldAlongView: View {
     }
     private func go(_ k: Int) {
         Haptic.tick()
-        at = min(bench.info.steps.count - 1, max(0, at + k))
-        if Preview.on { fold = bench.info.steps[at].until }
+        at = min(bench.steps.count - 1, max(0, at + k))
+        if Preview.on { fold = bench.steps[at].until }
     }
     /// Shows the step over and over until the next one is wanted: both hands are busy.
     private func show() async {
-        let steps = bench.info.steps, to = steps[at].until, from = at > 0 ? steps[at - 1].until : to
+        let steps = bench.steps, to = steps[at].until, from = at > 0 ? steps[at - 1].until : to
         #if DEBUG
         if UserDefaults.standard.integer(forKey: "step") > 0 { return }
         #endif
