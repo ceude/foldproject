@@ -8,6 +8,14 @@ public enum StyleID: String, CaseIterable, Codable, Sendable {
     case cracker, house, lantern, basket
     case pointed, pocket, matchbook, folder
     case insert, file, frame
+    // 1.2
+    case moon, egg, cloud, bone, bear, bunny, butterfly, arch, fir, cross, pumpkin, ghost
+    case drawers, tissue, crate, organizer, castle
+    case crown, wrapper, valet, pine, purse, bowl, twist, ball, riser, tent, pencil, fliptop
+    case letterA, letterB, letterC, letterD, letterE, letterF, letterG, letterH, letterI, letterJ, letterK, letterL, letterM, letterN, letterO, letterP, letterQ, letterR, letterS, letterT, letterU, letterV, letterW, letterX, letterY, letterZ
+    case digit0, digit1, digit2, digit3, digit4, digit5, digit6, digit7, digit8, digit9
+    /// The letter or the digit a box has the shape of.
+    public var sign: Character? { rawValue.count == 7 && rawValue.hasPrefix("letter") || rawValue.count == 6 && rawValue.hasPrefix("digit") ? rawValue.last : nil }
 }
 
 public enum Window: String, CaseIterable, Codable, Sendable { case none, round, square, heart }
@@ -57,7 +65,7 @@ public struct Step: Hashable, Sendable {
     public init(_ key: String, _ until: Double) { self.key = key; self.until = until }
 }
 
-public enum Shelf: String, CaseIterable, Sendable { case gift, shop, food, party, paper, home }
+public enum Shelf: String, CaseIterable, Sendable { case gift, shape, shop, food, party, paper, home, letters, numbers }
 
 public struct StyleInfo: Sendable {
     public var id: StyleID
@@ -82,7 +90,22 @@ public struct StyleInfo: Sendable {
 public enum Catalog {
     public static func info(_ id: StyleID) -> StyleInfo { all.first { $0.id == id }! }
 
-    public static let all: [StyleInfo] = [
+    private static let outline = [Step("cut", 0), Step("shape", 0.37), Step("teeth", 0.49), Step("discs", 0.71), Step("lid", 1)]
+    private static let shaped = [Step("cut", 0), Step("strips", 0.27), Step("teeth", 0.37), Step("join", 0.54), Step("plates", 0.73), Step("lid", 1)]
+    private static let rolled = [Step("cut", 0), Step("roll", 0.37), Step("teeth", 0.49), Step("discs", 0.71), Step("lid", 1)]
+    /// Letters and digits. Those with holes have a small wall for each of them.
+    private static func signs(_ shelf: Shelf) -> [StyleInfo] {
+        StyleID.allCases.filter { $0.sign != nil && $0.rawValue.hasPrefix(shelf == .letters ? "letter" : "digit") }.map { id in
+            let holes = Drafter.glyphs[id.sign!]!.contains("|")
+            return StyleInfo(id: id, free: false, shelf: shelf, start: BoxSpec(id, 0, 160, 45), dims: [(.d, "tall", 100...400), (.h, "deep", 15...120)],
+                             steps: [Step("cut", 0), Step("strips", 0.24), Step("teeth", 0.34), Step("join", 0.53)] + (holes ? [Step("inner", 0.77)] : []) + [Step("back", 1)],
+                             yaw: 20, peek: 0.24, most: .eflute)
+        }
+    }
+
+    public static let all: [StyleInfo] = boxes + signs(.letters) + signs(.numbers)
+    private static let boxes: [StyleInfo] = forGift + forShape + forShop + forFood + forParty + forPaper + forHome
+    private static let forGift: [StyleInfo] = [
         StyleInfo(id: .gift, free: true, shelf: .gift, start: BoxSpec(.gift, 120, 90, 45, lid: 28),
                   dims: [(.w, "w", 20...400), (.d, "d", 20...400), (.h, "h", 10...250), (.lid, "lid", 8...250)],
                   steps: [Step("cut", 0), Step("frontback", 0.35), Step("tabs", 0.6), Step("lid", 1)], show: 0.83),
@@ -98,24 +121,6 @@ public enum Catalog {
         StyleInfo(id: .book, free: false, shelf: .gift, start: BoxSpec(.book, 110, 150, 30),
                   dims: [(.w, "w", 40...250), (.d, "d", 40...300), (.h, "h", 10...100)],
                   steps: [Step("cut", 0), Step("traywalls", 0.45), Step("bookglue", 0.71), Step("bookclose", 1)], show: 0.87, yaw: 30, peek: 0.4),
-        StyleInfo(id: .hex, free: false, shelf: .gift, start: BoxSpec(.hex, 100, 0, 45, lid: 24, count: 6),
-                  dims: [(.w, "across", 30...300), (.h, "h", 10...200), (.lid, "lid", 8...200), (.count, "sides", 3...12)],
-                  steps: [Step("cut", 0), Step("walls", 0.34), Step("tabs", 0.6), Step("lid", 1)], show: 0.83, peek: 0.28),
-        StyleInfo(id: .round, free: false, shelf: .gift, start: BoxSpec(.round, 90, 0, 60, lid: 24),
-                  dims: [(.w, "diameter", 30...250), (.h, "h", 12...250), (.lid, "lid", 10...200)],
-                  steps: [Step("cut", 0), Step("roll", 0.37), Step("teeth", 0.49), Step("discs", 0.71), Step("lid", 1)], show: 0.87, peek: 0.22),
-        StyleInfo(id: .heart, free: false, shelf: .gift, start: BoxSpec(.heart, 90, 0, 50, lid: 22),
-                  dims: [(.w, "w", 45...250), (.h, "h", 12...200), (.lid, "lid", 10...150)],
-                  steps: [Step("cut", 0), Step("shape", 0.37), Step("teeth", 0.49), Step("discs", 0.71), Step("lid", 1)], show: 0.87, yaw: 18, peek: 0.24, most: .eflute),
-        StyleInfo(id: .star, free: false, shelf: .gift, start: BoxSpec(.star, 130, 0, 45, lid: 22, count: 5),
-                  dims: [(.w, "diameter", 70...300), (.h, "h", 12...200), (.lid, "lid", 10...150), (.count, "points", 5...8)],
-                  steps: [Step("cut", 0), Step("shape", 0.37), Step("teeth", 0.49), Step("discs", 0.71), Step("lid", 1)], show: 0.87, yaw: 12, peek: 0.24, most: .eflute),
-        StyleInfo(id: .flower, free: false, shelf: .gift, start: BoxSpec(.flower, 110, 0, 50, lid: 22, count: 6),
-                  dims: [(.w, "diameter", 60...250), (.h, "h", 12...200), (.lid, "lid", 10...150), (.count, "petals", 4...8)],
-                  steps: [Step("cut", 0), Step("shape", 0.37), Step("teeth", 0.49), Step("discs", 0.71), Step("lid", 1)], show: 0.87, yaw: 12, peek: 0.24, most: .eflute),
-        StyleInfo(id: .oval, free: false, shelf: .gift, start: BoxSpec(.oval, 120, 80, 50, lid: 22),
-                  dims: [(.w, "w", 40...300), (.d, "d", 30...250), (.h, "h", 12...200), (.lid, "lid", 10...150)],
-                  steps: [Step("cut", 0), Step("roll", 0.37), Step("teeth", 0.49), Step("discs", 0.71), Step("lid", 1)], show: 0.87, peek: 0.24, most: .eflute),
         StyleInfo(id: .petal, free: false, shelf: .gift, start: BoxSpec(.petal, 85, 0, 70),
                   dims: [(.w, "w", 35...200), (.h, "h", 20...250)],
                   steps: [Step("cut", 0), Step("wrap", 0.36), Step("bottomglue", 0.66), Step("petals", 1)], show: 0.93, peek: 0.28, most: .eflute),
@@ -128,18 +133,85 @@ public enum Catalog {
         StyleInfo(id: .chest, free: false, shelf: .gift, start: BoxSpec(.chest, 110, 75, 45, lid: 32),
                   dims: [(.w, "w", 45...250), (.d, "d", 40...200), (.h, "h", 20...150), (.lid, "vault", 15...100)],
                   steps: [Step("cut", 0), Step("boxwalls", 0.39), Step("vault", 0.72), Step("lidclose", 1)], show: 0.87, peek: 0.34, most: .eflute),
-        StyleInfo(id: .gem, free: false, shelf: .gift, start: BoxSpec(.gem, 42, 0, 45, lid: 45, count: 6),
+        StyleInfo(id: .drawers, free: false, shelf: .gift, start: BoxSpec(.drawers, 70, 90, 28, count: 1, count2: 3, notch: true),
+                  dims: [(.w, "w", 25...200), (.d, "len", 30...250), (.h, "h", 10...100), (.count, "drawersx", 1...3), (.count2, "drawersy", 1...4)], notches: true,
+                  steps: [Step("cut", 0), Step("alltrays", 0.25), Step("cases", 0.47), Step("stack", 0.68), Step("slideall", 1)], yaw: 30, peek: 0.25, most: .eflute),
+    ]
+    private static let forShape: [StyleInfo] = [
+        StyleInfo(id: .hex, free: false, shelf: .shape, start: BoxSpec(.hex, 100, 0, 45, lid: 24, count: 6),
+                  dims: [(.w, "across", 30...300), (.h, "h", 10...200), (.lid, "lid", 8...200), (.count, "sides", 3...12)],
+                  steps: [Step("cut", 0), Step("walls", 0.34), Step("tabs", 0.6), Step("lid", 1)], show: 0.83, peek: 0.28),
+        StyleInfo(id: .round, free: false, shelf: .shape, start: BoxSpec(.round, 90, 0, 60, lid: 24),
+                  dims: [(.w, "diameter", 30...250), (.h, "h", 12...250), (.lid, "lid", 10...200)],
+                  steps: [Step("cut", 0), Step("roll", 0.37), Step("teeth", 0.49), Step("discs", 0.71), Step("lid", 1)], show: 0.87, peek: 0.22),
+        StyleInfo(id: .heart, free: false, shelf: .shape, start: BoxSpec(.heart, 90, 0, 50, lid: 22),
+                  dims: [(.w, "w", 45...250), (.h, "h", 12...200), (.lid, "lid", 10...150)],
+                  steps: [Step("cut", 0), Step("shape", 0.37), Step("teeth", 0.49), Step("discs", 0.71), Step("lid", 1)], show: 0.87, yaw: 18, peek: 0.24, most: .eflute),
+        StyleInfo(id: .star, free: false, shelf: .shape, start: BoxSpec(.star, 130, 0, 45, lid: 22, count: 5),
+                  dims: [(.w, "diameter", 70...300), (.h, "h", 12...200), (.lid, "lid", 10...150), (.count, "points", 5...8)],
+                  steps: [Step("cut", 0), Step("shape", 0.37), Step("teeth", 0.49), Step("discs", 0.71), Step("lid", 1)], show: 0.87, yaw: 12, peek: 0.24, most: .eflute),
+        StyleInfo(id: .flower, free: false, shelf: .shape, start: BoxSpec(.flower, 110, 0, 50, lid: 22, count: 6),
+                  dims: [(.w, "diameter", 60...250), (.h, "h", 12...200), (.lid, "lid", 10...150), (.count, "petals", 4...8)],
+                  steps: [Step("cut", 0), Step("shape", 0.37), Step("teeth", 0.49), Step("discs", 0.71), Step("lid", 1)], show: 0.87, yaw: 12, peek: 0.24, most: .eflute),
+        StyleInfo(id: .oval, free: false, shelf: .shape, start: BoxSpec(.oval, 120, 80, 50, lid: 22),
+                  dims: [(.w, "w", 40...300), (.d, "d", 30...250), (.h, "h", 12...200), (.lid, "lid", 10...150)],
+                  steps: [Step("cut", 0), Step("roll", 0.37), Step("teeth", 0.49), Step("discs", 0.71), Step("lid", 1)], show: 0.87, peek: 0.24, most: .eflute),
+        StyleInfo(id: .gem, free: false, shelf: .shape, start: BoxSpec(.gem, 42, 0, 45, lid: 45, count: 6),
                   dims: [(.w, "edge", 25...150), (.h, "upper", 15...200), (.lid, "lower", 20...200), (.count, "sides", 4...8)],
                   steps: [Step("cut", 0), Step("lowerhalf", 0.44), Step("gemclose", 1)], show: 0.9, yaw: 195, peek: 0.4, most: .eflute),
-        StyleInfo(id: .cutcorner, free: false, shelf: .gift, start: BoxSpec(.cutcorner, 110, 80, 40, lid: 22),
+        StyleInfo(id: .cutcorner, free: false, shelf: .shape, start: BoxSpec(.cutcorner, 110, 80, 40, lid: 22),
                   dims: [(.w, "w", 40...300), (.d, "d", 40...300), (.h, "h", 10...200), (.lid, "lid", 8...200)],
                   steps: [Step("cut", 0), Step("walls", 0.34), Step("tabs", 0.6), Step("lid", 1)], show: 0.83, peek: 0.28),
-        StyleInfo(id: .coffin, free: false, shelf: .gift, start: BoxSpec(.coffin, 85, 160, 35, lid: 20),
+        StyleInfo(id: .coffin, free: false, shelf: .shape, start: BoxSpec(.coffin, 85, 160, 35, lid: 20),
                   dims: [(.w, "w", 40...200), (.d, "len", 60...350), (.h, "h", 10...120), (.lid, "lid", 8...120)],
                   steps: [Step("cut", 0), Step("walls", 0.34), Step("tabs", 0.6), Step("lid", 1)], show: 0.83, yaw: 38, peek: 0.28),
-        StyleInfo(id: .tetra, free: false, shelf: .gift, start: BoxSpec(.tetra, 80, 0, 95),
+        StyleInfo(id: .tetra, free: false, shelf: .shape, start: BoxSpec(.tetra, 80, 0, 95),
                   dims: [(.w, "edge2", 30...250), (.h, "face", 30...350)],
                   steps: [Step("cut", 0), Step("three", 0.52), Step("lastface", 1)], show: 0.86, yaw: -30, peek: 0.4, most: .eflute),
+        StyleInfo(id: .moon, free: false, shelf: .shape, start: BoxSpec(.moon, 130, 0, 45, lid: 22),
+                  dims: [(.w, "diameter", 80...300), (.h, "h", 12...200), (.lid, "lid", 10...150)],
+                  steps: shaped, show: 0.88, yaw: 18, peek: 0.24, most: .eflute),
+        StyleInfo(id: .egg, free: false, shelf: .shape, start: BoxSpec(.egg, 95, 125, 50, lid: 22),
+                  dims: [(.w, "w", 45...250), (.d, "len", 55...300), (.h, "h", 12...200), (.lid, "lid", 10...150)],
+                  steps: shaped, show: 0.88, yaw: 24, peek: 0.24, most: .eflute),
+        StyleInfo(id: .cloud, free: false, shelf: .shape, start: BoxSpec(.cloud, 145, 0, 45, lid: 22),
+                  dims: [(.w, "w", 80...300), (.h, "h", 12...200), (.lid, "lid", 10...150)],
+                  steps: shaped, show: 0.88, yaw: 14, peek: 0.24, most: .eflute),
+        StyleInfo(id: .bone, free: false, shelf: .shape, start: BoxSpec(.bone, 170, 0, 45, lid: 22),
+                  dims: [(.w, "len", 100...350), (.h, "h", 12...150), (.lid, "lid", 10...120)],
+                  steps: shaped, show: 0.88, yaw: 26, peek: 0.24, most: .eflute),
+        StyleInfo(id: .bear, free: false, shelf: .shape, start: BoxSpec(.bear, 115, 0, 45, lid: 22),
+                  dims: [(.w, "w", 65...280), (.h, "h", 12...200), (.lid, "lid", 10...150)],
+                  steps: shaped, show: 0.88, yaw: 14, peek: 0.24, most: .eflute),
+        StyleInfo(id: .bunny, free: false, shelf: .shape, start: BoxSpec(.bunny, 95, 0, 45, lid: 22),
+                  dims: [(.w, "w", 65...220), (.h, "h", 12...200), (.lid, "lid", 10...150)],
+                  steps: shaped, show: 0.88, yaw: 14, peek: 0.24, most: .eflute),
+        StyleInfo(id: .butterfly, free: false, shelf: .shape, start: BoxSpec(.butterfly, 140, 0, 40, lid: 20),
+                  dims: [(.w, "w", 80...300), (.h, "h", 12...200), (.lid, "lid", 10...150)],
+                  steps: shaped, show: 0.88, yaw: 14, peek: 0.24, most: .eflute),
+        StyleInfo(id: .arch, free: false, shelf: .shape, start: BoxSpec(.arch, 85, 130, 45, lid: 22),
+                  dims: [(.w, "w", 40...250), (.d, "len", 50...350), (.h, "h", 12...200), (.lid, "lid", 10...150)],
+                  steps: shaped, show: 0.88, yaw: 24, peek: 0.24, most: .eflute),
+        StyleInfo(id: .fir, free: false, shelf: .shape, start: BoxSpec(.fir, 130, 165, 45, lid: 22),
+                  dims: [(.w, "w", 90...280), (.d, "len", 110...350), (.h, "h", 12...150), (.lid, "lid", 10...120)],
+                  steps: shaped, show: 0.88, yaw: 18, peek: 0.24, most: .eflute),
+        StyleInfo(id: .cross, free: false, shelf: .shape, start: BoxSpec(.cross, 105, 145, 40, lid: 20),
+                  dims: [(.w, "w", 65...250), (.d, "len", 80...350), (.h, "h", 12...150), (.lid, "lid", 10...120)],
+                  steps: shaped, show: 0.88, yaw: 22, peek: 0.24, most: .eflute),
+        StyleInfo(id: .pumpkin, free: false, shelf: .shape, start: BoxSpec(.pumpkin, 125, 0, 45, lid: 22),
+                  dims: [(.w, "w", 75...300), (.h, "h", 12...200), (.lid, "lid", 10...150)],
+                  steps: shaped, show: 0.88, yaw: 14, peek: 0.24, most: .eflute),
+        StyleInfo(id: .ghost, free: false, shelf: .shape, start: BoxSpec(.ghost, 100, 130, 45, lid: 22),
+                  dims: [(.w, "w", 65...250), (.d, "len", 70...350), (.h, "h", 12...200), (.lid, "lid", 10...150)],
+                  steps: shaped, show: 0.88, yaw: 18, peek: 0.24, most: .eflute),
+        StyleInfo(id: .twist, free: false, shelf: .shape, start: BoxSpec(.twist, 42, 0, 75, count: 6),
+                  dims: [(.w, "side", 20...120), (.h, "h", 20...250), (.count, "sides", 3...8)],
+                  steps: [Step("cut", 0), Step("twistwalls", 0.54), Step("twistclose", 1)], show: 0.9, yaw: 24, peek: 0.3, most: .eflute),
+        StyleInfo(id: .ball, free: false, shelf: .shape, start: BoxSpec(.ball, 42, 0, 0),
+                  dims: [(.w, "side", 25...110)],
+                  steps: [Step("cut", 0), Step("balllower", 0.48), Step("ballupper", 0.71), Step("ballclose", 1)], show: 0.87, yaw: 24, peek: 0.36, most: .board),
+    ]
+    private static let forShop: [StyleInfo] = [
         StyleInfo(id: .mailer, free: false, shelf: .shop, start: BoxSpec(.mailer, 200, 140, 50, stock: .eflute),
                   dims: [(.w, "w", 60...400), (.d, "d", 50...350), (.h, "h", 15...150)],
                   steps: [Step("cut", 0), Step("frontback", 0.36), Step("rollsides", 0.7), Step("closelid", 1)], show: 0.86, yaw: 30, peek: 0.45),
@@ -176,6 +248,11 @@ public enum Catalog {
         StyleInfo(id: .slipcase, free: false, shelf: .shop, start: BoxSpec(.slipcase, 30, 110, 150),
                   dims: [(.w, "thick", 8...150), (.d, "d", 40...330), (.h, "h", 40...330)],
                   steps: [Step("cut", 0), Step("casesides", 0.42), Step("caseends", 1)], yaw: 48, peek: 0.3),
+        StyleInfo(id: .riser, free: false, shelf: .shop, start: BoxSpec(.riser, 200, 60, 45, count: 3, stock: .board),
+                  dims: [(.w, "w", 60...400), (.d, "tread", 25...150), (.h, "rise", 20...150), (.count, "stepcount", 2...4)],
+                  steps: [Step("cut", 0), Step("risersides", 0.31), Step("riserfold", 0.59), Step("riserglue", 1)], yaw: 30, peek: 0.35),
+    ]
+    private static let forFood: [StyleInfo] = [
         StyleInfo(id: .takeout, free: false, shelf: .food, start: BoxSpec(.takeout, 75, 62, 80, lid: 9),
                   dims: [(.w, "basew", 45...160), (.d, "based", 35...160), (.h, "h", 40...200), (.lid, "flare1", 3...25)],
                   steps: [Step("cut", 0), Step("pinch", 0.42), Step("corners", 0.62), Step("pailclose", 1)], show: 0.79, peek: 0.3, most: .eflute),
@@ -206,6 +283,14 @@ public enum Catalog {
         StyleInfo(id: .sandwich, free: false, shelf: .food, start: BoxSpec(.sandwich, 70, 120, 120, window: .square),
                   dims: [(.w, "w", 25...150), (.d, "d", 40...200), (.h, "h", 40...200)], windows: true,
                   steps: [Step("cut", 0), Step("backwall", 0.35), Step("wedgesides", 0.61), Step("slantclose", 1)], show: 0.9, yaw: 36, peek: 0.5, most: .eflute),
+        StyleInfo(id: .bowl, free: false, shelf: .food, start: BoxSpec(.bowl, 80, 130, 45, count: 8),
+                  dims: [(.w, "acrosslow", 30...250), (.d, "acrosstop", 30...350), (.h, "h", 12...180), (.count, "sides", 3...12)],
+                  steps: [Step("cut", 0), Step("walls", 0.55), Step("tabs", 1)], yaw: 24, peek: 0.5, most: .eflute),
+        StyleInfo(id: .wrapper, free: false, shelf: .food, start: BoxSpec(.wrapper, 50, 68, 42),
+                  dims: [(.w, "bottomd", 20...150), (.d, "topd", 20...180), (.h, "h", 15...120)],
+                  steps: [Step("cut", 0), Step("rollup", 0.66), Step("glueside", 1)], yaw: 24, peek: 0.35, most: .board),
+    ]
+    private static let forParty: [StyleInfo] = [
         StyleInfo(id: .explosion, free: false, shelf: .party, start: BoxSpec(.explosion, 100, 0, 100, lid: 28),
                   dims: [(.w, "edge", 40...250), (.h, "h", 30...250), (.lid, "lid", 10...100)],
                   steps: [Step("cut", 0), Step("lidmake", 0.25), Step("inner", 0.57), Step("outer", 0.75), Step("lid", 1)], show: 0.66, yaw: 30, peek: 0.6),
@@ -230,6 +315,26 @@ public enum Catalog {
         StyleInfo(id: .card, free: false, shelf: .party, start: BoxSpec(.card, 64, 20, 90, notch: true),
                   dims: [(.w, "cardw", 30...200), (.h, "cardh", 30...250), (.d, "deck", 4...120)], windows: true, notches: true,
                   steps: [Step("cut", 0), Step("wrap", 0.36), Step("bottomglue", 0.66), Step("toptuck", 1)], show: 0.865, yaw: 28, peek: 0.28),
+        StyleInfo(id: .purse, free: false, shelf: .party, start: BoxSpec(.purse, 110, 55, 85, lid: 80),
+                  dims: [(.w, "basew", 50...250), (.d, "based", 25...150), (.h, "h", 30...200), (.lid, "handleh", 30...220)],
+                  steps: [Step("cut", 0), Step("boxwalls", 0.41), Step("flapclose", 0.69), Step("handle", 1)], yaw: 30, peek: 0.3, most: .eflute),
+        StyleInfo(id: .castle, free: false, shelf: .party, start: BoxSpec(.castle, 90, 90, 85),
+                  dims: [(.w, "w", 40...250), (.d, "d", 40...250), (.h, "h", 35...250)],
+                  steps: [Step("cut", 0), Step("frontback", 0.45), Step("tabs", 1)], peek: 0.6, most: .eflute),
+        StyleInfo(id: .crown, free: false, shelf: .party, start: BoxSpec(.crown, 180, 0, 55, lid: 45, count: 9),
+                  dims: [(.w, "diameter", 80...220), (.h, "band", 15...120), (.lid, "pointh", 8...100), (.count, "points", 4...12)],
+                  steps: [Step("cut", 0), Step("bend2", 0.47), Step("join", 1)], peek: 0.35, most: .board),
+        StyleInfo(id: .pencil, free: false, shelf: .party, start: BoxSpec(.pencil, 26, 0, 150, lid: 48),
+                  dims: [(.w, "side", 15...80), (.h, "len", 50...350), (.lid, "tip", 20...150)],
+                  steps: [Step("cut", 0), Step("tube", 0.35), Step("pencilpoint", 0.63), Step("pencilclose", 1)], yaw: 24, peek: 0.3, most: .eflute),
+        StyleInfo(id: .fliptop, free: false, shelf: .party, start: BoxSpec(.fliptop, 58, 24, 92),
+                  dims: [(.w, "w", 30...150), (.d, "d", 14...80), (.h, "h", 45...200)],
+                  steps: [Step("cut", 0), Step("flipbody", 0.39), Step("flipcollar", 0.59), Step("lidmake", 0.77), Step("lidclose", 1)], show: 0.88, yaw: 30, peek: 0.3, most: .board),
+        StyleInfo(id: .pine, free: false, shelf: .party, start: BoxSpec(.pine, 110, 0, 160),
+                  dims: [(.w, "w", 60...300), (.h, "h", 80...400)],
+                  steps: [Step("cut", 0), Step("treeslot", 1)], yaw: 24, peek: 0.5, most: .eflute),
+    ]
+    private static let forPaper: [StyleInfo] = [
         StyleInfo(id: .envelope, free: true, shelf: .paper, start: BoxSpec(.envelope, 148, 0, 105, stock: .paper),
                   dims: [(.w, "cardw", 50...330), (.h, "cardh", 40...330)],
                   steps: [Step("cut", 0), Step("sideflaps", 0.4), Step("bottomflap", 0.7), Step("seal", 1)], show: 0.86, yaw: 24),
@@ -245,6 +350,11 @@ public enum Catalog {
         StyleInfo(id: .folder, free: false, shelf: .paper, start: BoxSpec(.folder, 105, 0, 148),
                   dims: [(.w, "cardw", 50...250), (.h, "cardh", 50...350)],
                   steps: [Step("cut", 0), Step("foldertabs", 0.23), Step("pockets", 0.48), Step("foldhalf", 1)], show: 0.84, yaw: 24, peek: 0.38, most: .board),
+        StyleInfo(id: .tent, free: false, shelf: .paper, start: BoxSpec(.tent, 100, 45, 65),
+                  dims: [(.w, "w", 40...300), (.h, "h", 25...200), (.d, "based", 15...150)],
+                  steps: [Step("cut", 0), Step("tentfold", 1)], yaw: 24, peek: 0.5),
+    ]
+    private static let forHome: [StyleInfo] = [
         StyleInfo(id: .divider, free: false, shelf: .home, start: BoxSpec(.divider, 180, 120, 50, count: 4, count2: 3, stock: .board),
                   dims: [(.w, "w", 40...400), (.d, "d", 40...400), (.h, "h", 10...200), (.count, "cols", 2...8), (.count2, "rows", 2...8)],
                   steps: [Step("cut", 0), Step("slot", 1)], yaw: 34, peek: 0.5),
@@ -257,6 +367,18 @@ public enum Catalog {
         StyleInfo(id: .frame, free: false, shelf: .home, start: BoxSpec(.frame, 150, 150, 30, lid: 16),
                   dims: [(.w, "w", 50...350), (.d, "h", 50...350), (.h, "d", 10...100), (.lid, "border", 5...60)],
                   steps: [Step("cut", 0), Step("allwalls", 0.47), Step("frameback", 0.76), Step("turnframe", 1)], peek: 0.3),
+        StyleInfo(id: .tissue, free: false, shelf: .home, start: BoxSpec(.tissue, 235, 120, 60),
+                  dims: [(.w, "w", 90...350), (.d, "d", 60...250), (.h, "h", 25...250)],
+                  steps: [Step("cut", 0), Step("frontback", 0.33), Step("tabs", 0.64), Step("overtissues", 1)], peek: 0.3),
+        StyleInfo(id: .crate, free: false, shelf: .home, start: BoxSpec(.crate, 220, 140, 75, lid: 130, stock: .board),
+                  dims: [(.w, "w", 70...400), (.d, "d", 85...300), (.h, "h", 20...200), (.lid, "endh", 55...300)],
+                  steps: [Step("cut", 0), Step("frontback", 0.45), Step("tabs", 1)], peek: 0.6),
+        StyleInfo(id: .organizer, free: false, shelf: .home, start: BoxSpec(.organizer, 90, 55, 105, lid: 45, count: 3, stock: .board),
+                  dims: [(.w, "w", 30...300), (.d, "d", 25...200), (.h, "backh", 30...250), (.lid, "fronth", 15...250), (.count, "boxes", 2...4)],
+                  steps: [Step("cut", 0), Step("everywall", 0.57), Step("row", 1)], yaw: 30, peek: 0.4),
+        StyleInfo(id: .valet, free: false, shelf: .home, start: BoxSpec(.valet, 130, 130, 32),
+                  dims: [(.w, "w", 50...300), (.d, "d", 50...300), (.h, "h", 15...80)],
+                  steps: [Step("cut", 0), Step("pinchstay", 1)], peek: 0.6, most: .board),
     ]
 }
 
@@ -306,7 +428,30 @@ public enum Limits {
         case .pyramid: s.h = max(min(s.h, s.w * 5), s.w * 0.25, s.w * 0.28 / tan(.pi / Double(max(3, s.count))))
         case .mailer, .locktray: s.h = min(s.h, s.w * 0.8) // the walls are rolled in, there has to be room for that
         case .oval: s.lid = min(s.lid, s.h); s.w = max(s.w, s.d * 0.45); s.d = max(s.d, s.w * 0.45)
-        case .gift, .hex, .round, .explosion, .star, .flower, .coffin, .cutcorner, .hinged, .heart: s.lid = min(s.lid, s.h)
+        case .gift, .hex, .round, .explosion, .star, .flower, .coffin, .cutcorner, .hinged, .heart, .moon, .cloud, .bone, .bear, .bunny, .butterfly, .pumpkin: s.lid = min(s.lid, s.h)
+        case .egg: s.lid = min(s.lid, s.h); s.w = max(s.w, s.d * 0.6); s.d = max(s.d, s.w * 0.8)
+        case .ghost: s.lid = min(s.lid, s.h); s.d = clamp(s.d, s.w * 1.2, s.w * 2.2)
+        case .drawers: if s.count * s.count2 < 2 { s.count2 = 2 }; s.h = min(s.h, s.d)
+        case .crate: s.lid = max(s.lid, s.h + 36)
+        case .organizer: s.lid = min(s.lid, s.h)
+        case .castle: s.h = max(s.h, 35)
+        case .crown: s.lid = min(s.lid, .pi * s.w / Double(s.count) * 1.6)
+        case .wrapper: if abs(s.w - s.d) < 0.5 { s.d = s.w }; s.h = max(s.h, abs(s.w - s.d) * 0.3)
+        case .valet: s.h = min(s.h, s.w * 0.4, s.d * 0.4)
+        case .purse: s.lid = max(s.lid, s.w * 0.3, s.d * 1.1)
+        case .bowl: // steep enough for tabs between the walls: the more sides, the less room
+            s.d = clamp(s.d, s.w, s.w * 2.5)
+            let c = 1 - Double(max(3, s.count)) / 30
+            s.h = max(s.h, (s.d - s.w) / 2 * (1 - c * c).squareRoot() / c)
+        case .twist: s.h = clamp(s.h, s.w * 0.6, s.w * 4)
+        case .riser: s.h = min(s.h, s.d * 2); s.d = min(s.d, s.h * 3)
+        case .tent: s.d = min(s.d, s.h * 1.6)
+        case .pencil: s.lid = clamp(s.lid, s.w * 1.2, s.w * 4)
+        case .fliptop: s.d = min(s.d, s.w, s.h * 0.4)
+        case .pine: s.h = clamp(s.h, s.w * 0.9, s.w * 2.2)
+        case .arch: s.lid = min(s.lid, s.h); s.d = max(s.d, s.w * 0.85)
+        case .fir: s.lid = min(s.lid, s.h); s.d = clamp(s.d, s.w * 0.9, s.w * 1.9)
+        case .cross: s.lid = min(s.lid, s.h); s.d = max(s.d, s.w * 0.9)
         case .shoulder: s.lid = min(s.lid, s.h - 14)
         case .chest: s.lid = min(max(s.lid, s.d * 0.2), s.d * 0.7); s.h = max(s.h, 20)
         case .gem: s.lid = clamp(s.lid, s.w * 0.6, s.w * 4); s.h = max(min(s.h, s.w * 4), s.w * 0.45, s.w * 0.25 / tan(.pi / Double(s.count)))

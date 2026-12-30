@@ -143,6 +143,41 @@ extension Catalog {
         case .insert: Art(.white)
         case .file: Art(.sun, .gingham, .white)
         case .frame: Art(.white)
+        case .moon: Art(.navy, .stars, .sun)
+        case .egg: Art(.mint, .dots, .white)
+        case .cloud: Art(.sky, .dots, .white)
+        case .bone: Art(.cream, .dots, .rose)
+        case .bear: Art(.kraft, .dots, .cream)
+        case .bunny: Art(.white, .hearts, .blush)
+        case .butterfly: Art(.lilac, .stars, .white)
+        case .arch: Art(.sage, .terrazzo, .cream)
+        case .fir: Art(.sage, .stars, .cream)
+        case .cross: Art(.white, .stripes, .sky)
+        case .pumpkin: Art(.sun, .stripes, .rose)
+        case .ghost: Art(.white, .stars, .lilac)
+        case .drawers: Art(.mint, .stripes, .white)
+        case .tissue: Art(.sky, .waves, .white)
+        case .crate: Art(.kraft)
+        case .organizer: Art(.sage, .terrazzo, .cream)
+        case .castle: Art(.lilac, .stripes, .white)
+        case .crown: Art(.sun, .stars, .white)
+        case .wrapper: Art(.mint, .dots, .white)
+        case .valet: Art(.navy)
+        case .pine: Art(.sage, .stars, .cream)
+        case .purse: Art(.rose, .dots, .white)
+        case .bowl: Art(.sky, .terrazzo, .white)
+        case .twist: Art(.lilac, .waves, .white)
+        case .ball: Art(.sun, .stars, .white)
+        case .riser: Art(.white)
+        case .tent: Art(.cream)
+        case .pencil: Art(.sun, .stripes, .white)
+        case .fliptop: Art(.sky, .stripes, .white)
+        default: sign(s)
         }
+    }
+    /// Letters and digits take turns, so that a whole shelf of them is as bright as sweets.
+    private static func sign(_ s: StyleID) -> Art {
+        let all: [Art] = [Art(.rose, .dots, .white), Art(.sun, .stripes, .white), Art(.mint, .dots, .white), Art(.sky, .stars, .white), Art(.blush, .gingham, .white), Art(.lilac, .stripes, .white), Art(.navy, .stars, .sun)]
+        return all[(StyleID.allCases.filter { $0.sign != nil }.firstIndex(of: s) ?? 0) % all.count]
     }
 }

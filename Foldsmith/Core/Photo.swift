@@ -574,7 +574,7 @@ private final class Scene: @unchecked Sendable {
             n = n.unit
 
             switch kind {
-            case .out, .arc, .inn where kind != .inn || s.pointee.both:
+            case .out, .arc, .inn where s.pointee.both:
                 albedo = l.pointee.out
                 if let pr = s.pointee.print, let q = ink[s.pointee.prop] {
                     let r = (uv - pr.o) * pr.dots - F2(0.5, 0.5), ix = max(0, min(pr.w - 2, Int(r.x))), iy = max(0, min(pr.h - 2, Int(r.y)))

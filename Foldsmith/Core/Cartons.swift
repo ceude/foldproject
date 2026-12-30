@@ -21,7 +21,7 @@ extension Shell {
             let up = V3(0, 0, i == 2 ? back : 0)
             s.wall(0, side: i, [p[j], p[i], r[i] + up, r[j] + up], at(side ? 0.55 : 0.05), at(side ? 1 : 0.45), trim: side ? t * 0.5 : 0)
         }
-        s.corners(1, right: 2, 4, h, b, t, from, to); s.corners(3, right: 4, 2, h, b, t, from, to)
+        s.corners(1, right: 2, 4, h, min(b, B), t, from, to); s.corners(3, right: 4, 2, h, min(b, B), t, from, to)
         return s
     }
     /// Glue tabs at both ends of a wall with four corners.
@@ -53,6 +53,7 @@ extension Drafter {
             + Poly.arc(V2(c.x - a, c.y - b), q, .pi, 1.5 * .pi, steps: 6) + Poly.arc(V2(c.x + a, c.y - b), q, 1.5 * .pi, 2 * .pi, steps: 6)
     }
 
+    /// Open in front and at the back, or with `across` at the left and the right.
     static func sleeve(_ w: Double, _ h: Double, _ l: Double, _ a: Double, _ b: Double) -> Piece {
         var p = Piece("sleeve")
         let bottom = p.root(center(w, l)), left = p.add(bottom, side: 3, rect(l, h - 0.3), fold: 90, at(0.04, a, b), at(0.4, a, b))
@@ -160,28 +161,31 @@ extension Drafter {
     /// A box with as many sides as you like, closed at both ends.
     static func prism(_ s: BoxSpec) -> Piece {
         var p = Piece("box")
-        let t = s.stock.mm, n = max(3, s.count), turn = 360 / Double(n), l = s.w + (t + 1.2 * t) * 2 * tan(.pi / Double(n)), h = s.h + 1.5 * t, i = max(0.2, min(0.3 + t * 0.5, (0.45 + t * 0.42) * tan(.pi / Double(n))))
+        let t = s.stock.mm, n = max(3, s.count), turn = 360 / Double(n), l = s.w + (t + 1.2 * t) * 2 * tan(.pi / Double(n)), h = s.h + 1.5 * t
         let back = p.root([V2(-l / 2, 0), V2(l / 2, 0), V2(l / 2, h), V2(-l / 2, h)]), some = (n - 1) / 2, more = n - 1 - some
         var last = back
         for k in 0..<more { let a = 0.09 + 0.16 * Double(more - 1 - k) / Double(max(1, more)); last = p.add(last, side: k == 0 ? 1 : 2, rect(h, l), fold: turn, a, a + 0.15) }
         last = back
         for k in 0..<some { let a = 0.05 + 0.12 * Double(some - 1 - k) / Double(max(1, some)); last = p.add(last, side: k == 0 ? 3 : 2, rect(h, l - (k == some - 1 ? 0.3 : 0)), fold: turn, a, a + 0.15) }
         p.add(last, side: 2, tab(h, min(tabWidth(h, l), l * 0.6, 13), 0.8 + t, slant: 0.5), fold: turn, 0.02, 0.14, .glue, layer: 1)
-        // the ends: a polygon that hangs on the back, with a flap on each of its other sides
+        for top in [false, true] { cap(&p, back, n, l, h, t, top: top, under: top ? more : some + 1, top ? 0.76 : 0.45, top ? 1 : 0.66, top ? .tuck : .glue) }
+        p.stand = 90; p.over = [0.37...0.45, 0.67...0.76]
+        return p
+    }
+
+    /// The end of a prism: a polygon that hangs on the back, with a flap on each of its other sides. `under` is the side with the glue tab.
+    static func cap(_ p: inout Piece, _ back: Int, _ n: Int, _ l: Double, _ h: Double, _ t: Double, top: Bool, under: Int, _ a: Double, _ b: Double, _ part: Part) {
+        let turn = 360 / Double(n), i = max(0.2, min(0.3 + t * 0.5, (0.45 + t * 0.42) * tan(.pi / Double(n))))
         let e = l - 2 * i, f = min(h * 0.3, 15, e * (n > 6 ? 0.25 * tan(rad(turn)) : 0.42)) // with many sides the flaps beside the hinge come close to the wall
         var q = V2(0, 0), way = 0.0, shape: [V2] = []
         for _ in 0..<n { shape.append(V2(q.x + i, q.y)); q = q + V2(cos(way), sin(way)) * e; way += rad(turn) }
-        for top in [false, true] {
-            let a = top ? 0.76 : 0.45, b = top ? 1.0 : 0.66, lid = p.add(back, side: top ? 2 : 0, shape, fold: 90, at(0.3, a, b), b)
-            for k in 1..<n {
-                // next to the hinge a flap would run into the wall while the lid comes down, so it leans away from it
-                let low = min(f * (k == 1 ? 1.1 : 0.35), e * 0.3), high = min(f * (k == n - 1 ? 1.1 : 0.35), e * 0.3)
-                let g = p.add(lid, side: k, [V2(0.6 + (k == n - 1 ? 0.6 : 0), 0), V2(e - 0.6 - (k == 1 ? 0.6 : 0), 0), V2(e - 0.6 - low, f), V2(0.6 + high, f)], fold: 90, a, at(0.6, a, b), top ? .tuck : .glue, layer: k == (top ? more : some + 1) ? 2.2 : 1.2)
-                p.panels[g].held = (24, at(0.4, a, b), b)
-            }
+        let lid = p.add(back, side: top ? 2 : 0, shape, fold: 90, at(0.3, a, b), b)
+        for k in 1..<n {
+            // next to the hinge a flap would run into the wall while the lid comes down, so it leans away from it
+            let low = min(f * (k == 1 ? 1.1 : 0.35), e * 0.3), high = min(f * (k == n - 1 ? 1.1 : 0.35), e * 0.3)
+            let g = p.add(lid, side: k, [V2(0.6 + (k == n - 1 ? 0.6 : 0), 0), V2(e - 0.6 - (k == 1 ? 0.6 : 0), 0), V2(e - 0.6 - low, f), V2(0.6 + high, f)], fold: 90, a, at(0.6, a, b), part, layer: k == under ? 2.2 : 1.2)
+            p.panels[g].held = (24, at(0.4, a, b), b)
         }
-        p.stand = 90; p.over = [0.37...0.45, 0.67...0.76]
-        return p
     }
 
     /// Tea bags, sweets or gloves: filled from above, taken out below.

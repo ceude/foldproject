@@ -39,6 +39,35 @@ public enum Drafter {
         case .oval: return outlined(s, seam: 9) { oval(s.w, s.d, $0) }
         case .star: return outlined(s, seam: 1) { star(s.w, s.count, $0) }
         case .flower: return outlined(s, seam: 11) { flower(s.w, s.count, $0) }
+        case .moon: return shaped(s) { moon(s.w, $0) }
+        case .egg: return shaped(s) { egg(s.w, s.d, $0) }
+        case .cloud: return shaped(s) { cloud(s.w, $0) }
+        case .bone: return shaped(s) { bone(s.w, $0) }
+        case .bear: return shaped(s) { bear(s.w, $0) }
+        case .bunny: return shaped(s) { bunny(s.w, $0) }
+        case .butterfly: return shaped(s) { butterfly(s.w, $0) }
+        case .arch: return shaped(s) { arch(s.w, s.d, $0) }
+        case .fir: return shaped(s) { fir(s.w, s.d, $0) }
+        case .cross: return shaped(s) { cross(s.w, s.d, $0) }
+        case .pumpkin: return shaped(s) { pumpkin(s.w, $0) }
+        case .ghost: return shaped(s) { ghost(s.w, s.d, $0) }
+        case .drawers: return drawers(s)
+        case .tissue: return [tissue(s)]
+        case .crate: return [crate(s)]
+        case .organizer: return organizer(s)
+        case .castle: return [castle(s)]
+        case .crown: return crown(s)
+        case .wrapper: return [wrapper(s)]
+        case .valet: return [valet(s)]
+        case .pine: return pine(s)
+        case .purse: return purse(s)
+        case .bowl: return [bowl(s)]
+        case .twist: return [twist(s)]
+        case .ball: return [ball(s)]
+        case .riser: return [riser(s)]
+        case .tent: return [tent(s)]
+        case .pencil: return [pencil(s)]
+        case .fliptop: return fliptop(s)
         case .coffin: return covered(s, coffin(s.w, s.d))
         case .cutcorner: return covered(s, cutcorner(s.w, s.d))
         case .petal: return [petal(s)]
@@ -78,6 +107,7 @@ public enum Drafter {
         case .pocket: return [pocket(s)]
         case .matchbook: return [matchbook(s)]
         case .folder: return [folder(s)]
+        default: return filled(s, s.style.sign ?? "A")
         }
     }
 
@@ -111,16 +141,18 @@ public enum Drafter {
 
     // MARK: Boxes
 
-    static func tray(_ name: String, _ w: Double, _ d: Double, _ h: Double, _ t: Double, _ a: Double, _ b: Double, notch: Double = 0) -> Piece {
+    static func tray(_ name: String, _ w: Double, _ d: Double, _ h: Double, _ t: Double, _ a: Double, _ b: Double, notch: Double = 0, ends: (shape: [V2], holes: [[V2]])? = nil, brim: ((Double) -> [V2])? = nil, low: Double = 0, holes: [[V2]] = []) -> Piece {
         var p = Piece(name)
         let r = p.root(center(w, d)), tw = min(tabWidth(h, d), d * 0.45)
         for s in [0, 2] {
             var shape = rect(w, h)
             if notch > 0, s == 0 { shape = [V2(0, 0), V2(w, 0), V2(w, h)] + Poly.arc(V2(w / 2, h), notch, 0, -.pi, steps: 16) + [V2(0, h)] }
-            let wall = p.add(r, side: s, shape, fold: 90, at(0.05, a, b), at(0.45, a, b))
-            for e in [1, shape.count - 1] { p.add(wall, side: e, tab(h, tw, 0.4 + t / 2, slant: 0.5), fold: 90, at(0.2, a, b), at(0.44, a, b), .glue, layer: 1) }
+            if let brim { shape = [V2(0, 0), V2(w, 0)] + brim(w) }
+            let wall = p.add(r, side: s, shape, fold: 90, at(0.05, a, b), at(0.45, a, b), holes: s == 0 ? holes : [])
+            // under battlements the tabs end below the gaps
+            for e in [1, shape.count - 1] { p.add(wall, side: e, tab(h - low, tw, 0.4 + t / 2, slant: 0.5).map { V2($0.x + (e == 1 ? low : 0), $0.y) }, fold: 90, at(0.2, a, b), at(0.44, a, b), .glue, layer: 1) }
         }
-        for s in [1, 3] { p.add(r, side: s, rect(d, h, t * 0.5), fold: 90, at(0.55, a, b), at(1, a, b)) }
+        for s in [1, 3] { p.add(r, side: s, ends?.shape ?? rect(d, h, t * 0.5), fold: 90, at(0.55, a, b), at(1, a, b), holes: ends?.holes ?? []) }
         return p
     }
 
@@ -407,7 +439,7 @@ public enum Drafter {
     }
 
     /// A ring of narrow strips: a cylinder, a cone or a cup. The seam is at the front, out of `n` strips the middle one stays put at the back.
-    static func cone(_ name: String, _ lower: Double, _ upper: Double, _ h: Double, _ t: Double, _ a: Double, _ b: Double, teeth: Double = 0, teethFrom: Double = 0, teethTo: Double = 0) -> Piece {
+    static func cone(_ name: String, _ lower: Double, _ upper: Double, _ h: Double, _ t: Double, _ a: Double, _ b: Double, teeth: Double = 0, teethFrom: Double = 0, teethTo: Double = 0, crest: ((Double) -> Double)? = nil) -> Piece {
         var p = Piece(name)
         let n = 36, r1 = lower < 1 ? 0 : lower / 2 + t / 2, r2 = upper < 1 ? 0 : upper / 2 + t / 2, da = 2 * Double.pi / Double(n)
         let slant = (h * h + (r1 - r2) * (r1 - r2)).squareRoot(), lean = atan2(r1 - r2, h)
@@ -423,17 +455,24 @@ public enum Drafter {
             let q = up == wideUp ? far : far - slant, f = u * step
             return wideUp ? V2(q * sin(f), q * cos(f) - (far - slant)) : V2(q * sin(f), far - q * cos(f))
         }
+        func rim(_ u: Double) -> V2 {
+            let v = at(u, true)
+            guard let c = crest else { return v }
+            return v + (straight ? V2(0, 1) : (v - V2(0, wideUp ? slant - far : far)).unit * (wideUp ? 1 : -1)) * c(u)
+        }
         func strip(_ m: Double) -> [V2] {
             let k = straight ? 1 : 4
             let foot = teeth > 0 ? 1 : k // teeth hang on straight lines
             var low = (0...foot).map { at(m - 0.5 + Double($0) / Double(foot), false) }, high = (0...k).map { at(m + 0.5 - Double($0) / Double(k), true) }
+            // the upper edge goes up and down
+            if crest != nil { high = (0...8).map { rim(m + 0.5 - Double($0) / 8) } }
             if r2 == 0 { high = [at(m, true)] }
             if r1 == 0 { low = [at(m, false)] }
             return low + high
         }
         func add(_ poly: [V2], _ parent: Int, _ u: Double, _ fold: Double, _ from: Double, _ to: Double, _ part: Part, layer: Double = 0) -> Int {
             var q = Panel(poly: Poly.area(poly) < 0 ? poly.reversed() : poly)
-            q.parent = parent; q.hinge = part == .glue ? (poly[0], poly[3]) : (at(u, false), at(u, true)); q.angle = fold; q.from = from; q.to = to; q.part = part; q.layer = layer; q.soft = true
+            q.parent = parent; q.hinge = part == .glue ? (poly[0], poly[3]) : (at(u, false), rim(u)); q.angle = fold; q.from = from; q.to = to; q.part = part; q.layer = layer; q.soft = true
             p.panels.append(q); return p.panels.count - 1
         }
         let mid = p.root(strip(0))

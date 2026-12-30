@@ -70,12 +70,12 @@ struct Shell {
         return acos(clamp(a.dot(b), -1, 1)) * 180 / .pi
     }
 
-    /// Puts a tab on a side of a wall, to lie flat on the inside of `on`, which meets it there. It stays clear of everything that has been drawn, and out of sight.
-    @discardableResult mutating func tab(_ wall: Int, side: Int, on: Int, _ high: Double, _ from: Double, _ to: Double, _ part: Part = .glue, layer: Double = 1, inset: Double = 0.5, held: (Double, Double, Double)? = nil) -> Int {
+    /// Puts a tab on a side of a wall, to lie flat on the inside of `on`, which meets it there. It stays clear of everything that has been drawn, and out of sight. Where two tabs come together in a corner, each may have its `share`.
+    @discardableResult mutating func tab(_ wall: Int, side: Int, on: Int, _ high: Double, _ from: Double, _ to: Double, _ part: Part = .glue, layer: Double = 1, inset: Double = 0.5, held: (Double, Double, Double)? = nil, share: Double = 1) -> Int {
         let p = space[wall], a = p[side], b = p[(side + 1) % p.count], l = (a - b).length
         let fold = Shell.fold(p, space[on], at: a)
         // x starts at b
-        var ends = [Shell.corner(space[on], at: b), Shell.corner(space[on], at: a)].map { clamp($0 - 5, 6, 78) }
+        var ends = [Shell.corner(space[on], at: b), Shell.corner(space[on], at: a)].map { clamp($0 * share - 5, 6, 78) }
         let flat = piece.panels[wall].poly, fa = flat[side], fb = flat[(side + 1) % flat.count], ex = (fa - fb).unit, ey = ex.left, long = (fa - fb).length
         func shape() -> [V2] {
             let k0 = 1 / tan(rad(ends[0])), k1 = 1 / tan(rad(ends[1])), h = min(high, (min(l, long) - 2 * inset) * 0.72 / (k0 + k1))

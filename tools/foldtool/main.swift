@@ -65,7 +65,7 @@ case "steps":
         save(row, "steps-\(i.id.rawValue)")
     }
 case "bench":
-    let n = Int(arg(2, 100)), pick = Catalog.all.filter { a.count < 4 || a.contains($0.id.rawValue) || a.contains("all") }, every = a.contains("all")
+    let n = Int(arg(2, 100)), pick = Catalog.all.filter { a.count < 4 || a.contains($0.id.rawValue) || a.contains("all") }, every = a.contains("all") || a.contains("wide")
     let jobs: [(StyleInfo, BoxSpec)] = pick.flatMap { i in (every ? Bench.sizes(i) : [i.start]).map { (i, $0) } }
     let found = Locked<[Int: String]>([:])
     DispatchQueue.concurrentPerform(iterations: jobs.count) { k in
@@ -77,8 +77,8 @@ case "bench":
     print(jobs.count, "boxes"); for k in jobs.indices { if let t = found.value[k] { print(t) } }
 case "peeps":
     // sheets that come out through others the way they are drawn: peeps - all
-    let every = a.contains("all")
-    let jobs: [(StyleInfo, BoxSpec)] = Catalog.all.filter { every || a.count < 3 || a.last == "always" || a.contains($0.id.rawValue) }.flatMap { i in (every ? Bench.sizes(i) : [i.start]).map { (i, $0) } }
+    let every = a.contains("all") || a.contains("wide")
+    let jobs: [(StyleInfo, BoxSpec)] = Catalog.all.filter { a.contains("all") || a.count < 3 || a.last == "always" || a.contains($0.id.rawValue) }.flatMap { i in (every ? Bench.sizes(i) : [i.start]).map { (i, $0) } }
     let found = Locked<[Int: String]>([:])
     DispatchQueue.concurrentPerform(iterations: jobs.count) { k in
         let (i, s) = jobs[k], rig = Rig(Drafter.build(s))

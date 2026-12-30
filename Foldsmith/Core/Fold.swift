@@ -31,7 +31,7 @@ public struct Rig: Sendable {
             return r
         }
         let take = pieces.map { p -> Box2 in let b = p.bounds, h = max(b.h, p.room), w = max(b.w, p.room); return Box2(b.center - V2(w / 2, h / 2), b.center + V2(w / 2, h / 2)) }
-        let lie = Self.arrange(take, gap: 14, column: pieces.first?.name == "sleeve")
+        let lie = Self.arrange(take, gap: 14, column: pieces.first?.name == "sleeve", rows: pieces.first?.name == "case")
         // the first piece stays where it lies and the others come to it; what is put together from strips goes up next to them
         var home = lie.first ?? V2(0, 0)
         if let f = pieces.first, f.place.turnX != 0 { home = V2(zip(lie, take).map { $0.x - $1.w / 2 }.min()! - f.bounds.w / 2 - 24, 0) }
@@ -65,10 +65,10 @@ public struct Rig: Sendable {
     }
 
     /// Lays the flat pieces next to each other, in whichever way takes the smaller square.
-    static func arrange(_ b: [Box2], gap: Double, column: Bool = false) -> [V2] {
+    static func arrange(_ b: [Box2], gap: Double, column: Bool = false, rows: Bool = false) -> [V2] {
         guard b.count > 1 else { return [V2(0, 0)] }
         var best: [V2] = [], size = Double.infinity
-        for per in 1...(column ? 1 : b.count) {
+        for per in rows ? b.count / 2...b.count / 2 : 1...(column ? 1 : b.count) {
             var at: [V2] = [], y = 0.0, wide = 0.0, i = 0
             while i < b.count {
                 let row = Array(b[i..<min(b.count, i + per)]), h = row.map(\.h).max()!, w = row.reduce(-gap) { $0 + $1.w + gap }
@@ -142,7 +142,7 @@ public struct Rig: Sendable {
             lo = V3(min(lo.x, q.x), min(lo.y, q.y), min(lo.z, q.z)); hi = V3(max(hi.x, q.x), max(hi.y, q.y), max(hi.z, q.z))
         } }
         let start = flat[i]
-        let to = V3(mix(start.x, end.x, e), mix(start.y, end.y, e), end.z * e + up)
+        let to = V3(mix(start.x, end.x, piece.place.across(t, e)), mix(start.y, end.y, e), end.z * e + up)
         let by = V3(to.x - (lo.x + hi.x) / 2, to.y - (lo.y + hi.y) / 2, to.z - lo.z)
         return m.map { Move.shift(by).after($0) }
     }
@@ -155,6 +155,19 @@ public struct Rig: Sendable {
             lo = V3(min(lo.x, q.x), min(lo.y, q.y), min(lo.z, q.z)); hi = V3(max(hi.x, q.x), max(hi.y, q.y), max(hi.z, q.z))
         } } }
         return hi - lo
+    }
+}
+
+extension Piece {
+    /// The most room it takes up while it folds: a long strip swings wide before it closes.
+    func swept(to end: Double) -> Double {
+        var p = self
+        p.place = Place(from: 0, to: 0.001)
+        let rig = Rig([p])
+        return (0...24).reduce(0) { most, k in
+            let b = Box2(rig.panels(at: end * Double(k) / 24)[0].flatMap { $0.map { V2($0.x, $0.y) } })!
+            return max(most, b.w, b.h)
+        }
     }
 }
 

@@ -53,46 +53,62 @@ extension Drafter {
 
     // MARK: Walls around an outline
 
-    /// One strip that is bent around `o` and closed with a tab, with teeth to glue it to the bottom. `seam` is the corner where it closes. A strip for a lid has its teeth at the top.
-    static func ring(_ name: String, _ o: [V2], _ h: Double, _ t: Double, seam: Int, teeth: Double, lid: Bool, _ a: Double, _ b: Double, teethFrom: Double, teethTo: Double) -> Piece {
+    /// One strip that is bent around `o` and closed with a tab, with teeth to glue it to the bottom. `seam` is the corner where it closes. A strip for a lid has its teeth at the top. With `run` it is only the part that goes over so many sides from the seam. `rise`: how much higher it is at every corner.
+    static func ring(_ name: String, _ o: [V2], _ h: Double, _ t: Double, seam: Int, teeth: Double, lid: Bool, _ a: Double, _ b: Double, teethFrom: Double, teethTo: Double, run: Int? = nil, rise: ((Int) -> Double)? = nil) -> Piece {
         var p = Piece(name)
         let n = o.count
         func corner(_ i: Int) -> V2 { o[((i % n) + n) % n] }
         func length(_ i: Int) -> Double { (corner(i + 1) - corner(i)).length }
         func turn(_ i: Int) -> Double { let u = (corner(i) - corner(i - 1)).unit, v = (corner(i + 1) - corner(i)).unit; return atan2(u.cross(v), u.dot(v)) * 180 / .pi }
         // sides are counted from the seam; the one half way round stays where it is
-        let all = (0..<n).map { seam + $0 }, total = all.reduce(0) { $0 + length($1) }
-        var way = 0.0, mid = 0
-        for (k, i) in all.enumerated() { if way + length(i) / 2 <= total / 2 { mid = k }; way += length(i) }
+        let count = run ?? n, all = (0..<count).map { seam + $0 }, total = all.reduce(0) { $0 + length($1) }, mid = middle(o, seam, count)
         // seen from inside, a wall goes round to the left; a strip for a lid lies the other way up
         let s = lid ? 1.0 : -1.0
-        func strip(_ x: Double, _ l: Double) -> [V2] { let e = x + s * l; return [V2(min(x, e), 0), V2(max(x, e), 0), V2(max(x, e), h), V2(min(x, e), h)] }
+        func top(_ i: Int) -> Double { h + (rise?(((i % n) + n) % n) ?? 0) }
+        func strip(_ x: Double, _ i: Int) -> [V2] {
+            let e = x + s * length(i), a = top(i), b = top(i + 1)
+            return [V2(min(x, e), 0), V2(max(x, e), 0), V2(max(x, e), s > 0 ? b : a), V2(min(x, e), s > 0 ? a : b)]
+        }
+        // teeth lie flat on the bottom, so they may not come closer to the next side than half of the corner
+        func slope(_ v: Int) -> Double { let c = turn(v); return c > 1 ? max(0.25, tan(rad(c / 2)) * 1.08 + 0.12) : 0.08 }
+        func gap(_ i: Int) -> Double { min(0.4 + t * 0.4, length(i) * 0.06) }
+        var far = (0..<n).map { i in min(teeth, length(i) * 1.4, (length(i) - 2 * gap(i)) * 0.8 / (slope(i) + slope(i + 1))) }
+        // where the outline is narrow, as at the tip of a moon, they would meet teeth from across
+        func lying(_ i: Int) -> [V2] {
+            let a = corner(i), b = corner(i + 1), u = (b - a).unit, e = gap(i), h = far[i]
+            return [a + u * e, b - u * e, b - u * (e + slope(i + 1) * h) + u.left * h, a + u * (e + slope(i) * h) + u.left * h]
+        }
+        let whole = far
+        var tight = true
+        while tight {
+            tight = false
+            for i in 0..<n { for j in 0..<i where far[i] > 0.8 && far[j] > 0.8 && Poly.overlap(lying(i), lying(j)) { if far[i] > far[j] { far[i] *= 0.85 } else { far[j] *= 0.85 }; tight = true } }
+        }
+        // one that is left too short to reach the bottom holds nothing
+        for i in 0..<n where (run != nil || far[i] < whole[i]) && far[i] < 2.4 + 2.2 * t { far[i] = 0 }
         // teeth on side `i`, whose strip starts at `x`
         func bite(_ panel: Int, _ i: Int, _ x: Double) {
-            let l = length(i), high = min(teeth, l * 1.4)
-            // they lie flat on the bottom, so they may not come closer to the next side than half of the corner
-            func slope(_ v: Int) -> Double { let c = turn(v); return c > 1 ? max(0.25, tan(rad(c / 2)) * 1.08 + 0.12) : 0.08 }
-            let k0 = slope(i), k1 = slope(i + 1), e = min(0.4 + t * 0.4, l * 0.06), deep = min(high, (l - 2 * e) * 0.8 / (k0 + k1))
-            guard deep > 0.8 else { return }
+            let l = length(i), k0 = slope(i), k1 = slope(i + 1), e = gap(i), deep = far[((i % n) + n) % n]
+            guard deep > 0.8, l - 2 * e > 1.5 else { return }
             let q = [V2(x + s * e, 0), V2(x + s * (e + k0 * deep), -deep), V2(x + s * (l - e - k1 * deep), -deep), V2(x + s * (l - e), 0)]
             p.hang(panel, q, on: (q[0], q[3]), fold: 90, teethFrom, teethTo, .glue)
         }
         let l0 = length(all[mid])
-        let root = p.root(strip(-s * l0 / 2, l0))
+        let root = p.root(strip(-s * l0 / 2, all[mid]))
         var left = root, right = root, x0 = -s * l0 / 2, x1 = s * l0 / 2, strips = [(root, all[mid], x0)]
-        for k in (mid + 1)..<n {
+        for k in (mid + 1)..<count {
             let i = all[k], c = turn(i)
-            left = p.hang(left, strip(x1, length(i)), on: (V2(x1, 0), V2(x1, h)), fold: c, a, b, soft: abs(c) < 24)
+            left = p.hang(left, strip(x1, i), on: (V2(x1, 0), V2(x1, top(i))), fold: c, a, b, soft: abs(c) < 24)
             strips.append((left, i, x1)); x1 += s * length(i)
         }
         for k in stride(from: mid - 1, through: 0, by: -1) {
             let i = all[k], c = turn(i + 1)
             x0 -= s * length(i)
-            right = p.hang(right, strip(x0, length(i)), on: (V2(x0 + s * length(i), 0), V2(x0 + s * length(i), h)), fold: c, a, b, soft: abs(c) < 24)
+            right = p.hang(right, strip(x0, i), on: (V2(x0 + s * length(i), 0), V2(x0 + s * length(i), top(i + 1))), fold: c, a, b, soft: abs(c) < 24)
             strips.append((right, i, x0))
         }
         // the tab goes on around the corner, behind the first sides
-        var room = clamp(total * 0.03, 6, 11), at = x1, on = left, i = seam, first = true
+        var room = clamp(total * 0.03, 6, 11), at = x1, on = left, i = seam + count, first = true
         let trim = min(1.5, h * 0.05)
         while room > 1.2 {
             let l = length(i), c = turn(i), w = min(room, l), end = room - w < 1.2 || l > room, e = at + s * w, d = first ? trim * 0.4 : trim
@@ -107,8 +123,87 @@ extension Drafter {
         p.spin = lid ? way0 : way0 - 180
         while p.spin > 180 { p.spin -= 360 }; while p.spin < -180 { p.spin += 360 }
         let box = Box2(o)!
-        p.room = max(max(box.w, box.h) * 1.1, total * 0.4) + 2 * teeth
+        p.room = max(max(max(box.w, box.h) * 1.1, total * 0.4) + 2 * teeth, p.swept(to: teethTo) + 4)
         return p
+    }
+
+    /// Which of the sides from the seam on lies in the middle of the strip.
+    private static func middle(_ o: [V2], _ seam: Int, _ count: Int) -> Int {
+        let l = (0..<count).map { k -> Double in let i = ((seam + k) % o.count + o.count) % o.count; return (o[(i + 1) % o.count] - o[i]).length }, half = l.reduce(0, +) / 2
+        var way = 0.0, mid = 0
+        for (k, x) in l.enumerated() { if way + x / 2 <= half { mid = k }; way += x }
+        return mid
+    }
+
+    /// The longest strip that fits on a sheet of A4 or Letter and on a mat of 12 inches.
+    static let sheet = 255.0
+
+    /// A wall around `o` in as many strips as it takes for each of them to fit on a sheet, all about as long as each other. The gray end of every one goes behind the next.
+    /// `at` says where the middle of what each of them covers ends up, in the measures of the outline.
+    static func rings(_ name: String, _ o: [V2], _ h: Double, _ t: Double, seam: Int, teeth: Double, lid: Bool, _ a: Double, _ b: Double, teethFrom: Double, teethTo: Double, rise: ((Int) -> Double)? = nil) -> (pieces: [Piece], at: [V2]) {
+        let n = o.count, l = (0..<n).map { (o[($0 + 1) % n] - o[$0]).length }, total = l.reduce(0, +), tab = 11.0
+        var runs = [(seam, n)]
+        if total + tab > sheet {
+            let most = sheet - tab // a side that is longer than that is a strip of its own
+            var m = Int((total / most).rounded(.up)), best = Double.infinity
+            while best == .infinity {
+                for s in 0..<n { for j in 0...10 {
+                    let cap = mix(total / Double(m), most, Double(j) / 10) + 1e-6
+                    var cut = [(s, 0)], long = 0.0
+                    for k in 0..<n {
+                        let x = l[(s + k) % n]
+                        if long > 0, long + x > cap { cut.append(((s + k) % n, 0)); long = 0 }
+                        long += x; cut[cut.count - 1].1 += 1
+                    }
+                    guard cut.count <= m else { continue }
+                    // better where the next side is long enough for the tab
+                    let bad = cap + cut.reduce(0) { $0 + max(0, tab + 2 - l[$1.0]) * 3 }
+                    if bad < best { best = bad; runs = cut }
+                    break
+                } }
+                m += 1
+            }
+        }
+        var pieces: [Piece] = [], at: [V2] = []
+        for r in runs {
+            var p = ring(name, o, h, t, seam: r.0, teeth: teeth, lid: lid, a, b, teethFrom: teethFrom, teethTo: teethTo, run: r.1, rise: rise)
+            p.place = Place(from: 0, to: 0.001)
+            let end = Rig([p]).panels(at: 1)[0].map { $0.map { V2($0.x, $0.y) } }, i = (r.0 + middle(o, r.0, r.1)) % n
+            at.append((o[i] + o[(i + 1) % n]) * 0.5 + Box2(end.flatMap { $0 })!.center - Box2(end[0])!.center)
+            pieces.append(p)
+        }
+        // the first one stays where it is and the others come to it, so nothing else may lie there
+        if runs.count > 1 { pieces[0].room = max(pieces[0].room, 2 * o.map { max(abs($0.x - at[0].x), abs($0.y - at[0].y)) }.max()! + 2 * teeth + 10) }
+        return (pieces, at)
+    }
+
+    /// A box of any outline with a lid, like the one below, with walls that fit on a sheet.
+    static func shaped(_ s: BoxSpec, _ o: (Double) -> [V2]) -> [Piece] {
+        let t = s.stock.mm, gap = clearance(t), lidH = min(s.lid, s.h), teeth = clamp(min(s.w, s.d > 0 ? s.d : s.w) * 0.08, 5, 9) + max(0, t - 0.5)
+        // the gray ends lie around bends between the lid and the wall
+        let far = max(1.5 * t + gap / 2 + 0.5, 2.9 * t + 0.63), floor = o(-0.3 - t * 0.2), cover = o(far + t / 2 + s.stock.drawn)
+        let walls = rings("wall", o(t / 2), s.h, t, seam: 0, teeth: teeth, lid: false, 0.04, 0.26, teethFrom: 0.28, teethTo: 0.36), rims = rings("rim", o(far), lidH, t, seam: 0, teeth: teeth, lid: true, 0.04, 0.26, teethFrom: 0.28, teethTo: 0.36)
+        func at(_ p: V2, _ z: Double) -> V3 { V3(p.x - walls.at[0].x, p.y - walls.at[0].y, z) }
+        func joined(_ k: Int, _ n: Int, _ z: Double, _ p: V2, _ high: Double, on: Int?) -> Place {
+            let one = 0.15 / Double(max(1, n - 1)), a = 0.38 + one * Double(k - 1)
+            return Place(at: at(p, z), from: a, to: a + one, lift: high + 12, drop: 0.5, on: on)
+        }
+        var out = walls.pieces
+        for k in out.indices.dropFirst() { out[k].place = joined(k, out.count, 0, walls.at[k], s.h, on: nil) }
+        var bottom = Piece("bottom")
+        bottom.root(floor)
+        bottom.place = Place(at: at(Box2(floor)!.center, 0.8 + t), from: 0.55, to: 0.72, lift: s.h + 8, drop: 0.45)
+        out.append(bottom)
+        let first = out.count, z = s.h + t + 0.8 - lidH
+        for (k, p) in rims.pieces.enumerated() {
+            var p = p
+            p.place = k == 0 ? Place(at: at(rims.at[0], z), from: 0.74, to: 1, lift: lidH + 8, drop: 0.32) : joined(k, rims.pieces.count, z, rims.at[k], lidH, on: first)
+            out.append(p)
+        }
+        var top = Piece("top")
+        top.root(Poly.mirrored(cover)) // it is turned over on its way
+        top.place = Place(at: at(Box2(cover)!.center, s.h + t + 0.95 + s.stock.drawn), turnX: 180, from: 0.55, to: 0.72, lift: max(lidH + 8, s.w * 0.55), drop: 0.45, on: first)
+        return out + [top]
     }
 
     /// A box of any outline with a lid: two strips with teeth, a bottom and a top.

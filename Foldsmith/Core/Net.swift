@@ -33,6 +33,8 @@ public struct Place: Sendable {
     public var lift: Double = 0
     /// The last part of the way, 0 to 1, goes straight down from `lift` above the place.
     public var drop: Double = 0
+    /// Goes up to its height at once and then straight in from the front, as a drawer does.
+    public var level = false
     /// The piece it is glued to. From then on it goes where that one goes.
     public var on: Int?
     public init(at: V3 = V3(0, 0, 0), turnX: Double = 0, turnZ: Double = 0, from: Double = 0.6, to: Double = 1, lift: Double = 0, drop: Double = 0, on: Int? = nil) {
@@ -41,6 +43,7 @@ public struct Place: Sendable {
     /// How far along it is at `t`, and how high above the line from where it lay to where it goes.
     func way(_ t: Double, rise: Double) -> (along: Double, up: Double) {
         let p = clamp((t - from) / max(0.0001, to - from), 0, 1)
+        if level { let e = ease((p - 0.45) / 0.55); return (e, rise * (ease(p / 0.25) - e)) }
         guard drop > 0 else { let e = ease(p); return (e, lift * sin(.pi * e)) }
         // up, across, and down when it is over its place
         let k = p / (1 - drop), e = ease((k - 0.3) / 0.7), high = rise + lift
@@ -96,6 +99,28 @@ public struct Piece: Sendable {
     public func side(_ panel: Int, _ side: Int) -> Double {
         let p = panels[panel].poly
         return (p[(side + 1) % p.count] - p[side]).length
+    }
+}
+
+extension Place {
+    /// How far to the side it has come, 0 to 1.
+    func across(_ t: Double, _ along: Double) -> Double { level ? ease((clamp((t - from) / max(0.0001, to - from), 0, 1) - 0.12) / 0.33) : along }
+}
+extension Piece {
+    /// The same folding at other moments: every pair says which moment becomes which.
+    mutating func retime(_ m: [(Double, Double)]) {
+        func at(_ t: Double) -> Double {
+            guard let i = m.firstIndex(where: { $0.0 >= t }) else { return m[m.count - 1].1 }
+            guard i > 0 else { return m[0].1 }
+            return mix(m[i - 1].1, m[i].1, (t - m[i - 1].0) / max(1e-9, m[i].0 - m[i - 1].0))
+        }
+        for i in panels.indices {
+            panels[i].from = at(panels[i].from); panels[i].to = at(panels[i].to)
+            panels[i].held.from = at(panels[i].held.from); panels[i].held.to = at(panels[i].held.to)
+            panels[i].track = panels[i].track.map { (at($0.t), $0.angle) }
+        }
+        over = over.map { at($0.lowerBound)...at($0.upperBound) }
+        place.from = at(place.from); place.to = at(place.to)
     }
 }
 

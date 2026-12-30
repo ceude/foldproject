@@ -52,6 +52,10 @@ func depth(_ p: [V2], _ v: V2) -> Double { // how far inside
     p.indices.map { i in let a = p[i], b = p[(i + 1) % p.count], d = b - a, t = clamp((v - a).dot(d) / max(d.dot(d), 1e-9), 0, 1); return (a + d * t - v).length }.min()!
 }
 
+/// Boxes with a wall all around any outline, and a lid of the same shape.
+let outlines: [StyleID] = [.moon, .egg, .cloud, .bone, .bear, .bunny, .butterfly, .arch, .fir, .cross, .pumpkin, .ghost]
+let signs = StyleID.allCases.filter { $0.sign != nil }
+
 final class BoxTests: XCTestCase {
     /// Two parts of one sheet can't take the same card.
     func testNothingOverlapsWhenFlat() {
@@ -196,8 +200,9 @@ final class BoxTests: XCTestCase {
 
     /// The same for the others, wherever the block ends up in the room there is: it is pushed about until nothing touches it.
     func testContentsFitWherever() {
-        for id in [StyleID.hinged, .shoulder, .chest, .cakebox, .shipper, .hangtab, .locktray, .dispenser, .bookwrap, .book, .house, .basket, .display, .file, .slipcase, .milk, .carry, .takeout, .sleeve, .explosion, .gift, .tray] { for s in specs(id) + edges(id) {
-            let rig = Rig(Drafter.build(s)), t = s.stock.mm, space = rig.panels(at: 1), m = rig.moves(at: 1)
+        for id in [StyleID.hinged, .shoulder, .chest, .cakebox, .shipper, .hangtab, .locktray, .dispenser, .bookwrap, .book, .house, .basket, .display, .file, .slipcase, .milk, .carry, .takeout, .sleeve, .explosion, .gift, .tray, .crate, .castle, .tissue, .fliptop, .drawers, .organizer] { for s in specs(id) + edges(id) {
+            // of several boxes that are alike, one is enough
+            let rig = Rig(id == .drawers ? Array(Drafter.build(s).suffix(1)) : id == .organizer ? Array(Drafter.build(s).prefix(1)) : Drafter.build(s)), t = s.stock.mm, space = rig.panels(at: 1), m = rig.moves(at: 1)
             if id == .explosion { continue } // photographs go inside, not a block
             var spots: [(p: V3, g: Double)] = []
             for (i, piece) in rig.pieces.enumerated() { for (j, q) in piece.panels.enumerated() where id != .takeout || q.part != .tuck { // that one hooks in
@@ -244,14 +249,20 @@ final class BoxTests: XCTestCase {
     /// Whoever sits inside a closed box sees no light: every way out ends at a wall. In an open one it is dark below the rim.
     func testBoxesAreClosed() {
         let shut: [StyleID] = [.gift, .tuck, .card, .mailer, .hex, .pyramid, .slice, .round, .explosion, .heart, .oval, .star, .flower, .petal, .book, .hinged, .shoulder, .coffin, .cutcorner, .chest, .gem, .tetra,
-                               .hangtab, .shipper, .bookwrap, .prism, .dispenser, .takeout, .burger, .cakebox, .sandwich, .milk, .carry, .house]
-        let open: [StyleID] = [.tray, .locktray, .display, .fries, .cup, .basket, .popcorn, .file]
+                               .hangtab, .shipper, .bookwrap, .prism, .dispenser, .takeout, .burger, .cakebox, .sandwich, .milk, .carry, .house, .twist, .ball, .purse, .pencil, .fliptop] + outlines
+        let open: [StyleID] = [.tray, .locktray, .display, .fries, .cup, .basket, .popcorn, .file, .crate, .bowl] + signs
         let ways = (0..<500).map { i -> V3 in let z = 1 - 2 * (Double(i) + 0.5) / 500, r = (1 - z * z).squareRoot(), a = Double(i) * 2.399963; return V3(r * cos(a), r * sin(a), z) }
-        for id in shut + open { for s in specs(id) + edges(id) {
+        for id in shut + open { for s in specs(id, signs.contains(id) ? 3 : 24) + edges(id) {
             let rig = Rig(Drafter.build(s)), t = s.stock.mm, m = rig.moves(at: 1), lidless = open.contains(id)
             var c = V3(0, 0, 0), sum = 0.0
-            for (i, piece) in rig.pieces.enumerated() { for (j, q) in piece.panels.enumerated() where q.part == .face { let a = Poly.area(q.poly), o = Poly.middle(q.poly); c = c + m[i][j](V3(o.x, o.y, 0)) * a; sum += a } }
+            for (i, piece) in rig.pieces.enumerated() where id != .purse || i == 0 { /* not the handle */ for (j, q) in piece.panels.enumerated() where q.part == .face { let a = Poly.area(q.poly), o = Poly.middle(q.poly); c = c + m[i][j](V3(o.x, o.y, 0)) * a; sum += a } }
             c = c * (1 / sum)
+            // a letter or a moon has its middle outside: whoever sits in there takes the widest spot
+            if let i = rig.pieces.firstIndex(where: { $0.name == "bottom" || $0.name == "back" }) {
+                let floor = rig.pieces[i].panels[0], room = { (v: V2) in floor.holes.map { Poly.contains($0, v) ? 0 : depth($0, v) }.min().map { min($0, depth(floor.poly, v)) } ?? depth(floor.poly, v) }
+                let best = samples(floor.poly, 21).max { room($0) < room($1) }!, p = m[i][0](V3(best.x, best.y, 0))
+                c = V3(p.x, p.y, c.z)
+            }
             if lidless { c = V3(c.x, c.y, 0.2 * (id == .display || id == .file ? s.lid : s.h)) }
             for way in ways where !lidless || way.z < 0.02 {
                 let hit = rig.pieces.enumerated().contains { i, piece in piece.panels.indices.contains { j in
@@ -300,7 +311,7 @@ final class BoxTests: XCTestCase {
 
     /// The round shapes close: the last strip meets the first.
     func testRingsClose() {
-        for id in [StyleID.cone, .round, .pillow, .heart, .oval, .star, .flower, .cup] { for s in specs(id) {
+        for id in [StyleID.cone, .round, .pillow, .heart, .oval, .star, .flower, .cup, .wrapper] { for s in specs(id) {
             let rig = Rig(Drafter.build(s)), m = rig.moves(at: 1)
             for (i, piece) in rig.pieces.enumerated() where piece.panels.count > 1 {
                 let faces = piece.panels.indices.filter { piece.panels[$0].part == .face }
@@ -308,7 +319,7 @@ final class BoxTests: XCTestCase {
                 // both free long edges of the chain have to end up in one place
                 func corners(_ j: Int) -> [V3] { piece.panels[j].poly.map { m[i][j](V3($0.x, $0.y, 0)) } }
                 let flat = faces.sorted { Poly.middle(piece.panels[$0].poly).x < Poly.middle(piece.panels[$1].poly).x }
-                if id == .cone || id == .cup, abs(s.w - s.d) > 0.2 {
+                if id == .cone || id == .cup || id == .wrapper, abs(s.w - s.d) > 0.2 {
                     let a = piece.panels[faces[faces.count - 1]], b = piece.panels.indices.first { piece.panels[$0].part == .glue }!
                     _ = a
                     let tab = corners(b), near = faces.flatMap(corners)
@@ -318,6 +329,29 @@ final class BoxTests: XCTestCase {
                     let a = corners(flat[0]), b = corners(flat[flat.count - 1])
                     worst = a.map { q in b.map { ($0 - q).length }.min()! }.sorted()[1]
                     XCTAssertLessThan(worst, 0.6, "\(id) \(piece.name) gap \(worst) \(s)")
+                }
+            }
+        } }
+    }
+
+    /// Walls of several strips: every strip fits on a sheet and a mat, ends where the next one begins, and all of them together go round once.
+    func testStripsMeet() {
+        for id in outlines + signs + [.crown] { for s in specs(id, signs.contains(id) ? 8 : 24) + edges(id) {
+            let rig = Rig(Drafter.build(s)), m = rig.moves(at: 1)
+            for name in ["wall", "rim", "inner", "band"] {
+                var ends: [(V3, V3)] = []
+                for (i, piece) in rig.pieces.enumerated() where piece.name == name {
+                    let flat = piece.panels.indices.filter { piece.panels[$0].part == .face }.sorted { Poly.middle(piece.panels[$0].poly).x < Poly.middle(piece.panels[$1].poly).x }
+                    let one = Box2(piece.panels[flat[0]].poly)!, last = Box2(piece.panels[flat[flat.count - 1]].poly)!, y = one.center.y
+                    // a side that is longer than that is a strip of its own
+                    XCTAssertLessThan(piece.bounds.w, flat.count == 1 ? one.w + 12 : Drafter.sheet + 0.01, "\(id) \(name) \(s)")
+                    ends.append((m[i][flat[0]](V3(one.min.x, y, 0)), m[i][flat[flat.count - 1]](V3(last.max.x, y, 0))))
+                }
+                // every beginning has its end, and no two the same one
+                var left = ends.map(\.1)
+                for e in ends {
+                    let k = left.indices.min { (left[$0] - e.0).length < (left[$1] - e.0).length }!
+                    XCTAssertLessThan((left[k] - e.0).length, 0.05, "\(id) \(name) gapes for \(s)"); left.remove(at: k)
                 }
             }
         } }
@@ -350,7 +384,7 @@ final class BoxTests: XCTestCase {
     /// At the end of a step nothing hangs in mid-air: what was begun is finished, except where the next step closes it.
     func testStepsEndAtRest() {
         // walls that only close all together, a sheet that is still being rolled
-        let open: [StyleID: Set<String>] = [.hex: ["walls"], .pyramid: ["walls"], .cone: ["rollup"], .pillow: ["bend"], .coffin: ["walls"], .cutcorner: ["walls"], .burger: ["lidmake"]]
+        let open: [StyleID: Set<String>] = [.hex: ["walls"], .pyramid: ["walls"], .cone: ["rollup"], .pillow: ["bend"], .coffin: ["walls"], .cutcorner: ["walls"], .burger: ["lidmake"], .bowl: ["walls"], .wrapper: ["rollup"]]
         for i in Catalog.all { for piece in Drafter.build(i.start) { for s in i.steps.dropFirst().dropLast() where open[i.id]?.contains(s.key) != true {
             for (j, p) in piece.panels.enumerated() where p.parent >= 0 { 
                 guard p.track.isEmpty else { XCTAssertEqual(Rig.along(p.track, s.until - 0.004), Rig.along(p.track, s.until + 0.004), accuracy: 1, "\(i.id) panel \(j) still moves after \(s.key)"); continue }

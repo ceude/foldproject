@@ -230,11 +230,14 @@ struct Card: Sendable {
     static func of(_ s: Shelf) -> Card {
         switch s {
         case .gift: Card(paper: RGB(0xEAB4A8), ink: RGB(0x4A1C1C), at: 22)
+        case .shape: Card(paper: RGB(0xE9D09C), ink: RGB(0x43300F), at: 130)
         case .shop: Card(paper: RGB(0xA9BFA6), ink: RGB(0x1C3324), at: 70)
         case .food: Card(paper: RGB(0xF19878), ink: RGB(0x4A1A0C), at: 120)
         case .party: Card(paper: RGB(0xF2BF3F), ink: RGB(0x43300A), at: 170)
         case .paper: Card(paper: RGB(0x93BFDC), ink: RGB(0x12304A), at: 50)
         case .home: Card(paper: RGB(0xC4B4E4), ink: RGB(0x2A1D4C), at: 100)
+        case .letters: Card(paper: RGB(0x9CCFC0), ink: RGB(0x10362D), at: 40)
+        case .numbers: Card(paper: RGB(0xF0A6B4), ink: RGB(0x4B1424), at: 140)
         }
     }
 }

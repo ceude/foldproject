@@ -7,14 +7,31 @@ extension Drafter {
 
     /// The folding pail of the Chinese takeaway: one sheet without a cut at the bottom, so nothing leaks.
     static func takeout(_ s: BoxSpec) -> Piece {
+        let t = s.stock.mm, w = s.w + 3 * t, d = s.d + 5 * t, f = s.lid, h = s.h + 3 * t
+        var (p, walls) = pinched(w, d, h, f)
+        // the top: two small flaps, the back with a slit, the front with a tongue for it
+        let up = atan2(h, f) * 180 / .pi, W = w + 2 * f, D = d + 2 * f, shut = 180 - up, i = 0.6 + t, reach = D * 0.6, tongue = min(11, D * 0.16), slit = W * 0.36
+        for e in [1, 3] { p.add(walls[e], side: 2, Drafter.tongue(D, min(D * 0.42, W * 0.3), i + 0.4), fold: shut, 0.64, 0.76, .flap, layer: 2) }
+        let deep = D - reach + max(12, D * 0.14), low = D - reach
+        let over = [V2(i, 0), V2(W - i, 0)] + Poly.arc(V2(W - i - W * 0.06 - 8, deep - 8), 8, 0, .pi / 2, steps: 6) + Poly.arc(V2(i + W * 0.06 + 8, deep - 8), 8, .pi / 2, .pi, steps: 6)
+        let gap = t + 1.4
+        p.add(walls[2], side: 2, over, fold: shut, 0.74, 0.86, .flap, layer: 1, holes: [[V2(W / 2 - slit / 2 - 1, low - gap / 2), V2(W / 2 + slit / 2 + 1, low - gap / 2), V2(W / 2 + slit / 2 + 1, low + gap / 2), V2(W / 2 - slit / 2 - 1, low + gap / 2)]])
+        let last = p.add(walls[0], side: 2, [V2(i, 0), V2(W - i, 0), V2(W - i - W * 0.06, reach * 0.5), V2(W / 2 + slit / 2, reach), V2(W / 2 - slit / 2, reach), V2(i + W * 0.06, reach * 0.5)], fold: shut, 0.84, 1)
+        let lip = p.add(last, side: 3, [V2(0.4, 0), V2(slit - 0.4, 0), V2(slit - 3, tongue), V2(3, tongue)], fold: 90, 0.82, 0.88, .tuck)
+        p.panels[lip].held = (min(16, 520 / reach), 0.88, 1)
+        return p
+    }
+
+    /// Four walls around a bottom with corners that stay whole: they are pinched outwards. Then they lie flat against the front and the back, or stay the way they are.
+    static func pinched(_ w: Double, _ d: Double, _ h: Double, _ f: Double, reach: Double = 1, flat lies: Bool = true) -> (Piece, [Int]) {
         var p = Piece("box")
-        let t = s.stock.mm, w = s.w + 3 * t, d = s.d + 5 * t, f = s.lid, h = s.h + 3 * t, S = (h * h + f * f).squareRoot(), up = atan2(h, f) * 180 / .pi
+        let S = (h * h + f * f).squareRoot(), up = atan2(h, f) * 180 / .pi
         let r = p.root(center(w, d)), a = w / 2, b = d / 2
         func wall(_ l: Double) -> [V2] { [V2(0, 0), V2(l, 0), V2(l + f, S), V2(-f, S)] }
         var walls: [Int] = []
         for e in 0..<4 { walls.append(p.add(r, side: e, wall(e % 2 == 0 ? w : d), fold: up, 0.05, 0.4)) }
         // the corners: two triangles each, between a side and the front or the back. They are pinched outwards and then laid against the front or the back.
-        let lean = atan2(f, S), edge = (S * S + f * f).squareRoot(), flush = Double.pi / 4 - 2 * lean, m = min(S / cos(flush), 0.45 * w / max(0.05, sin(flush)))
+        let lean = atan2(f, S), edge = (S * S + f * f).squareRoot(), flush = Double.pi / 4 - 2 * lean, m = lies ? min(S / cos(flush), 0.45 * w / max(0.05, sin(flush))) : edge * reach
         let steps = 40, from = 0.05, to = 0.4, fold0 = 0.44, fold1 = 0.6
         func moment(_ k: Double) -> (Tf: V3, Ts: V3, M: V3) { // the corner in front on the right, seen from the corner of the bottom
             let x = rad(up) * ease(k), Tf = V3(f, -S * cos(x), S * sin(x)), Ts = V3(S * cos(x), -f, S * sin(x))
@@ -41,22 +58,13 @@ extension Drafter {
         one.insert((fold0, start), at: steps + 1)
         for (sx, sy, wall) in [(1.0, -1.0, 1), (1, 1, 1), (-1, 1, 3), (-1, -1, 3)] {
             let v = V2(sx * a, sy * b), Tf = v + V2(sx * f, sy * S), Ts = v + V2(sx * S, sy * f), M = v + V2(sx, sy) * (m / 2.0.squareRoot())
-            let x = p.hang(walls[wall], [v, Ts, M], on: (v, Ts), fold: 0, from, fold1, .flap, layer: -2)
-            let y = p.hang(x, [v, M, Tf], on: (v, M), fold: 180, from, fold1, .glue, layer: 1.6)
+            let x = p.hang(walls[wall], [v, Ts, M], on: (v, Ts), fold: 0, from, fold1, .flap, layer: lies ? -2 : 0)
+            let y = p.hang(x, [v, M, Tf], on: (v, M), fold: 180, from, fold1, lies ? .glue : .flap, layer: lies ? 1.6 : 0)
+            if !lies { one.removeAll { $0.t > to + 0.001 } }
             p.panels[x].track = one; p.panels[y].track = two
             p.joins.append((v, Tf)); p.creases.append((v, Tf))
         }
-        // the top: two small flaps, the back with a slit, the front with a tongue for it
-        let W = w + 2 * f, D = d + 2 * f, shut = 180 - up, i = 0.6 + t, reach = D * 0.6, tongue = min(11, D * 0.16), slit = W * 0.36
-        for e in [1, 3] { p.add(walls[e], side: 2, Drafter.tongue(D, min(D * 0.42, W * 0.3), i + 0.4), fold: shut, 0.64, 0.76, .flap, layer: 2) }
-        let deep = D - reach + max(12, D * 0.14), low = D - reach
-        let over = [V2(i, 0), V2(W - i, 0)] + Poly.arc(V2(W - i - W * 0.06 - 8, deep - 8), 8, 0, .pi / 2, steps: 6) + Poly.arc(V2(i + W * 0.06 + 8, deep - 8), 8, .pi / 2, .pi, steps: 6)
-        let gap = t + 1.4
-        p.add(walls[2], side: 2, over, fold: shut, 0.74, 0.86, .flap, layer: 1, holes: [[V2(W / 2 - slit / 2 - 1, low - gap / 2), V2(W / 2 + slit / 2 + 1, low - gap / 2), V2(W / 2 + slit / 2 + 1, low + gap / 2), V2(W / 2 - slit / 2 - 1, low + gap / 2)]])
-        let last = p.add(walls[0], side: 2, [V2(i, 0), V2(W - i, 0), V2(W - i - W * 0.06, reach * 0.5), V2(W / 2 + slit / 2, reach), V2(W / 2 - slit / 2, reach), V2(i + W * 0.06, reach * 0.5)], fold: shut, 0.84, 1)
-        let lip = p.add(last, side: 3, [V2(0.4, 0), V2(slit - 0.4, 0), V2(slit - 3, tongue), V2(3, tongue)], fold: 90, 0.82, 0.88, .tuck)
-        p.panels[lip].held = (min(16, 520 / reach), 0.88, 1)
-        return p
+        return (p, walls)
     }
 
     /// Two shells with walls that lean out, joined at the back.
@@ -262,13 +270,23 @@ extension Drafter {
     /// A tray with a handle that is glued to the outside of its sides.
     static func basket(_ s: BoxSpec) -> [Piece] {
         let t = s.stock.mm, w = s.w + 3 * t, d = s.d + t, h = s.h + t / 2, r = w / 2 + t + 0.32, glue = min(s.h * 0.6, 30), wide = clamp(s.d * 0.24, 12, 26)
-        // an arch: legs, and half an ellipse on top of them
-        let rise = min(s.lid, r * 1.15), leg = max(0, s.lid - rise), n = 15
-        var o = [V2(r, -glue), V2(r, 0)]
+        var p = strap(bow(r, s.lid, foot: V2(r, -glue)), wide, 0.64, 0.78)
+        p.place = Place(at: V3(0, 0, h - glue), from: 0.8, to: 1, lift: 14, drop: 0.4)
+        return [tray("tray", w, d, h, t, 0.05, 0.6), p]
+    }
+
+    /// The line of a handle: legs, and half an ellipse on top of them. `foot` is where it ends on the right.
+    static func bow(_ r: Double, _ high: Double, foot: V2) -> [V2] {
+        let rise = min(high, r * 1.15), leg = max(0, high - rise), n = 15
+        var o = [foot, V2(r, 0)]
         if leg > 0.5 { o.append(V2(r, leg)) }
         for i in 1..<n { let u = Double.pi * Double(i) / Double(n); o.append(V2(r * cos(u), leg + rise * sin(u))) }
         if leg > 0.5 { o.append(V2(-r, leg)) }
-        o += [V2(-r, 0), V2(-r, -glue)]
+        return o + [V2(-r, 0), V2(-foot.x, foot.y)]
+    }
+
+    /// A strip that is bent along a line, with glue on both ends. The line runs from the right to the left, up and over.
+    static func strap(_ o: [V2], _ wide: Double, _ a: Double, _ b: Double, stand: Double = 180) -> Piece {
         var p = Piece("handle")
         let sides = o.count - 1, mid = sides / 2
         func length(_ i: Int) -> Double { (o[i + 1] - o[i]).length }
@@ -276,11 +294,10 @@ extension Drafter {
         func strip(_ x: Double, _ l: Double) -> [V2] { [V2(x, -wide / 2), V2(x + l, -wide / 2), V2(x + l, wide / 2), V2(x, wide / 2)] }
         let root = p.root(strip(-length(mid) / 2, length(mid)))
         var on = root, x = length(mid) / 2
-        for i in (mid + 1)..<sides { on = p.hang(on, strip(x, length(i)), on: (V2(x, -wide / 2), V2(x, wide / 2)), fold: turn(i), 0.64, 0.78, i == sides - 1 ? .glue : .face, soft: true); x += length(i) }
+        for i in (mid + 1)..<sides { on = p.hang(on, strip(x, length(i)), on: (V2(x, -wide / 2), V2(x, wide / 2)), fold: turn(i), a, b, i == sides - 1 ? .glue : .face, soft: abs(turn(i)) < 40); x += length(i) }
         on = root; x = -length(mid) / 2
-        for i in stride(from: mid - 1, through: 0, by: -1) { x -= length(i); on = p.hang(on, strip(x, length(i)), on: (V2(x + length(i), -wide / 2), V2(x + length(i), wide / 2)), fold: turn(i + 1), 0.64, 0.78, i == 0 ? .glue : .face, soft: true) }
-        p.stand = 180
-        p.place = Place(at: V3(0, 0, h - glue), from: 0.8, to: 1, lift: 14, drop: 0.4)
-        return [tray("tray", w, d, h, t, 0.05, 0.6), p]
+        for i in stride(from: mid - 1, through: 0, by: -1) { x -= length(i); on = p.hang(on, strip(x, length(i)), on: (V2(x + length(i), -wide / 2), V2(x + length(i), wide / 2)), fold: turn(i + 1), a, b, i == 0 ? .glue : .face, soft: abs(turn(i + 1)) < 40) }
+        p.stand = stand
+        return p
     }
 }
