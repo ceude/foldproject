@@ -72,7 +72,8 @@ jobs:
           for X in ${{ inputs.locales }}; do
             L=${X%%:*}; ONLY=${X#$L}; ONLY=${ONLY#:}
             shot $L home; shot $L studio -screen studio -style gift; shot $L export -screen print -style tuck -owner YES
-            shot $L along -screen along -style mailer -step 3; shot $L shelf $([ $D = phone ] && echo "-tap gift -pace 0.4" || echo "-down 664")
+            shot $L along -screen along -style mailer -step 3; shot $L shelf $([ $D = phone ] && echo "-tap shape -pace 0.4" || echo "-down 664")
+            shot $L letters $([ $D = phone ] && echo "-tap letters -pace 0.4" || echo "-down 3500")
           done
           ONLY=; [ $D = phone ] && shot en-US purchase -screen offer -style mailer
           ls shots | wc -l

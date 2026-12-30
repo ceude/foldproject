@@ -99,16 +99,14 @@ public struct StyleInfo: Sendable {
 public enum Catalog {
     public static func info(_ id: StyleID) -> StyleInfo { all.first { $0.id == id }! }
 
-    private static let outline = [Step("cut", 0), Step("shape", 0.37), Step("teeth", 0.49), Step("discs", 0.71), Step("lid", 1)]
     private static let shaped = [Step("cut", 0), Step("strips", 0.27), Step("teeth", 0.37), Step("join", 0.54), Step("plates", 0.73), Step("lid", 1)]
-    private static let rolled = [Step("cut", 0), Step("roll", 0.37), Step("teeth", 0.49), Step("discs", 0.71), Step("lid", 1)]
     /// Letters and digits. Those with holes have a small wall for each of them.
     private static func signs(_ shelf: Shelf) -> [StyleInfo] {
         StyleID.allCases.filter { $0.sign != nil && $0.rawValue.hasPrefix(shelf == .letters ? "letter" : "digit") }.map { id in
             let holes = Drafter.glyphs[id.sign!]!.contains("|")
             return StyleInfo(id: id, free: false, shelf: shelf, start: BoxSpec(id, 0, 160, 45, lid: 20), dims: [(.d, "tall", 100...400), (.h, "deep", 15...120), (.lid, "lid", 10...100)],
                              bare: [Step("cut", 0), Step("strips", 0.24), Step(holes ? "teethin" : "teeth", 0.34), Step("join", 0.53)] + (holes ? [Step("holes", 0.77)] : []) + [Step("back", 1)],
-                             steps: [Step("cut", 0), Step("strips", 0.24), Step(holes ? "teethin" : "teeth", 0.32), Step("join", 0.47)] + (holes ? [Step("holes", 0.6)] : []) + [Step("plates", 0.75), Step("lid", 1)], show: 0.89,
+                             steps: [Step("cut", 0), Step("strips", 0.24), Step(holes ? "teethin" : "teeth", 0.32), Step("join", 0.47)] + (holes ? [Step("holes", 0.6)] : []) + [Step("plates", 0.75), Step("lid", 1)],
                              yaw: 12, tilt: 26, peek: 0.24, most: .eflute)
         }
     }
@@ -156,16 +154,16 @@ public enum Catalog {
                   steps: [Step("cut", 0), Step("roll", 0.37), Step("teeth", 0.49), Step("discs", 0.71), Step("lid", 1)], show: 0.87, peek: 0.22),
         StyleInfo(id: .heart, free: false, shelf: .shape, start: BoxSpec(.heart, 90, 0, 50, lid: 22),
                   dims: [(.w, "w", 45...250), (.h, "h", 12...200), (.lid, "lid", 10...150)],
-                  steps: [Step("cut", 0), Step("shape", 0.37), Step("teeth", 0.49), Step("discs", 0.71), Step("lid", 1)], show: 0.87, yaw: 18, tilt: 26, peek: 0.24, most: .eflute),
+                  steps: [Step("cut", 0), Step("shape", 0.37), Step("teeth", 0.49), Step("plates", 0.71), Step("lid", 1)], show: 0.87, yaw: 18, tilt: 26, peek: 0.24, most: .eflute),
         StyleInfo(id: .star, free: false, shelf: .shape, start: BoxSpec(.star, 130, 0, 45, lid: 22, count: 5),
                   dims: [(.w, "diameter", 70...300), (.h, "h", 12...200), (.lid, "lid", 10...150), (.count, "points", 5...8)],
-                  steps: [Step("cut", 0), Step("shape", 0.37), Step("teeth", 0.49), Step("discs", 0.71), Step("lid", 1)], show: 0.87, yaw: 12, tilt: 26, peek: 0.24, most: .eflute),
+                  steps: [Step("cut", 0), Step("shape", 0.37), Step("teeth", 0.49), Step("plates", 0.71), Step("lid", 1)], show: 0.87, yaw: 12, tilt: 26, peek: 0.24, most: .eflute),
         StyleInfo(id: .flower, free: false, shelf: .shape, start: BoxSpec(.flower, 110, 0, 50, lid: 22, count: 6),
                   dims: [(.w, "diameter", 60...250), (.h, "h", 12...200), (.lid, "lid", 10...150), (.count, "petals", 4...8)],
-                  steps: [Step("cut", 0), Step("shape", 0.37), Step("teeth", 0.49), Step("discs", 0.71), Step("lid", 1)], show: 0.87, yaw: 12, tilt: 26, peek: 0.24, most: .eflute),
+                  steps: [Step("cut", 0), Step("shape", 0.37), Step("teeth", 0.49), Step("plates", 0.71), Step("lid", 1)], show: 0.87, yaw: 12, tilt: 26, peek: 0.24, most: .eflute),
         StyleInfo(id: .oval, free: false, shelf: .shape, start: BoxSpec(.oval, 120, 80, 50, lid: 22),
                   dims: [(.w, "w", 40...300), (.d, "d", 30...250), (.h, "h", 12...200), (.lid, "lid", 10...150)],
-                  steps: [Step("cut", 0), Step("roll", 0.37), Step("teeth", 0.49), Step("discs", 0.71), Step("lid", 1)], show: 0.87, tilt: 26, peek: 0.24, most: .eflute),
+                  steps: [Step("cut", 0), Step("roll", 0.37), Step("teeth", 0.49), Step("plates", 0.71), Step("lid", 1)], show: 0.87, tilt: 26, peek: 0.24, most: .eflute),
         StyleInfo(id: .gem, free: false, shelf: .shape, start: BoxSpec(.gem, 42, 0, 45, lid: 45, count: 6),
                   dims: [(.w, "edge", 25...150), (.h, "upper", 15...200), (.lid, "lower", 20...200), (.count, "sides", 4...8)],
                   steps: [Step("cut", 0), Step("lowerhalf", 0.44), Step("gemclose", 1)], show: 0.9, yaw: 195, peek: 0.4, most: .eflute),

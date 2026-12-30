@@ -5,7 +5,7 @@ SUBTITLE
 Her ölçüde yazdır, SVG kes
 
 KEYWORDS
-hediye,karton,ambalaj,kalıp,kutusu,yapımı,tasarım,zarf,kağıt,el işi,lazer,dxf,katlama,kargo,şablonu
+hediye,karton,ambalaj,kalıp,kutusu,yapımı,tasarım,zarf,harf,el işi,lazer,dxf,katlama,kargo,şablonu
 
 PROMOTIONAL TEXT
 İçine ne koyacağını seç. Kutuyu 3B gör. Tam oturan şablonu bas.
@@ -15,13 +15,16 @@ Hediye kutusu, kargo kutusu ve ambalaj, tam istediğin ölçüde: Foldsmith kutu
 
 İçine ne koyacağını seç ya da genişlik, derinlik ve yüksekliği kendin ayarla. Kutuyu çevir, yaklaş, nasıl katlandığını izle. Sonra şablonu evde yazdır ya da kesim makinene gönder.
 
-58 KUTU
-Hediyelik: hediye kutusu, çekmeceli kutu, hediye çantası, kapaklı kutu, kitap kutu, altıgen kutu, yuvarlak kutu, kalp kutu, yıldız kutu, çiçek kutu, oval kutu, yapraklı kutu, yastık kutu, boyunlu kutu, hazine sandığı, elmas kutu, kesik köşeli kutu, tabut kutu, üçgen kutu
-Sattığın ürünler için: kargo kutusu, karton kutu, tepsi, kılıf, askılı kutu, koli, kitap ambalajı, tezgâh standı, yapıştırmasız tepsi, alttan almalı kutu, prizma kutu, kitap kılıfı
-Yiyecekler için: paket servis kutusu, pasta kutusu, patlamış mısır kabı, bardak, patates kutusu, burger kutusu, süt kutusu, saplı kutu, pasta dilimi, sandviç kutusu
-Kutlamalar için: sürpriz kutu, ev kutu, fener, sepet, şeker kutu, piramit, külah, kart kutusu
-Mektup için: zarf, sivri kapaklı zarf, mini zarf, kibrit karnesi, cepli dosya
-Ev için: kutu bölmesi, delikli yuva, dergilik, derin çerçeve
+123 ŞABLON
+Hediyelik: hediye kutusu, çekmeceli kutu, hediye çantası, kapaklı kutu, kitap kutu, yapraklı kutu, yastık kutu, boyunlu kutu, hazine sandığı, çekmece kulesi
+Şekilli kutular: altıgen kutu, yuvarlak kutu, kalp kutu, yıldız kutu, çiçek kutu, oval kutu, elmas kutu, kesik köşeli kutu, tabut kutu, üçgen kutu, ay kutu, yumurta kutu, bulut kutu, kemik kutu, ayıcık kutu, tavşan kutu, kelebek kutu, kemer kutu, çam kutu, haç kutu, balkabağı kutu, hayalet kutu, burgu kutu, on iki yüzlü top
+Sattığın ürünler için: kargo kutusu, karton kutu, tepsi, kılıf, askılı kutu, koli, kitap ambalajı, tezgâh standı, yapıştırmasız tepsi, alttan almalı kutu, prizma kutu, kitap kılıfı, basamaklı stant
+Yiyecekler için: paket servis kutusu, pasta kutusu, patlamış mısır kabı, bardak, patates kutusu, burger kutusu, süt kutusu, saplı kutu, pasta dilimi, sandviç kutusu, kâse, cupcake sargısı
+Kutlamalar için: sürpriz kutu, ev kutu, fener, sepet, şeker kutu, piramit, külah, kart kutusu, el çantası kutu, kale, taç, kalem biçimli kutu, üstten açılır kutu, ayaklı çam
+Mektup için: zarf, sivri kapaklı zarf, mini zarf, kibrit karnesi, cepli dosya, masa kartı
+Ev için: kutu bölmesi, delikli yuva, dergilik, derin çerçeve, mendil kutusu, kulplu kasa, masa düzenleyici, ufak eşya tepsisi
+Harfler: A'dan Z'ye, kapaklı ya da açık kutu olarak
+Sayılar: 0'dan 9'a, kapaklı ya da açık kutu olarak
 
 NELER VAR
 • İç ölçü: yazdığın ölçü içine sığar
@@ -35,11 +38,11 @@ NELER VAR
 Hediye kutusu, karton kutu, zarf ve tepsi her ölçüde ücretsiz yazdırılır. Tek ödeme bütün kutuları, SVG ve DXF'yi açar. Abonelik yok, hesap yok, internetsiz çalışır. Yaptığın kutuları satabilirsin.
 
 WHAT'S NEW
-17 yerine 58 kutu. Yeniler: kalp, yıldız, çiçek ve oval kutu, hazine sandığı, paket servis kutusu, pasta kutusu, burger kutusu, bardak, süt kutusu, fener, sepet, tezgâh standı, derin çerçeve ve daha pek çoğu.
+58 yerine 123 şablon.
 
-• Bütün kutular altı grupta. Bir gruba dokun, içindekilerin hepsini gör
-• Daha çok hazır ölçü: ayakkabı, küpe, plak, poşet çay, fotoğraf çerçevesi
-• Her kutu, düzgün katlandığı malzemeleri gösterir
-• Düzeltildi: Çok dar ya da çok derin ölçülerde piramidin kurdele delikleri ve hediye çantasının yan katları kenardan taşabiliyor, pencere parmak oyuğuna girebiliyordu. Böyle bir şablonu lütfen yeniden yazdır
+• 29 yeni kutu: ay, bulut, ayıcık, tavşan, kelebek, balkabağı, kale, taç, el çantası, çekmece kulesi, masa düzenleyici, mendil kutusu, cupcake sargısı ve daha fazlası
+• A'dan Z'ye harfler ve 0'dan 9'a sayılar kutu olarak, kapaklı ya da açık
+• Şekilli kutuların artık kendi grubu var
+• Düzeltildi: Kutu bölmesi seçtiğin rengi ve deseni artık iki yüzüne de alıyor
 
-Tam sürümü daha önce açtıysan yeni kutuların hepsi ek ücret olmadan senin.
+Tam sürümü daha önce açtıysan yeni şablonların hepsi ek ücret olmadan senin.

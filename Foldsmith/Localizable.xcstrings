@@ -7810,43 +7810,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ weitere Boxen zum Drucken, von rund bis Versandkarton"
+            "value" : "%@ weitere Vorlagen zum Drucken: Boxen, Buchstaben und Zahlen"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ more boxes to print, from round boxes to shipping boxes"
+            "value" : "%@ more templates to print: boxes, letters and numbers"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ cajas más para imprimir, de la redonda a la de envío"
+            "value" : "%@ modelos más para imprimir: cajas, letras y números"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ boîtes de plus à imprimer, de la ronde à la postale"
+            "value" : "%@ modèles de plus à imprimer : boîtes, lettres et chiffres"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "丸い箱から発送用まで、さらに%@種類を印刷"
+            "value" : "さらに%@種類を印刷：箱、アルファベット、数字"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "원형부터 택배용까지 상자 %@종 추가 인쇄"
+            "value" : "도안 %@종 추가 인쇄: 상자, 알파벳, 숫자"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Yuvarlak kutudan kargo kutusuna, yazdırabileceğin %@ kutu daha"
+            "value" : "Yazdırabileceğin %@ şablon daha: kutular, harfler ve sayılar"
           }
         }
       }

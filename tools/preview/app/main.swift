@@ -36,11 +36,17 @@ let words = try! JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURL
     s.scroll = 1400; s.take(pre + "home3", HomeView())
     s.scroll = 2150; s.take(pre + "home4", HomeView())
     s.scroll = 2850; s.take(pre + "home5", HomeView())
+    for (n, k, y) in [("home-shape", "shelf.shape", 1150.0), ("home-letters", "shelf.letters", 1850), ("home-letters2", "shelf.letters", 2400), ("home-numbers", "shelf.numbers", 3700)] {
+        s.scroll = y; s.take(pre + n, HomeView(), press: [loc(k)])
+    }
     // a shelf opened
     s.scroll = 626; s.take(pre + "home-open", HomeView(), press: [loc("shelf.gift")]); s.scroll = 1300; s.take(pre + "home-open2", HomeView(), press: [loc("shelf.gift")]); s.scroll = 0
     s.take(pre + "studio", HomeView(), press: [loc("style.gift")])
     s.take(pre + "studio-round", HomeView(), press: [loc("shelf.gift"), loc("style.round"), loc("tab.look")])
     s.take(pre + "studio-flat", HomeView(), press: [loc("style.mailer"), loc("tab.stock"), loc("studio.flat")])
+    var open = Catalog.fresh(.letterA); open.spec.lid = 0
+    s.take(pre + "letter", StudioView(Catalog.fresh(.letterA)), press: [loc("dim.lid")]); s.take(pre + "letter-open", StudioView(open))
+    s.take(pre + "divider", StudioView(Project(spec: Catalog.info(.divider).start, art: Art(.rose, .dots, .white))), press: [loc("tab.look")])
     s.take(pre + "studio-net", HomeView(), press: [loc("style.gift"), loc("studio.flat")])
     s.take(pre + "studio-unfold", HomeView(), press: [loc("style.mailer"), loc("studio.unfold")])
     s.take(pre + "cut-locked", HomeView(), press: [loc("style.mailer"), loc("studio.export"), loc("export.cut")])
@@ -69,9 +75,9 @@ let words = try! JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURL
     if lang == "en" {
         s.library.unit = .inch; s.take("inch", HomeView(), press: [loc("style.gift")]); s.take("counts", HomeView(), press: [loc("style.divider"), loc("dim.cols")]); s.library.unit = .mm
         // the picture of all the boxes in the App Store, as appstore.yml takes it
-        s.library.boxes = []; s.phone = .max; s.scroll = 604; s.take("max-shelf", HomeView(), press: [loc("shelf.gift")]); s.phone = .pad; s.scroll = 664; s.take("pad-shelf", HomeView()); s.scroll = 0
+        s.library.boxes = []; s.phone = .max; s.scroll = 775; s.take("max-shelf", HomeView(), press: [loc("shelf.shape")]); s.scroll = 1920; s.take("max-letters", HomeView(), press: [loc("shelf.letters")]); s.phone = .pad; s.scroll = 664; s.take("pad-shelf", HomeView()); s.scroll = 3500; s.take("pad-letters2", HomeView()); s.scroll = 0
         s.phone = .se; s.take("se-home", HomeView()); s.take("se-studio", HomeView(), press: [loc("style.gift")]); s.take("se-along", HomeView(), press: [loc("style.tuck"), loc("along.title"), loc("along.next"), loc("along.next")]); s.take("se-print", HomeView(), press: [loc("style.gift"), loc("studio.export")]); s.shop.unlocked = false; s.take("se-pay", HomeView(), press: [loc("style.mailer"), loc("studio.export"), loc("export.unlock")]); s.shop.unlocked = true
-        s.phone = .pad; s.take("pad-home", HomeView()); s.scroll = 900; s.take("pad-home2", HomeView()); s.scroll = 1900; s.take("pad-home3", HomeView()); s.scroll = 0; s.take("pad-studio", HomeView(), press: [loc("style.hex"), loc("tab.look")]); s.take("pad-print", HomeView(), press: [loc("style.gift"), loc("studio.export")])
+        s.phone = .pad; s.take("pad-home", HomeView()); s.scroll = 900; s.take("pad-home2", HomeView()); s.scroll = 1900; s.take("pad-home3", HomeView()); s.scroll = 2300; s.take("pad-letters", HomeView(), press: [loc("shelf.letters")]); s.scroll = 700; s.take("pad-shapes", HomeView(), press: [loc("shelf.shape")]); s.phone = .se; s.scroll = 1850; s.take("se-letters", HomeView(), press: [loc("shelf.letters")]); s.phone = .pad; s.scroll = 0; s.take("pad-studio", HomeView(), press: [loc("style.hex"), loc("tab.look")]); s.take("pad-print", HomeView(), press: [loc("style.gift"), loc("studio.export")])
     }
 }
 /// For the film: the page of the gift box while its three sizes are typed in, picture by picture (tools/reel.py).
@@ -110,8 +116,18 @@ let words = try! JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURL
         s.take("all-\(lang)-\(b)-steps", StudioView(Catalog.fresh(StyleID(rawValue: b)!)), press: [loc("along.title")] + [String](repeating: loc("along.next"), count: n))
     }
 }
+/// Every page of the instructions of every box, one after the other, as somebody sees them who folds along: preview … walk:tr or walk:tr:gift,bag
+@MainActor func walk(_ what: String) {
+    let part = what.split(separator: ":").map(String.init), lang = part[0], only = part.count > 1 ? part[1].split(separator: ",").map(String.init) : []
+    Words.all = words.mapValues { $0[lang] ?? "?" }
+    for k in ["boxes", "unit", "sheet"] { UserDefaults.standard.removeObject(forKey: k) }
+    let s = Shot(); s.library.unit = .mm; s.library.sheet = .a4; s.shop.unlocked = true
+    for i in Catalog.all where only.isEmpty || only.contains(i.id.rawValue) { for n in i.steps(i.start).indices {
+        s.take("walk-\(i.id.rawValue)-\(n)", FoldAlongView(bench: Bench(Catalog.fresh(i.id)), step: n))
+    } }
+}
 MainActor.assumeIsolated {
     Type.folder = a[1]; Type.symbols = a[2]; Image.names = _names
-    if langs == ["typing"] { typing(54) } else if langs == ["story"] { story() } else if a.count > 5, a[5].hasPrefix("all:") { everyBox(String(a[5].dropFirst(4))) } else { for l in langs { shots(l) } }
+    if langs == ["typing"] { typing(54) } else if langs == ["story"] { story() } else if a.count > 5, a[5].hasPrefix("walk:") { walk(String(a[5].dropFirst(5))) } else if a.count > 5, a[5].hasPrefix("all:") { everyBox(String(a[5].dropFirst(4))) } else { for l in langs { shots(l) } }
     if !Words.missing.isEmpty { print("no words for: \(Words.missing.sorted())") }
 }

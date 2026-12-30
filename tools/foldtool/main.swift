@@ -244,6 +244,21 @@ case "pages":
         try! Files.pdf(Printer.plan(p, large), title: "\(i.id)").write(to: URL(fileURLWithPath: name + "-a1.pdf"))
         try! Files.svg(p).write(toFile: name + ".svg", atomically: false, encoding: .utf8)
     }
+case "prints":
+    // for tools/hands.py: every box in its first, its smallest, its largest and one more size, as the printer gives it, and the cutting file to compare
+    var jobs: [(StyleInfo, String, BoxSpec)] = []
+    for i in Catalog.all {
+        let all = Bench.sizes(i).map { ($0, Rig(Drafter.build($0)).pieces.reduce(0.0) { $0 + $1.bounds.w * $1.bounds.h }) }.sorted { $0.1 < $1.1 }.map(\.0)
+        jobs += [(i, "start", i.start), (i, "small", all[0]), (i, "large", all[all.count - 1]), (i, "middle", all[all.count / 2])]
+        if !i.bare.isEmpty { var open = i.start; open.lid = 0; jobs.append((i, "open", open)) }
+    }
+    DispatchQueue.concurrentPerform(iterations: jobs.count) { n in
+        let (i, k, spec) = jobs[n], p = Drafter.build(spec), name = "\(dir)/\(i.id.rawValue)-\(k)"
+        var a4 = PageOptions(), letter = PageOptions(); a4.sheet = .a4; letter.sheet = .letter; letter.outside = true
+        try! Files.pdf(Printer.plan(p, a4), title: "\(i.id)").write(to: URL(fileURLWithPath: name + "-inside.pdf"))
+        try! Files.pdf(Printer.plan(p, letter), title: "\(i.id)").write(to: URL(fileURLWithPath: name + "-outside.pdf"))
+        try! Files.svg(p).write(toFile: name + ".svg", atomically: false, encoding: .utf8)
+    }
 case "speed":
     func ms(_ n: Int, _ f: (Int) -> Void) -> Double { let t = Date(); for i in 0..<n { f(i) }; return Date().timeIntervalSince(t) / Double(n) * 1000 }
     _ = Photo([prop(.gift, 1)], w: 50, h: 50).take()

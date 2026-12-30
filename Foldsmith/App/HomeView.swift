@@ -319,6 +319,11 @@ struct ShelfView: View {
         let lines: Int = (left + most - 1) / most
         return (0..<lines).map { (i: Int) -> Int in left / lines + (i < left % lines ? 1 : 0) }
     }
+    /// Letters and numbers stand in their order in even rows, and so close together that they need no names.
+    private var signs: Bool { shelf == .letters || shelf == .numbers }
+    private var abreast: Int { shelf == .numbers ? 5 : width > 900 ? 9 : Self.wide(width) ? 7 : 4 }
+    private func beside(_ n: Int) -> Int { signs ? 0 : Self.beside(n, width) }
+    private func rows(_ n: Int) -> [Int] { signs ? stride(from: 0, to: n, by: abreast).map { min(abreast, n - $0) } : Self.rows(n, width) }
     /// How much is left of a closed sheet. The tab of the next one takes the lower part; nothing lies on the last.
     private var peek: CGFloat { (shelf == Shelf.allCases.last ? 18 : Card.tab) + (Self.wide(width) ? 174 : 120) }
     /// Where a box stands in the window: half of them at the back, the others in the gaps in front.
@@ -327,7 +332,7 @@ struct ShelfView: View {
     private func spot(_ i: StyleID) -> Spot? {
         let all: [StyleID] = Self.boxes(shelf), n: Int = min(Self.most(width), all.count)
         guard !open, let k = all.firstIndex(of: i), k < n else { return nil }
-        return Self.spot(k, (0..<n).map { seat($0, all.count) }, width, mirrored)
+        return Self.spot(k, (0..<n).map { signs ? Seat(k: $0, row: $0 % 2, x: CGFloat($0)) : seat($0, all.count) }, width, mirrored && !signs)
     }
     /// So many can be seen in the window.
     static func most(_ w: CGFloat) -> Int { wide(w) ? 10 : 6 }
@@ -343,14 +348,14 @@ struct ShelfView: View {
     /// The place of a box on the open sheet: its row, and how far to the right. Of two in one column the lower one counts as further out.
     struct Seat { var k: Int, row: Int, x: CGFloat }
     private func seat(_ k: Int, _ n: Int) -> Seat {
-        let side: Int = Self.beside(n, width), s = split(side)
+        let side: Int = beside(n), s = split(side)
         if side > 0, k == 0 { return Seat(k: k, row: 0, x: mirrored ? width - s.big / 2 : s.big / 2) }
         if k <= side, side > 0 {
             let r: Int = (k - 1) / s.columns, c: Int = (k - 1) % s.columns, x: CGFloat = (mirrored ? 0 : s.big) + s.cell * (CGFloat(c) + 0.5)
             return Seat(k: k, row: r, x: x + (mirrored ? -1 : 1) * CGFloat(r))
         }
         var r = 0, i: Int = k - (side > 0 ? side + 1 : 0)
-        let rows: [Int] = Self.rows(n, width)
+        let rows: [Int] = rows(n)
         while r < rows.count - 1, i >= rows[r] { i -= rows[r]; r += 1 }
         return Seat(k: k, row: 2 + r, x: cell(rows, r) * (CGFloat(i) + 0.5))
     }
@@ -359,10 +364,10 @@ struct ShelfView: View {
         let columns: Int = max(1, (others + 1) / 2), big: CGFloat = width * (columns == 1 ? 0.57 : 0.34)
         return (columns, big, (width - big) / CGFloat(columns))
     }
-    private func cell(_ rows: [Int], _ r: Int) -> CGFloat { width / CGFloat(Self.wide(width) ? max(5, rows[0]) : rows[r]) }
+    private func cell(_ rows: [Int], _ r: Int) -> CGFloat { width / CGFloat(signs ? abreast : Self.wide(width) ? max(5, rows[0]) : rows[r]) }
 
     var body: some View {
-        let all: [StyleID] = Self.boxes(shelf), side: Int = Self.beside(all.count, width), rows: [Int] = Self.rows(all.count, width)
+        let all: [StyleID] = Self.boxes(shelf), side: Int = beside(all.count), rows: [Int] = rows(all.count)
         let from: Int = side > 0 ? side + 1 : 0
         VStack(spacing: 0) {
             Drape(open: open, peek: peek) {
@@ -397,8 +402,8 @@ struct ShelfView: View {
     }
     private func row(_ all: [StyleID], _ rows: [Int], _ r: Int, _ start: Int) -> some View {
         let from: Int = start + rows[..<r].reduce(0, +), these: [StyleID] = Array(all[from..<(from + rows[r])])
-        let wide = Self.wide(width), cell: CGFloat = cell(rows, r), two = rows[r] == 2 && !wide
-        let room = CGSize(width: min(cell * 0.78, 190), height: two ? 128 : 100), tall: CGFloat = Self.tallest(these, room)
+        let wide = Self.wide(width), cell: CGFloat = cell(rows, r), two = rows[r] == 2 && !wide && !signs
+        let room = CGSize(width: min(cell * 0.78, 190), height: two ? 128 : 100), tall: CGFloat = signs ? Self.lowest(all, room) : Self.tallest(these, room)
         return HStack(alignment: .top, spacing: 0) {
             ForEach(these, id: \.self) { i in box(i, CGSize(width: room.width, height: tall), two ? .middle : .small, cell, side: i == these.first) }
         }
@@ -408,6 +413,10 @@ struct ShelfView: View {
         Button { pick(i) } label: { ShelfBox(style: i, room: room, size: size, side: side, named: open, spot: spot(i)) }.buttonStyle(Press()).frame(width: cell)
             // as high as it needs to be: a name is never made smaller to save a line
             .fixedSize(horizontal: false, vertical: true)
+    }
+    /// How high all of them can be alike.
+    private static func lowest(_ all: [StyleID], _ room: CGSize) -> CGFloat {
+        all.map { (i: StyleID) -> CGFloat in let p = Plate.of(i.rawValue); return p.high * room.width / p.wide }.min() ?? room.height
     }
     private static func tallest(_ these: [StyleID], _ room: CGSize) -> CGFloat {
         these.map { (i: StyleID) -> CGFloat in let p = Plate.of(i.rawValue); return p.high * p.fit(room) }.max() ?? room.height
@@ -432,14 +441,14 @@ struct ShelfBox: View {
         VStack(alignment: .leading, spacing: 0) {
             picture.frame(maxWidth: .infinity).padding(.top, size == .large ? 26 : 22)
             VStack(alignment: .leading, spacing: 1) {
-                Text(style.short).font(.funnel(name, size == .small ? .subheadline : .headline)).lineLimit(size == .small ? 2 : 1).minimumScaleFactor(0.7).multilineTextAlignment(.leading)
+                if style.sign == nil { Text(style.title).font(.funnel(name, size == .small ? .subheadline : .headline)).lineLimit(size == .small ? 2 : 1).minimumScaleFactor(0.7).multilineTextAlignment(.leading) }
                 if free { Text(loc("home.free")).font(.subheadline.weight(.medium)).opacity(0.82) }
             }
             .padding(.leading, left).padding(.trailing, 6).padding(.top, size == .large ? 18 : 12).padding(.bottom, 6)
             .opacity(named ? 1 : 0).animation(named ? .easeOut(duration: 0.22).delay(0.24) : .easeOut(duration: 0.1), value: named)
         }
         .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .combine).accessibilityLabel(free ? style.title + ", " + loc("home.free") : style.title)
         .accessibilityHint(shop.can(style) ? "" : loc("home.locked"))
     }
 }
@@ -448,7 +457,8 @@ extension ShelfBox {
     private var picture: some View {
         let p = Plate.of(style.rawValue), k: CGFloat = p.fit(room), to: ShelfView.Spot? = spot
         let less: CGFloat = to.map { min($0.room.width / (p.wide * k), $0.room.height / (p.high * k)) } ?? 1
-        return PlateView(name: style.rawValue).frame(width: room.width, height: room.height)
+        // the rows of signs are low: without this the next ones would look out beside the tab that lies on them
+        return PlateView(name: style.rawValue).frame(width: room.width, height: room.height).opacity(style.sign == nil || named || to != nil ? 1 : 0)
             .visualEffect { c, g in
                 let f: CGRect = g.frame(in: .named(ShelfView.window)), by: CGFloat = to.map { $0.x - f.midX } ?? 0, up: CGFloat = to.map { $0.foot - f.maxY } ?? 0
                 return c.scaleEffect(less, anchor: .bottom).offset(x: by, y: up)

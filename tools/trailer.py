@@ -13,13 +13,13 @@ CARD, INK = (234, 180, 168), (13, 48, 42)
 # where the parts begin, and how far into a recording the last two start
 SIZE, PRINT, CUT, FOLD, LOOK, HOME, OPEN, END = 2.5, 7.5, 8.75, 10, 15, 17.5, 21.25, 26.25
 WORDS = {  # hook, size, print, cut, fold, look, home, end, note
-    "en-US": ["Box too big?", "Set your\nown size.", "Print it.", "Or cut it.", "Then fold.", "In your\ncolors.", "58 boxes.\nAny size.", "Boxes that fit.", "Most boxes, SVG and DXF need the\nfull version (in-app purchase)."],
-    "de-DE": ["Box zu groß?", "Stell deine\nMaße ein.", "Drucken.", "Oder plotten.", "Dann falten.", "In deinen\nFarben.", "58 Boxen.\nJede Größe.", "Boxen, die passen.", "Die meisten Boxen, SVG und DXF gibt es\nin der Vollversion (In-App-Kauf)."],
-    "fr-FR": ["Boîte trop\ngrande ?", "Réglez vos\ndimensions.", "Imprimez.", "Ou découpez.", "Puis pliez.", "À vos\ncouleurs.", "58 modèles.\nToute taille.", "La boîte qui va.", "La plupart des boîtes, SVG et DXF : version\ncomplète (achat intégré)."],
-    "es-ES": ["¿Caja muy\ngrande?", "Ajusta tus\nmedidas.", "Imprime.", "O corta.", "Y pliega.", "Con tus\ncolores.", "58 modelos.\nA tu medida.", "Cajas a medida.", "La mayoría de las cajas, SVG y DXF: versión\ncompleta (compra dentro de la app)."],
-    "tr": ["Kutu büyük mü\ngeldi?", "Kendi\nölçünü gir.", "Yazdır.", "Ya da kestir.", "Sonra katla.", "Kendi\nrenklerinle.", "58 kutu.\nHer ölçüde.", "Tam oturan kutular.", "Kutuların çoğu, SVG ve DXF tam sürümde\n(uygulama içi satın alma)."],
-    "ja": ["箱、大きすぎ\nませんか？", "サイズは\n思いのまま。", "印刷でも、", "カットでも。", "あとは折るだけ。", "色も柄も\n選べる。", "58種類の箱。\nサイズは自由。", "ぴったりの箱を。", "多くの箱とSVG・DXFはフルバージョン\n（App内課金）で使えます。"],
-    "ko": ["상자가 너무\n크지 않나요?", "원하는 크기로\n맞추세요.", "인쇄해도,", "재단해도.", "이제 접기만.", "색과 무늬도\n고르세요.", "상자 58종.\n크기는 자유.", "딱 맞는 상자.", "대부분의 상자와 SVG·DXF는 정식 버전\n(앱 내 구입)에서 쓸 수 있어요."],
+    "en-US": ["Box too big?", "Set your\nown size.", "Print it.", "Or cut it.", "Then fold.", "In your\ncolors.", "123 templates.\nAny size.", "Boxes that fit.", "Most boxes, SVG and DXF need the\nfull version (in-app purchase)."],
+    "de-DE": ["Box zu groß?", "Stell deine\nMaße ein.", "Drucken.", "Oder plotten.", "Dann falten.", "In deinen\nFarben.", "123 Vorlagen.\nJede Größe.", "Boxen, die passen.", "Die meisten Boxen, SVG und DXF gibt es\nin der Vollversion (In-App-Kauf)."],
+    "fr-FR": ["Boîte trop\ngrande ?", "Réglez vos\ndimensions.", "Imprimez.", "Ou découpez.", "Puis pliez.", "À vos\ncouleurs.", "123 modèles.\nToute taille.", "La boîte qui va.", "La plupart des boîtes, SVG et DXF : version\ncomplète (achat intégré)."],
+    "es-ES": ["¿Caja muy\ngrande?", "Ajusta tus\nmedidas.", "Imprime.", "O corta.", "Y pliega.", "Con tus\ncolores.", "123 modelos.\nA tu medida.", "Cajas a medida.", "La mayoría de las cajas, SVG y DXF: versión\ncompleta (compra dentro de la app)."],
+    "tr": ["Kutu büyük mü\ngeldi?", "Kendi\nölçünü gir.", "Yazdır.", "Ya da kestir.", "Sonra katla.", "Kendi\nrenklerinle.", "123 şablon.\nHer ölçüde.", "Tam oturan kutular.", "Kutuların çoğu, SVG ve DXF tam sürümde\n(uygulama içi satın alma)."],
+    "ja": ["箱、大きすぎ\nませんか？", "サイズは\n思いのまま。", "印刷でも、", "カットでも。", "あとは折るだけ。", "色も柄も\n選べる。", "型紙は123種類。\nサイズは自由。", "ぴったりの箱を。", "多くの箱とSVG・DXFはフルバージョン\n（App内課金）で使えます。"],
+    "ko": ["상자가 너무\n크지 않나요?", "원하는 크기로\n맞추세요.", "인쇄해도,", "재단해도.", "이제 접기만.", "색과 무늬도\n고르세요.", "도안 123종.\n크기는 자유.", "딱 맞는 상자.", "대부분의 상자와 SVG·DXF는 정식 버전\n(앱 내 구입)에서 쓸 수 있어요."],
 }
 src, locale, out = sys.argv[1:4]; TEXT = WORDS[locale]
 def face(size, heavy=True):

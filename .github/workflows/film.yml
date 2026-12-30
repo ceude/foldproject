@@ -43,7 +43,7 @@ jobs:
           }
           for L in ${{ matrix.group }}; do for P in ${{ inputs.parts }}; do case $P in
             studio) part $L studio 420 'film done';;
-            home) part $L home 40 'tap food' -opened YES -tap gift,food -pace 1.875;;
+            home) part $L home 40 'tap letters' -opened YES -tap gift,letters -pace 1.875;;
             open) part $L open 40 'film over' -opened NO;;
           esac; done; done
           # in small pieces: a large push is cut off

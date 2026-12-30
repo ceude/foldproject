@@ -5,7 +5,7 @@ SUBTITLE
 Any size, print or cut SVG
 
 KEYWORDS
-packaging,dieline,papercraft,gift,maker,pattern,envelope,cardboard,dxf,mailer,carton,files,folding
+packaging,dieline,papercraft,gift,maker,pattern,envelope,cardboard,dxf,mailer,carton,letter,folding
 
 PROMOTIONAL TEXT
 Say what goes in. See the box fold in 3D. Print a template that fits.
@@ -15,13 +15,16 @@ Gift boxes, shipping boxes and packaging in exactly the size you need: Foldsmith
 
 Choose what goes in, or set width, depth and height yourself. Turn the box, zoom in and watch it fold. Then print the template at home or send it to your cutting machine.
 
-58 BOXES
-For gifts: gift box, drawer box, gift bag, hinged box, book box, hexagon box, round box, heart box, star box, flower box, oval box, petal box, pillow box, shoulder box, treasure chest, gem, cut-corner box, coffin box, triangle box
-For things you sell: shipping box, folding carton, tray, sleeve, hanging box, parcel box, book wrap, counter display, no-glue tray, dispenser, prism box, slipcase
-For food: takeout box, cake box, popcorn cup, cup, fries box, burger box, milk carton, box with handle, cake slice, sandwich box
-For parties: explosion box, house, lantern, basket, candy box, pyramid, cone, card box
-For letters: envelope, pointed envelope, small packet, matchbook, folder with pockets
-For your home: box dividers, insert with holes, magazine file, shadow box
+123 TEMPLATES
+For gifts: gift box, drawer box, gift bag, hinged box, book box, petal box, pillow box, shoulder box, treasure chest, chest of drawers
+In a shape: hexagon box, round box, heart box, star box, flower box, oval box, gem, cut-corner box, coffin box, triangle box, moon box, egg-shaped box, cloud box, bone box, bear box, bunny box, butterfly box, arch box, fir tree box, cross box, pumpkin box, ghost box, twisted box, twelve-sided ball
+For things you sell: shipping box, folding carton, tray, sleeve, hanging box, parcel box, book wrap, counter display, no-glue tray, dispenser, prism box, slipcase, display steps
+For food: takeout box, cake box, popcorn cup, cup, fries box, burger box, milk carton, box with handle, cake slice, sandwich box, bowl, cupcake wrapper
+For parties: explosion box, house, lantern, basket, candy box, pyramid, cone, card box, purse box, castle, crown, pencil-shaped box, flip-top box, standing tree
+For mail: envelope, pointed envelope, small packet, matchbook, folder with pockets, table tent
+For your home: box dividers, insert with holes, magazine file, shadow box, tissue box, crate with handles, desk organizer, catchall tray
+Letters: A to Z, as boxes with a lid or open
+Numbers: 0 to 9, as boxes with a lid or open
 
 WHAT YOU GET
 • Inside measurements: what you type is what fits
@@ -35,11 +38,11 @@ WHAT YOU GET
 The gift box, folding carton, envelope and tray are free to print in any size. One payment unlocks all boxes, SVG and DXF. No subscription, no account, works offline. You may sell the boxes you make.
 
 WHAT'S NEW
-58 boxes instead of 17. New are the heart, star, flower and oval box, the treasure chest, the takeout box, cake box, burger box, cup and milk carton, the lantern, the basket, the counter display, the shadow box and many more.
+123 templates instead of 58.
 
-• All boxes stand in six groups. Tap a group to see everything in it
-• More ready-made sizes: shoes, earrings, records, tea bags, photo frame
-• Each box offers the materials it folds well from
-• Fixed: in very narrow or very deep sizes, the holes for the ribbon of the pyramid and the side creases of the gift bag could reach past the edge, and a window could run into the thumb notch. Please print such a template again
+• 29 new boxes: moon, cloud, bear, bunny, butterfly, pumpkin, castle, crown, purse, chest of drawers, desk organizer, tissue box, cupcake wrapper and more
+• The letters A to Z and the numbers 0 to 9 as boxes, with a lid or open
+• Boxes in a shape have a group of their own
+• Fixed: box dividers now take the color and pattern you choose, on both sides
 
-Full version already unlocked? Then all new boxes are yours at no extra cost.
+Full version already unlocked? Then all new templates are yours at no extra cost.

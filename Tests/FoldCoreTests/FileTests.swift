@@ -55,6 +55,22 @@ final class FileTests: XCTestCase {
         } } }
     }
 
+    /// Nobody prints an empty page, and nobody misses one: the middle of a large wall has no line, but the wall would have a hole without it.
+    func testNoPageTooManyOrMissing() {
+        for glue in [false, true] {
+            var wall = Piece("wall"); let r = wall.root([V2(0, 0), V2(900, 0), V2(900, 900), V2(0, 900)])
+            if glue { wall.add(r, side: 0, [V2(0, 0), V2(900, 0), V2(890, 12), V2(10, 12)], fold: 90, 0, 1, .glue) }
+            let p = Printer.plan([wall], PageOptions()), g = p.grid[0]
+            XCTAssertGreaterThan(g.cols * g.rows, 15); XCTAssertEqual(p.pages.count, g.cols * g.rows, "a hole in the wall")
+            // two strips at a right angle leave the pages between them empty
+            var angle = Piece("angle"); let a = angle.root([V2(0, 0), V2(100, 0), V2(100, 100), V2(0, 100)])
+            angle.add(a, side: 1, [V2(0, 0), V2(100, 0), V2(100, 800), V2(0, 800)], fold: 90, 0, 1); angle.add(a, side: 2, [V2(0, 0), V2(100, 0), V2(100, 800), V2(0, 800)], fold: 90, 0, 1)
+            if glue { angle.add(a, side: 0, [V2(0, 0), V2(100, 0), V2(90, 12), V2(10, 12)], fold: 90, 0, 1, .glue) }
+            let q = Printer.plan([angle], PageOptions()), n = q.grid[0]
+            XCTAssertLessThan(q.pages.count, n.cols + n.rows + 2, "an empty page")
+        }
+    }
+
     func testMeasuresInFiles() {
         let p = Drafter.build(BoxSpec(.tray, 100, 60, 20)), b = p[0].bounds
         XCTAssertEqual(b.w, 100.9 + 2 * 20.15, accuracy: 0.01)

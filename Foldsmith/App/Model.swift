@@ -118,6 +118,4 @@ extension StyleID {
         guard let c = sign else { return loc("style." + rawValue) }
         return loc(c.isNumber ? "name.digit" : "name.letter", String(c))
     }
-    /// On the shelf of letters and the shelf of numbers the sign says it all.
-    var short: String { sign.map(String.init) ?? title }
 }

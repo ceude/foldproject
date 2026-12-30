@@ -5,7 +5,7 @@ SUBTITLE
 Plantillas para imprimir y SVG
 
 KEYWORDS
-moldes,regalo,papel,carton,embalaje,empaque,sobre,manualidades,caja,plantilla,patron,troquel,dxf
+moldes,regalo,letras,carton,embalaje,empaque,sobre,manualidades,caja,plantilla,patron,troquel,dxf
 
 PROMOTIONAL TEXT
 Di qué va dentro. Mira la caja en 3D. Imprime una plantilla a medida.
@@ -15,13 +15,16 @@ Cajas de regalo, cajas de envío y embalajes justo del tamaño que necesitas: Fo
 
 Elige qué va dentro o ajusta ancho, fondo y alto. Gira la caja, acércate y mira cómo se pliega. Después imprime la plantilla en casa o envíala a tu máquina de corte.
 
-58 MODELOS
-Para regalar: caja de regalo, caja cajón, bolsa de regalo, caja con bisagra, caja libro, caja hexagonal, caja redonda, caja corazón, caja estrella, caja flor, caja ovalada, caja de pétalos, caja almohada, caja con cuello, cofre del tesoro, gema, caja ochavada, caja ataúd, caja triangular
-Para lo que vendes: caja de envío, estuche plegable, bandeja, faja, caja para colgar, caja de paquetería, embalaje para libros, expositor, bandeja sin pegamento, dispensador, caja prisma, estuche para libros
-Para comida: caja para llevar, caja de tarta, vaso de palomitas, vaso, caja de patatas, caja de hamburguesa, cartón de leche, caja con asa, porción de tarta, caja de sándwich
-Para fiestas: caja explosiva, casita, farolillo, cesta, caja caramelo, pirámide, cono, caja de cartas
-Para cartas: sobre, sobre de puntas, sobrecito, carterita, carpeta con bolsillos
-Para casa: separadores, soporte con huecos, revistero, marco con fondo
+123 MODELOS
+Para regalar: caja de regalo, caja cajón, bolsa de regalo, caja con bisagra, caja libro, caja de pétalos, caja almohada, caja con cuello, cofre del tesoro, cajonera
+Con forma: caja hexagonal, caja redonda, caja corazón, caja estrella, caja flor, caja ovalada, gema, caja ochavada, caja ataúd, caja triangular, caja luna, caja huevo, caja nube, caja hueso, caja oso, caja conejo, caja mariposa, caja arco, caja abeto, caja cruz, caja calabaza, caja fantasma, caja torcida, bola de 12 caras
+Para lo que vendes: caja de envío, estuche plegable, bandeja, faja, caja para colgar, caja de paquetería, embalaje para libros, expositor, bandeja sin pegamento, dispensador, caja prisma, estuche para libros, expositor escalonado
+Para comida: caja para llevar, caja de tarta, vaso de palomitas, vaso, caja de patatas, caja de hamburguesa, cartón de leche, caja con asa, porción de tarta, caja de sándwich, cuenco, funda de cupcake
+Para fiestas: caja explosiva, casita, farolillo, cesta, caja caramelo, pirámide, cono, caja de cartas, caja bolso, castillo, corona, caja lápiz, caja abatible, árbol de pie
+Para cartas: sobre, sobre de puntas, sobrecito, carterita, carpeta con bolsillos, cartel de mesa
+Para casa: separadores, soporte con huecos, revistero, marco con fondo, caja de pañuelos, caja con asas, organizador, vaciabolsillos
+Letras: de la A a la Z, como cajas con tapa o abiertas
+Números: del 0 al 9, como cajas con tapa o abiertas
 
 QUÉ INCLUYE
 • Medidas interiores: lo que escribes es lo que cabe
@@ -35,11 +38,11 @@ QUÉ INCLUYE
 La caja de regalo, el estuche plegable, el sobre y la bandeja se imprimen gratis en cualquier tamaño. Un solo pago desbloquea todas las cajas, SVG y DXF. Sin suscripción, sin cuenta, funciona sin conexión. Puedes vender las cajas que hagas.
 
 WHAT'S NEW
-58 cajas en lugar de 17. Novedades: cajas corazón, estrella, flor y ovalada, cofre del tesoro, caja para llevar, caja de tarta, caja de hamburguesa, vaso, cartón de leche, farolillo, cesta, expositor, marco con fondo y muchas más.
+123 modelos en lugar de 58.
 
-• Todas las cajas están en seis grupos. Toca un grupo para verlo entero
-• Más medidas listas: zapatos, pendientes, discos, bolsitas de té, marco de fotos
-• Cada caja ofrece los materiales con los que se pliega bien
-• Corregido: en medidas muy estrechas o muy profundas, los agujeros de la cinta de la pirámide y los pliegues laterales de la bolsa de regalo podían salirse del borde, y una ventana podía tocar la muesca. Imprime de nuevo esas plantillas
+• 29 cajas nuevas: luna, nube, oso, conejo, mariposa, calabaza, castillo, corona, bolso, cajonera, organizador, caja de pañuelos, funda de cupcake y más
+• Las letras de la A a la Z y los números del 0 al 9 como cajas, con tapa o abiertas
+• Las cajas con forma tienen su propio grupo
+• Corregido: los separadores toman el color y el estampado que eliges, por los dos lados
 
-¿Ya tienes la versión completa? Todas las cajas nuevas son tuyas sin coste adicional.
+¿Ya tienes la versión completa? Todos los modelos nuevos son tuyos sin coste adicional.

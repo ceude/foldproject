@@ -17,7 +17,7 @@ APP, PRODUCT = "com.ceude.foldsmith", "com.ceude.foldsmith.full"
 SITE, PRIVACY = "https://cudlabs.com/", "https://cudlabs.com/foldsmith/privacy/"
 LOCALES = os.environ.get("LOCALES", "en-US de-DE fr-FR es-ES tr ja ko").split()
 BUY = ("No account is needed. Gift box, folding carton, envelope and tray print for free in any size. "
-       "The one-time purchase \"Full version\" unlocks the other 54 boxes and the SVG and DXF files: open any box without the word Free, then Print or cut. "
+       "The one-time purchase \"Full version\" unlocks the other 119 templates and the SVG and DXF files: open any box without the word Free, then Print or cut. "
        "Everything runs on the device, nothing is sent anywhere.")
 # what App Review asks every new app (guideline 2.1), in the order of its questions
 NOTE = open(os.path.join(here, "review.txt"), encoding="utf-8").read().strip()

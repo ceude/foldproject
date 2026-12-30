@@ -138,7 +138,10 @@ public enum Printer {
                 var page = blank(f.page, pieces.count > 1 ? "\(n + 1)\(name)" : name)
                 let from = V2(Double(c) * (area.x - lap), Double(r) * (area.y - lap)), frame = Box2(V2(edge, edge), V2(edge + area.x, edge + area.y))
                 let m = marks(laid, at: V2(edge, edge) + start - from, clip: frame)
-                guard m.contains(where: { if case .guide = $0 { false } else if case .paint = $0 { false } else { true } }) else { continue }
+                // a page without a line is either beside the piece, and not needed, or in the middle of a large wall, and the wall would have a hole without it
+                let lined = m.contains { switch $0 { case .cut, .fold: true; default: false } }
+                let middle = frame.center - (V2(edge, edge) + start - from)
+                guard lined || laid.lines.outline.reduce(false, { $0 != Poly.contains($1, middle) }) else { continue }
                 page.marks += m
                 // where the next page goes on top
                 if c > 0 { page.marks.append(.guide([V2(edge + lap, edge), V2(edge + lap, edge + area.y)])) }

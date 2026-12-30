@@ -5,20 +5,31 @@ sys.dont_write_bytecode = True
 from words import W
 # the boxes as they stand in the app, group by group
 boxes = re.findall(r"StyleInfo\(id: \.(\w+), free: \w+, shelf: \.(\w+)", open(os.path.join(here, "../../Foldsmith/Core/Spec.swift"), encoding="utf-8").read())
+# the letters and the numbers, which the app makes one after the other
+SIGNS = [
+    ('Letters: A to Z, as boxes with a lid or open', 'Numbers: 0 to 9, as boxes with a lid or open'),
+    ('Buchstaben: A bis Z, als Box mit Deckel oder offen', 'Zahlen: 0 bis 9, als Box mit Deckel oder offen'),
+    ('Lettres : de A à Z, en boîtes avec couvercle ou ouvertes', 'Chiffres : de 0 à 9, en boîtes avec couvercle ou ouvertes'),
+    ('Letras: de la A a la Z, como cajas con tapa o abiertas', 'Números: del 0 al 9, como cajas con tapa o abiertas'),
+    ("Harfler: A'dan Z'ye, kapaklı ya da açık kutu olarak", "Sayılar: 0'dan 9'a, kapaklı ya da açık kutu olarak"),
+    ('アルファベット：AからZまで、ふた付きまたはふたなしの箱', '数字：0から9まで、ふた付きまたはふたなしの箱'),
+    ('알파벳: A부터 Z까지, 뚜껑이 있거나 열린 상자', '숫자: 0부터 9까지, 뚜껑이 있거나 열린 상자'),
+]
+count = len(boxes) + 26 + 10
 def names(i):
     """One line for every group: its name and what is in it."""
     small = lambda t: t if i in (1, 5, 6) else t[0].lower() + t[1:]
-    return "\n".join(W["shelf." + g][i] + ("：" if i == 5 else " : " if i == 2 else ": ") + ("、" if i == 5 else ", ").join(small(W["style." + b][i]) for b, x in boxes if x == g) for g in dict.fromkeys(g for _, g in boxes))
+    return "\n".join([W["shelf." + g][i] + ("：" if i == 5 else " : " if i == 2 else ": ") + ("、" if i == 5 else ", ").join(small(W["style." + b][i]) for b, x in boxes if x == g) for g in dict.fromkeys(g for _, g in boxes)] + list(SIGNS[i]))
 # Names other accounts already hold: "Foldsmith: Box Template Maker", "Foldsmith: plantillas de cajas".
 # No brand names among the keywords: Apple's rules for them do not allow it.
 T = {
-"en-US": (0, "Foldsmith: Box Templates", "Any size, print or cut SVG", "packaging,dieline,papercraft,gift,maker,pattern,envelope,cardboard,dxf,mailer,carton,files,folding",
+"en-US": (0, "Foldsmith: Box Templates", "Any size, print or cut SVG", "packaging,dieline,papercraft,gift,maker,pattern,envelope,cardboard,dxf,mailer,carton,letter,folding",
 "Say what goes in. See the box fold in 3D. Print a template that fits.",
 """Gift boxes, shipping boxes and packaging in exactly the size you need: Foldsmith draws the box template, you print, cut and fold.
 
 Choose what goes in, or set width, depth and height yourself. Turn the box, zoom in and watch it fold. Then print the template at home or send it to your cutting machine.
 
-{count} BOXES
+{count} TEMPLATES
 {names}
 
 WHAT YOU GET
@@ -31,13 +42,13 @@ WHAT YOU GET
 • Millimeters or inches
 
 The gift box, folding carton, envelope and tray are free to print in any size. One payment unlocks all boxes, SVG and DXF. No subscription, no account, works offline. You may sell the boxes you make."""),
-"de-DE": (1, "Foldsmith: Schachtel-Vorlagen", "Boxen drucken, falten, plotten", "faltschachtel,geschenkbox,schachteln,basteln,verpackung,karton,vorlage,box,svg,plotter,papier,dxf",
+"de-DE": (1, "Foldsmith: Schachtel-Vorlagen", "Boxen drucken, falten, plotten", "faltschachtel,geschenkbox,schachteln,basteln,verpackung,karton,vorlage,box,svg,plotter,buchstabe,dxf",
 "Sag, was reinkommt. Sieh die Box in 3D. Druck eine Vorlage, die passt.",
 """Geschenkboxen, Versandkartons und Verpackungen genau in deiner Größe: Foldsmith zeichnet die Vorlage, du druckst, schneidest und faltest.
 
 Wähle, was reinkommt, oder stell Breite, Tiefe und Höhe selbst ein. Dreh die Box, geh nah ran und sieh zu, wie sie sich faltet. Dann druckst du die Vorlage zu Hause oder schickst sie an deinen Schneideplotter.
 
-{count} BOXEN
+{count} VORLAGEN
 {names}
 
 DAS IST DRIN
@@ -50,7 +61,7 @@ DAS IST DRIN
 • Millimeter oder Zoll
 
 Geschenkbox, Faltschachtel, Umschlag und Tablett druckst du kostenlos in jeder Größe. Einmal zahlen schaltet alle Boxen, SVG und DXF frei. Kein Abo, kein Konto, funktioniert offline. Selbst gemachte Boxen darfst du verkaufen."""),
-"fr-FR": (2, "Foldsmith : patrons de boîtes", "À imprimer ou découper en SVG", "boite,patron,gabarit,emballage,cadeau,carton,papier,enveloppe,pliage,loisirs,creatifs,packaging,dxf",
+"fr-FR": (2, "Foldsmith : patrons de boîtes", "À imprimer ou découper en SVG", "boite,patron,gabarit,emballage,cadeau,carton,lettre,enveloppe,pliage,loisirs,creatifs,packaging,dxf",
 "Dites ce que vous y mettez. Voyez la boîte en 3D. Imprimez un patron qui va.",
 """Boîtes cadeaux, boîtes postales et emballages exactement à la bonne taille : Foldsmith dessine le patron, vous imprimez, découpez et pliez.
 
@@ -69,7 +80,7 @@ CE QUE VOUS AVEZ
 • Millimètres ou pouces
 
 La boîte cadeau, l'étui pliant, l'enveloppe et le plateau s'impriment gratuitement à toutes les tailles. Un seul paiement débloque tous les modèles, SVG et DXF. Sans abonnement, sans compte, hors ligne. Vous pouvez vendre les boîtes que vous fabriquez."""),
-"es-ES": (3, "Foldsmith: Cajas a medida", "Plantillas para imprimir y SVG", "moldes,regalo,papel,carton,embalaje,empaque,sobre,manualidades,caja,plantilla,patron,troquel,dxf",
+"es-ES": (3, "Foldsmith: Cajas a medida", "Plantillas para imprimir y SVG", "moldes,regalo,letras,carton,embalaje,empaque,sobre,manualidades,caja,plantilla,patron,troquel,dxf",
 "Di qué va dentro. Mira la caja en 3D. Imprime una plantilla a medida.",
 """Cajas de regalo, cajas de envío y embalajes justo del tamaño que necesitas: Foldsmith dibuja la plantilla, tú imprimes, cortas y pliegas.
 
@@ -88,13 +99,13 @@ QUÉ INCLUYE
 • Milímetros o pulgadas
 
 La caja de regalo, el estuche plegable, el sobre y la bandeja se imprimen gratis en cualquier tamaño. Un solo pago desbloquea todas las cajas, SVG y DXF. Sin suscripción, sin cuenta, funciona sin conexión. Puedes vender las cajas que hagas."""),
-"tr": (4, "Foldsmith: Kutu Şablonları", "Her ölçüde yazdır, SVG kes", "hediye,karton,ambalaj,kalıp,kutusu,yapımı,tasarım,zarf,kağıt,el işi,lazer,dxf,katlama,kargo,şablonu",
+"tr": (4, "Foldsmith: Kutu Şablonları", "Her ölçüde yazdır, SVG kes", "hediye,karton,ambalaj,kalıp,kutusu,yapımı,tasarım,zarf,harf,el işi,lazer,dxf,katlama,kargo,şablonu",
 "İçine ne koyacağını seç. Kutuyu 3B gör. Tam oturan şablonu bas.",
 """Hediye kutusu, kargo kutusu ve ambalaj, tam istediğin ölçüde: Foldsmith kutu şablonunu çizer, sen yazdırır, keser ve katlarsın.
 
 İçine ne koyacağını seç ya da genişlik, derinlik ve yüksekliği kendin ayarla. Kutuyu çevir, yaklaş, nasıl katlandığını izle. Sonra şablonu evde yazdır ya da kesim makinene gönder.
 
-{count} KUTU
+{count} ŞABLON
 {names}
 
 NELER VAR
@@ -107,13 +118,13 @@ NELER VAR
 • Milimetre ya da inç
 
 Hediye kutusu, karton kutu, zarf ve tepsi her ölçüde ücretsiz yazdırılır. Tek ödeme bütün kutuları, SVG ve DXF'yi açar. Abonelik yok, hesap yok, internetsiz çalışır. Yaptığın kutuları satabilirsin."""),
-"ja": (5, "Foldsmith: 箱の型紙・展開図", "ギフトボックスも好きなサイズで印刷・SVGカット", "ペーパークラフト,ラッピング,梱包,封筒,厚紙,紙箱,工作,手作り,作り方,カッティングマシン,テンプレート,ハンドメイド,パッケージ,化粧箱,ダンボール,紙袋,設計,自作,レーザー,dxf",
+"ja": (5, "Foldsmith: 箱の型紙・展開図", "ギフトボックスも好きなサイズで印刷・SVGカット", "ペーパークラフト,ラッピング,梱包,封筒,厚紙,紙箱,工作,手作り,作り方,カッティングマシン,テンプレート,ハンドメイド,パッケージ,化粧箱,ダンボール,紙袋,設計,自作,レーザー,文字,dxf",
 "入れる物を選び、3Dで箱を確かめて、ぴったりの型紙を印刷。",
 """ギフトボックスも発送用の箱もパッケージも、必要なサイズぴったりに。Foldsmithが型紙を描くので、あとは印刷して、切って、折るだけです。
 
 入れる物を選ぶか、幅・奥行き・高さを自分で決めます。箱を回し、近づいて、折れていく様子を見られます。型紙は自宅で印刷するか、カッティングマシンに送れます。
 
-{count}種類の箱
+{count}種類の型紙
 {names}
 
 できること
@@ -126,13 +137,13 @@ Hediye kutusu, karton kutu, zarf ve tepsi her ölçüde ücretsiz yazdırılır.
 • ミリまたはインチ
 
 ギフトボックス、キャラメル箱、封筒、トレーは、どのサイズでも無料で印刷できます。一度の購入ですべての箱とSVG、DXFが使えます。サブスクもアカウントも不要、オフラインで動きます。作った箱は販売できます。"""),
-"ko": (6, "Foldsmith: 상자 도안·전개도", "선물 상자를 원하는 크기로 인쇄·SVG 재단", "포장,패키지,봉투,만들기,종이공예,페이퍼크래프트,커팅기,템플릿,박스,택배,공예,칼선,지함,쇼핑백,디자인,제작,골판지,종이접기,핸드메이드,선물상자,단상자,프린트,dxf",
+"ko": (6, "Foldsmith: 상자 도안·전개도", "선물 상자를 원하는 크기로 인쇄·SVG 재단", "포장,패키지,봉투,만들기,종이공예,페이퍼크래프트,커팅기,템플릿,박스,택배,공예,칼선,지함,쇼핑백,디자인,제작,골판지,종이접기,핸드메이드,선물상자,단상자,프린트,알파벳,dxf",
 "넣을 물건을 고르고, 3D로 상자를 보고, 딱 맞는 도안을 인쇄하세요.",
 """선물 상자도 택배 상자도 포장 상자도 필요한 크기에 딱 맞게. Foldsmith가 도안을 그려 주면 인쇄하고, 자르고, 접기만 하면 됩니다.
 
 넣을 물건을 고르거나 너비, 깊이, 높이를 직접 정하세요. 상자를 돌리고 가까이 보면서 접히는 모습을 확인하세요. 그런 다음 집에서 인쇄하거나 커팅기로 보내세요.
 
-상자 {count}종
+도안 {count}종
 {names}
 
 주요 기능
@@ -146,68 +157,68 @@ Hediye kutusu, karton kutu, zarf ve tepsi her ölçüde ücretsiz yazdırılır.
 
 선물 상자, 단상자, 봉투, 트레이는 어떤 크기든 무료로 인쇄할 수 있습니다. 한 번 결제하면 모든 상자와 SVG, DXF가 열립니다. 구독도 계정도 없고 오프라인에서 작동합니다. 만든 상자는 판매해도 됩니다."""),
 }
-# Version 1.1
+# Version 1.2
 NEW = {
-"en-US": """{count} boxes instead of 17. New are the heart, star, flower and oval box, the treasure chest, the takeout box, cake box, burger box, cup and milk carton, the lantern, the basket, the counter display, the shadow box and many more.
+"en-US": """{count} templates instead of 58.
 
-• All boxes stand in six groups. Tap a group to see everything in it
-• More ready-made sizes: shoes, earrings, records, tea bags, photo frame
-• Each box offers the materials it folds well from
-• Fixed: in very narrow or very deep sizes, the holes for the ribbon of the pyramid and the side creases of the gift bag could reach past the edge, and a window could run into the thumb notch. Please print such a template again
+• 29 new boxes: moon, cloud, bear, bunny, butterfly, pumpkin, castle, crown, purse, chest of drawers, desk organizer, tissue box, cupcake wrapper and more
+• The letters A to Z and the numbers 0 to 9 as boxes, with a lid or open
+• Boxes in a shape have a group of their own
+• Fixed: box dividers now take the color and pattern you choose, on both sides
 
-Full version already unlocked? Then all new boxes are yours at no extra cost.""",
-"de-DE": """{count} Boxen statt 17. Neu sind Herz-, Stern-, Blumen- und ovale Box, Schatztruhe, Take-away-Box, Tortenkarton, Burgerbox, Becher und Milchkarton, Laterne, Körbchen, Thekenaufsteller, tiefer Rahmen und viele mehr.
+Full version already unlocked? Then all new templates are yours at no extra cost.""",
+"de-DE": """{count} Vorlagen statt 58.
 
-• Alle Boxen stehen in sechs Gruppen. Tippe auf eine Gruppe, um alles darin zu sehen
-• Mehr fertige Größen: Schuhe, Ohrringe, Schallplatten, Teebeutel, Bilderrahmen
-• Jede Box bietet die Materialien an, aus denen sie sich gut falten lässt
-• Behoben: Bei sehr schmalen oder sehr tiefen Maßen konnten die Bandlöcher der Pyramide und die Seitenfalze der Geschenktüte über den Rand reichen, und ein Fenster konnte in die Griffmulde laufen. Bitte druck so eine Vorlage noch einmal
+• 29 neue Boxen: Mond, Wolke, Bär, Hase, Schmetterling, Kürbis, Burg, Krone, Handtasche, Mini-Kommode, Tisch-Organizer, Taschentuchbox, Cupcake-Banderole und mehr
+• Die Buchstaben A bis Z und die Zahlen 0 bis 9 als Box, mit Deckel oder offen
+• Boxen in besonderen Formen haben eine eigene Gruppe
+• Behoben: Der Fächereinsatz übernimmt jetzt die gewählte Farbe und das Muster, auf beiden Seiten
 
-Vollversion schon freigeschaltet? Dann gehören dir alle neuen Boxen ohne Aufpreis.""",
-"fr-FR": """{count} boîtes au lieu de 17. Nouveautés : boîtes cœur, étoile, fleur et ovale, coffre au trésor, boîte à emporter, boîte à gâteau, boîte à burger, gobelet, brique de lait, lanterne, panier, présentoir, cadre profond et bien d'autres.
+Vollversion schon freigeschaltet? Dann gehören dir alle neuen Vorlagen ohne Aufpreis.""",
+"fr-FR": """{count} modèles au lieu de 58.
 
-• Toutes les boîtes sont rangées en six groupes. Touchez un groupe pour tout voir
-• Plus de tailles prêtes : chaussures, boucles d'oreilles, disques, sachets de thé, cadre photo
-• Chaque boîte propose les matériaux avec lesquels elle se plie bien
-• Corrigé : pour des tailles très étroites ou très profondes, les trous du ruban de la pyramide et les plis latéraux du sac cadeau pouvaient dépasser du bord, et une fenêtre pouvait toucher l'encoche. Réimprimez ces patrons
+• 29 nouvelles boîtes : lune, nuage, ours, lapin, papillon, citrouille, château fort, couronne, sac à main, mini-commode, organiseur de bureau, boîte à mouchoirs, caissette à cupcake et d'autres
+• Les lettres de A à Z et les chiffres de 0 à 9 en boîtes, avec couvercle ou ouvertes
+• Les boîtes aux formes originales ont leur propre groupe
+• Corrigé : les intercalaires prennent la couleur et le motif choisis, des deux côtés
 
-Version complète déjà débloquée ? Toutes les nouvelles boîtes sont à vous, sans supplément.""",
-"es-ES": """{count} cajas en lugar de 17. Novedades: cajas corazón, estrella, flor y ovalada, cofre del tesoro, caja para llevar, caja de tarta, caja de hamburguesa, vaso, cartón de leche, farolillo, cesta, expositor, marco con fondo y muchas más.
+Version complète déjà débloquée ? Tous les nouveaux modèles sont à vous, sans supplément.""",
+"es-ES": """{count} modelos en lugar de 58.
 
-• Todas las cajas están en seis grupos. Toca un grupo para verlo entero
-• Más medidas listas: zapatos, pendientes, discos, bolsitas de té, marco de fotos
-• Cada caja ofrece los materiales con los que se pliega bien
-• Corregido: en medidas muy estrechas o muy profundas, los agujeros de la cinta de la pirámide y los pliegues laterales de la bolsa de regalo podían salirse del borde, y una ventana podía tocar la muesca. Imprime de nuevo esas plantillas
+• 29 cajas nuevas: luna, nube, oso, conejo, mariposa, calabaza, castillo, corona, bolso, cajonera, organizador, caja de pañuelos, funda de cupcake y más
+• Las letras de la A a la Z y los números del 0 al 9 como cajas, con tapa o abiertas
+• Las cajas con forma tienen su propio grupo
+• Corregido: los separadores toman el color y el estampado que eliges, por los dos lados
 
-¿Ya tienes la versión completa? Todas las cajas nuevas son tuyas sin coste adicional.""",
-"tr": """17 yerine {count} kutu. Yeniler: kalp, yıldız, çiçek ve oval kutu, hazine sandığı, paket servis kutusu, pasta kutusu, burger kutusu, bardak, süt kutusu, fener, sepet, tezgâh standı, derin çerçeve ve daha pek çoğu.
+¿Ya tienes la versión completa? Todos los modelos nuevos son tuyos sin coste adicional.""",
+"tr": """58 yerine {count} şablon.
 
-• Bütün kutular altı grupta. Bir gruba dokun, içindekilerin hepsini gör
-• Daha çok hazır ölçü: ayakkabı, küpe, plak, poşet çay, fotoğraf çerçevesi
-• Her kutu, düzgün katlandığı malzemeleri gösterir
-• Düzeltildi: Çok dar ya da çok derin ölçülerde piramidin kurdele delikleri ve hediye çantasının yan katları kenardan taşabiliyor, pencere parmak oyuğuna girebiliyordu. Böyle bir şablonu lütfen yeniden yazdır
+• 29 yeni kutu: ay, bulut, ayıcık, tavşan, kelebek, balkabağı, kale, taç, el çantası, çekmece kulesi, masa düzenleyici, mendil kutusu, cupcake sargısı ve daha fazlası
+• A'dan Z'ye harfler ve 0'dan 9'a sayılar kutu olarak, kapaklı ya da açık
+• Şekilli kutuların artık kendi grubu var
+• Düzeltildi: Kutu bölmesi seçtiğin rengi ve deseni artık iki yüzüne de alıyor
 
-Tam sürümü daha önce açtıysan yeni kutuların hepsi ek ücret olmadan senin.""",
-"ja": """箱が17種類から{count}種類に増えました。ハート、星、花、だ円の箱、宝箱、テイクアウト箱、ケーキボックス、バーガーボックス、カップ、牛乳パック、ランタン、バスケット、店頭ディスプレイ、立体フレームなどが加わりました。
+Tam sürümü daha önce açtıysan yeni şablonların hepsi ek ücret olmadan senin.""",
+"ja": """型紙が58種類から{count}種類に増えました。
 
-• 箱を6つのグループに整理。グループをタップするとすべて表示されます
-• 用意済みのサイズを追加：靴、ピアス、レコード、ティーバッグ、写真立て
-• 箱ごとに、きれいに折れる素材だけを選べます
-• 修正：とても細い、または奥行きの深いサイズで、ピラミッドのリボン穴やギフトバッグの横の折り線が紙の端からはみ出したり、窓が指かけの切り込みに重なったりすることがありました。該当する型紙は印刷し直してください
+• 新しい箱29種類：月、雲、くま、うさぎ、ちょう、かぼちゃ、お城、王冠、ハンドバッグ、引き出しチェスト、卓上オーガナイザー、ティッシュケース、カップケーキラッパーなど
+• AからZのアルファベットと0から9の数字も箱に。ふた付きでも、ふたなしでも作れます
+• かたちの箱を独立したグループにまとめました
+• 修正：仕切りにも、選んだ色と柄が両面に付くようになりました
 
-フルバージョンをお持ちの方は、新しい箱もすべて追加料金なしで使えます。""",
-"ko": """상자가 17종에서 {count}종으로 늘었습니다. 하트, 별, 꽃, 타원 상자, 보물 상자, 테이크아웃 상자, 케이크 상자, 버거 상자, 컵, 우유갑, 랜턴, 바구니, 진열 상자, 입체 액자 등이 새로 들어왔습니다.
+フルバージョンをお持ちの方は、新しい型紙もすべて追加料金なしで使えます。""",
+"ko": """도안이 58종에서 {count}종으로 늘었습니다.
 
-• 모든 상자를 여섯 묶음으로 정리했습니다. 묶음을 누르면 전부 보입니다
-• 준비된 크기 추가: 신발, 귀걸이, 레코드판, 티백, 사진 액자
-• 상자마다 깔끔하게 접히는 재료만 보여 줍니다
-• 수정: 아주 좁거나 깊은 크기에서 피라미드의 리본 구멍과 쇼핑백 옆면의 접는 선이 가장자리를 벗어나거나, 창이 손가락 홈과 겹칠 수 있었습니다. 이런 도안은 다시 인쇄해 주세요
+• 새 상자 29종: 달, 구름, 곰돌이, 토끼, 나비, 호박, 성, 왕관, 핸드백, 미니 서랍장, 책상 정리함, 티슈 케이스, 컵케이크 래퍼 등
+• A부터 Z까지의 알파벳과 0부터 9까지의 숫자도 상자로, 뚜껑이 있거나 열린 형태로
+• 모양 상자를 따로 묶었습니다
+• 수정: 칸막이에도 고른 색과 무늬가 양면에 적용됩니다
 
-정식 버전을 이미 구매했다면 새 상자를 모두 추가 비용 없이 쓸 수 있습니다.""",
+정식 버전을 이미 구매했다면 새 도안을 모두 추가 비용 없이 쓸 수 있습니다.""",
 }
 bad = 0
 for lang, (i, name, sub, keys, promo, text) in T.items():
-    text = text.replace("{names}", names(i)).replace("{count}", str(len(boxes))); new = NEW[lang].replace("{count}", str(len(boxes)))
+    text = text.replace("{names}", names(i)).replace("{count}", str(count)); new = NEW[lang].replace("{count}", str(count))
     for what, s, top in (("name", name, 30), ("subtitle", sub, 30), ("keywords", keys, 100), ("promo", promo, 170), ("description", text, 4000), ("what is new", new, 4000)):
         if len(s) > top: print(lang, what, len(s), ">", top); bad = 1
     used = (name + " " + sub).lower().replace(":", " ").replace(",", " ").split()
