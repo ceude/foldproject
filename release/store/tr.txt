@@ -44,5 +44,6 @@ WHAT'S NEW
 • A'dan Z'ye harfler ve 0'dan 9'a sayılar kutu olarak, kapaklı ya da açık
 • Şekilli kutuların artık kendi grubu var
 • Düzeltildi: Kutu bölmesi seçtiğin rengi ve deseni artık iki yüzüne de alıyor
+• Düzeltildi: Çok büyük kutularda bütün sayfalar basılıyor, boş sayfa çıkmıyor
 
 Tam sürümü daha önce açtıysan yeni şablonların hepsi ek ücret olmadan senin.

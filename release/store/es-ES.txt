@@ -44,5 +44,6 @@ WHAT'S NEW
 • Las letras de la A a la Z y los números del 0 al 9 como cajas, con tapa o abiertas
 • Las cajas con forma tienen su propio grupo
 • Corregido: los separadores toman el color y el estampado que eliges, por los dos lados
+• Corregido: las cajas muy grandes imprimen todas sus páginas, sin páginas en blanco
 
 ¿Ya tienes la versión completa? Todos los modelos nuevos son tuyos sin coste adicional.

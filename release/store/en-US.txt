@@ -44,5 +44,6 @@ WHAT'S NEW
 • The letters A to Z and the numbers 0 to 9 as boxes, with a lid or open
 • Boxes in a shape have a group of their own
 • Fixed: box dividers now take the color and pattern you choose, on both sides
+• Fixed: the largest boxes print every page, and no blank ones
 
 Full version already unlocked? Then all new templates are yours at no extra cost.

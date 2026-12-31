@@ -44,5 +44,6 @@ WHAT'S NEW
 • Les lettres de A à Z et les chiffres de 0 à 9 en boîtes, avec couvercle ou ouvertes
 • Les boîtes aux formes originales ont leur propre groupe
 • Corrigé : les intercalaires prennent la couleur et le motif choisis, des deux côtés
+• Corrigé : les très grandes boîtes impriment toutes leurs pages, sans page vide
 
 Version complète déjà débloquée ? Tous les nouveaux modèles sont à vous, sans supplément.

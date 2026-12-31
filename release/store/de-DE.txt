@@ -44,5 +44,6 @@ WHAT'S NEW
 • Die Buchstaben A bis Z und die Zahlen 0 bis 9 als Box, mit Deckel oder offen
 • Boxen in besonderen Formen haben eine eigene Gruppe
 • Behoben: Der Fächereinsatz übernimmt jetzt die gewählte Farbe und das Muster, auf beiden Seiten
+• Behoben: Sehr große Boxen drucken jede Seite, und keine leeren mehr
 
 Vollversion schon freigeschaltet? Dann gehören dir alle neuen Vorlagen ohne Aufpreis.

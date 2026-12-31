@@ -165,6 +165,7 @@ NEW = {
 • The letters A to Z and the numbers 0 to 9 as boxes, with a lid or open
 • Boxes in a shape have a group of their own
 • Fixed: box dividers now take the color and pattern you choose, on both sides
+• Fixed: the largest boxes print every page, and no blank ones
 
 Full version already unlocked? Then all new templates are yours at no extra cost.""",
 "de-DE": """{count} Vorlagen statt 58.
@@ -173,6 +174,7 @@ Full version already unlocked? Then all new templates are yours at no extra cost
 • Die Buchstaben A bis Z und die Zahlen 0 bis 9 als Box, mit Deckel oder offen
 • Boxen in besonderen Formen haben eine eigene Gruppe
 • Behoben: Der Fächereinsatz übernimmt jetzt die gewählte Farbe und das Muster, auf beiden Seiten
+• Behoben: Sehr große Boxen drucken jede Seite, und keine leeren mehr
 
 Vollversion schon freigeschaltet? Dann gehören dir alle neuen Vorlagen ohne Aufpreis.""",
 "fr-FR": """{count} modèles au lieu de 58.
@@ -181,6 +183,7 @@ Vollversion schon freigeschaltet? Dann gehören dir alle neuen Vorlagen ohne Auf
 • Les lettres de A à Z et les chiffres de 0 à 9 en boîtes, avec couvercle ou ouvertes
 • Les boîtes aux formes originales ont leur propre groupe
 • Corrigé : les intercalaires prennent la couleur et le motif choisis, des deux côtés
+• Corrigé : les très grandes boîtes impriment toutes leurs pages, sans page vide
 
 Version complète déjà débloquée ? Tous les nouveaux modèles sont à vous, sans supplément.""",
 "es-ES": """{count} modelos en lugar de 58.
@@ -189,6 +192,7 @@ Version complète déjà débloquée ? Tous les nouveaux modèles sont à vous, 
 • Las letras de la A a la Z y los números del 0 al 9 como cajas, con tapa o abiertas
 • Las cajas con forma tienen su propio grupo
 • Corregido: los separadores toman el color y el estampado que eliges, por los dos lados
+• Corregido: las cajas muy grandes imprimen todas sus páginas, sin páginas en blanco
 
 ¿Ya tienes la versión completa? Todos los modelos nuevos son tuyos sin coste adicional.""",
 "tr": """58 yerine {count} şablon.
@@ -197,6 +201,7 @@ Version complète déjà débloquée ? Tous les nouveaux modèles sont à vous, 
 • A'dan Z'ye harfler ve 0'dan 9'a sayılar kutu olarak, kapaklı ya da açık
 • Şekilli kutuların artık kendi grubu var
 • Düzeltildi: Kutu bölmesi seçtiğin rengi ve deseni artık iki yüzüne de alıyor
+• Düzeltildi: Çok büyük kutularda bütün sayfalar basılıyor, boş sayfa çıkmıyor
 
 Tam sürümü daha önce açtıysan yeni şablonların hepsi ek ücret olmadan senin.""",
 "ja": """型紙が58種類から{count}種類に増えました。
@@ -205,6 +210,7 @@ Tam sürümü daha önce açtıysan yeni şablonların hepsi ek ücret olmadan s
 • AからZのアルファベットと0から9の数字も箱に。ふた付きでも、ふたなしでも作れます
 • かたちの箱を独立したグループにまとめました
 • 修正：仕切りにも、選んだ色と柄が両面に付くようになりました
+• 修正：とても大きい箱でも全ページが印刷され、白紙のページは出なくなりました
 
 フルバージョンをお持ちの方は、新しい型紙もすべて追加料金なしで使えます。""",
 "ko": """도안이 58종에서 {count}종으로 늘었습니다.
@@ -213,6 +219,7 @@ Tam sürümü daha önce açtıysan yeni şablonların hepsi ek ücret olmadan s
 • A부터 Z까지의 알파벳과 0부터 9까지의 숫자도 상자로, 뚜껑이 있거나 열린 형태로
 • 모양 상자를 따로 묶었습니다
 • 수정: 칸막이에도 고른 색과 무늬가 양면에 적용됩니다
+• 수정: 아주 큰 상자도 모든 페이지가 인쇄되고, 빈 페이지는 나오지 않습니다
 
 정식 버전을 이미 구매했다면 새 도안을 모두 추가 비용 없이 쓸 수 있습니다.""",
 }
