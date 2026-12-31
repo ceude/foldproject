@@ -1,0 +1,7 @@
+MARK 1798700350.614 app starts
+MARK 1798700351.981 pictures unpacked
+MARK 1798700352.222 page there, speed: 1.0
+MARK 1798700352.795 film ready
+MARK 1798700353.021 film rolls
+MARK 1798700356.111 film over
+com.ceude.foldsmith: 13176
