@@ -1,0 +1,11 @@
+MARK 1798700083.576 app starts
+MARK 1798700084.413 pictures unpacked
+MARK 1798700084.759 page there, speed: 1.5
+MARK 1798700085.252 film ready
+MARK 1798700085.487 film rolls
+MARK 1798700087.575 film over
+MARK 1798700089.109 tap gift
+MARK 1798700089.825 sheet at 118, wanted 118
+MARK 1798700091.044 tap letters
+MARK 1798700091.761 sheet at 118, wanted 118
+com.ceude.foldsmith: 14370
