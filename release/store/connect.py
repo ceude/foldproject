@@ -120,7 +120,7 @@ def check():
         for s in sets:
             got = every("/v1/appScreenshotSets/%s/appScreenshots" % s["id"])
             shots[s["attributes"]["screenshotDisplayType"]] = "%d (%s)" % (len(got), ",".join(sorted({(g["attributes"].get("assetDeliveryState") or {}).get("state", "?") for g in got})))
-        for t, s in films(l["id"]).items(): shots["film " + t] = [((g["attributes"].get("assetDeliveryState") or g["attributes"].get("videoDeliveryState") or {}).get("state", "?")) for g in every("/v1/appPreviewSets/%s/appPreviews" % s)]
+        for t, s in films(l["id"]).items(): shots["film " + t] = [((g["attributes"].get("assetDeliveryState") or g["attributes"].get("videoDeliveryState") or {}).get("state", "?"), g["attributes"].get("previewFrameTimeCode")) for g in every("/v1/appPreviewSets/%s/appPreviews" % s)]
         print("  page", x["locale"], {k: len(x[k] or "") for k in ("description", "keywords", "promotionalText", "whatsNew")}, "support:", x["supportUrl"], shots, {k: [p["attributes"].get("state") for p in placed(l["id"], k)] for k in ART})
     for l in every("/v1/appInfos/%s/appInfoLocalizations" % I): x = l["attributes"]; print("  name", x["locale"], x["name"], "|", x["subtitle"], "|", x["privacyPolicyUrl"])
     for c in ("primaryCategory", "secondaryCategory"):
