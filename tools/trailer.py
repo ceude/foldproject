@@ -47,6 +47,10 @@ def film(name):
     if parts and not os.path.exists(p):
         with open(p, "wb") as f: [f.write(open(q, "rb").read()) for q in parts]
     return p
+def folds(path):
+    """The moment (in seconds, on the clock of the fields at the foot) the yellow cross of the opening begins to fold up: the app needs now more, now less time until its film rolls."""
+    c = codes(path); a = subprocess.run(["ffmpeg", "-v", "fatal", "-i", path, "-vf", "crop=1320:1400:0:500,scale=66:70:flags=area,format=rgb24", "-fps_mode", "passthrough", "-f", "rawvideo", "-"], stdout=subprocess.PIPE, check=True).stdout
+    a = np.frombuffer(a, np.uint8).reshape(len(c), -1, 3); y = ((a[..., 0] > 190) & (a[..., 2] < 120)).sum(1); w = np.flatnonzero((c > 30) & (c < 600)); return int(c[w[np.flatnonzero(y[w] < .8 * y[w].max())[0]]]) / 60
 def pictures(path, which):
     """The pictures with these numbers, which never go back; one may come more than once."""
     some = sorted(set(which)); pick = "+".join(f"eq(n\\,{i})" for i in some)
@@ -70,7 +74,8 @@ def plan():
         print(locale, name + ":", len(c), "recorded,", len(set(r)), "different of", len(r)); return r
     log = open(f"{src}/{locale}-home.txt").read(); marks = {m[1].strip(): float(m[0]) for m in re.findall(r"MARK ([\d.]+) (.*)", log)}
     there = next(v for a, v in marks.items() if a.startswith("page there")); tap = marks["tap gift"] - there
-    return [("studio", one), ("home", real("home", tap - TAP, round(OPEN * FPS) - n)), ("open", real("open", .62, round(END * FPS) - round(OPEN * FPS)))]
+    return [("studio", one), ("home", real("home", tap - TAP, round(OPEN * FPS) - n)), ("open", real("open", folds(film("open")) - FOLDS, round(END * FPS) - round(OPEN * FPS)))]
+FOLDS = .763  # and here the cross folds up so long after its part begins
 TAP = .625  # the first shelf is tapped so long after its part begins
 
 # MARK: what is laid over it
